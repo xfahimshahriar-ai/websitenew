@@ -1,0 +1,170 @@
+export type ThemeMode = 'light' | 'dark';
+export type Language = 'bn' | 'en';
+
+export type SocialPlatform =
+  | 'facebook'
+  | 'instagram'
+  | 'linkedin'
+  | 'tiktok'
+  | 'youtube'
+  | 'x';
+
+export interface SocialLink {
+  id: SocialPlatform;
+  platform: SocialPlatform;
+  label: string;
+  url: string;
+}
+
+export type MessagingPlatform = 'messenger' | 'whatsapp' | 'telegram';
+
+export interface MessagingLink {
+  id: MessagingPlatform;
+  platform: MessagingPlatform;
+  label: string;
+  url: string;
+}
+
+export interface SiteProfile {
+  nameBn: string;
+  nameEn: string;
+  roleBn: string;
+  roleEn: string;
+  shortBioBn: string;
+  shortBioEn: string;
+  fullBioBn: string;
+  fullBioEn: string;
+  locationBn: string;
+  locationEn: string;
+  availabilityBn: string;
+  availabilityEn: string;
+  email: string;
+  avatarUrl: string;
+  facebookUrl: string;
+  instagramUrl: string;
+  linkedinUrl: string;
+  tiktokUrl: string;
+  youtubeUrl: string;
+  xUrl: string;
+  messengerUrl: string;
+  whatsappUrl: string;
+  telegramUrl: string;
+}
+
+export type PostCategoryKey = 'all' | 'dental' | 'tech' | 'personal';
+
+export interface PostItem {
+  id: string;
+  category: Exclude<PostCategoryKey, 'all'>;
+  titleBn: string;
+  titleEn: string;
+  contentBn: string;
+  contentEn: string;
+  dateLabelBn: string;
+  dateLabelEn: string;
+  imageUrl?: string;
+  likes: number;
+  published: boolean;
+  authorUid?: string;
+  createdAt?: unknown;
+}
+
+export type GalleryCategoryKey = 'all' | 'campus' | 'clinical' | 'city' | 'design';
+
+export interface GalleryItem {
+  id: string;
+  category: Exclude<GalleryCategoryKey, 'all'>;
+  titleBn: string;
+  titleEn: string;
+  locationBn: string;
+  locationEn: string;
+  captionBn: string;
+  captionEn: string;
+  dateLabelBn: string;
+  dateLabelEn: string;
+  exif: string;
+  imageUrl?: string;
+  featured?: boolean;
+  published: boolean;
+  artworkVariant?: 'grid' | 'waves' | 'horizon' | 'monolith';
+  authorUid?: string;
+  createdAt?: unknown;
+}
+
+export type VideoCategoryKey = 'all' | 'dental' | 'tutorial' | 'vlog';
+
+export interface VideoItem {
+  id: string;
+  category: Exclude<VideoCategoryKey, 'all'>;
+  titleBn: string;
+  titleEn: string;
+  descriptionBn: string;
+  descriptionEn: string;
+  duration: string;
+  dateLabelBn: string;
+  dateLabelEn: string;
+  viewsLabelBn: string;
+  viewsLabelEn: string;
+  thumbnailUrl?: string;
+  youtubeUrl?: string;
+  published: boolean;
+  artworkVariant?: 'studio' | 'code' | 'lens' | 'motion';
+  authorUid?: string;
+  createdAt?: unknown;
+}
+
+export type ArticleCategoryKey = 'all' | 'dentistry' | 'health' | 'thoughts';
+
+export interface ArticleItem {
+  id: string;
+  category: Exclude<ArticleCategoryKey, 'all'>;
+  titleBn: string;
+  titleEn: string;
+  subtitleBn: string;
+  subtitleEn: string;
+  bodyBn: string;
+  bodyEn: string;
+  takeawaysBn: string;
+  takeawaysEn: string;
+  dateLabelBn: string;
+  dateLabelEn: string;
+  readMinutes: number;
+  coverUrl?: string;
+  published: boolean;
+  artworkVariant?: 'editorial' | 'blueprint' | 'type' | 'system';
+  authorUid?: string;
+  createdAt?: unknown;
+}
+
+export interface ContactMessage {
+  id: string;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  read: boolean;
+  createdAtLabel: string;
+}
+
+export interface ContactFormInput {
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+}
+
+export interface ContactValidationErrors {
+  name?: string;
+  email?: string;
+  subject?: string;
+  message?: string;
+}
+
+export interface SearchResultItem {
+  id: string;
+  type: 'post' | 'gallery' | 'video' | 'article';
+  title: string;
+  snippet: string;
+  categoryLabel: string;
+  dateLabel: string;
+}

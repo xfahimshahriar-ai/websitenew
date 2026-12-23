@@ -1,0 +1,6 @@
+{
+  "name": "Fahim Shahriar — Personal Website",
+  "description": "ফাহিম শাহরিয়ার (চট্টগ্রাম মেডিকেল কলেজ ডেন্টাল ইউনিট)-এর বাংলা ও ইংরেজি পারসোনাল ওয়েবসাইট: প্রোফাইল, পোস্ট, গ্যালারি, ভিডিও, আর্টিকেল, ডেটাবেজ সার্চ এবং অ্যাডমিন প্যানেল।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

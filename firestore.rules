@@ -1,0 +1,364 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitive helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'x.fahim.shahriar@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOptString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptBool(data, key) {
+      return !(key in data) || (data[key] is bool);
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.size() >= 5 && email.size() <= 160 && email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$');
+    }
+
+    function isValidUrl(url, maxLen) {
+      return url is string && url.size() <= maxLen && (url.size() == 0 || url.matches('^(https?://|/).*'));
+    }
+
+    function isValidSiteProfile(data) {
+      return data.keys().hasAll([
+          'nameBn', 'nameEn', 'roleBn', 'roleEn', 'shortBioBn', 'shortBioEn',
+          'email', 'avatarUrl', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'nameBn', 'nameEn', 'roleBn', 'roleEn', 'shortBioBn', 'shortBioEn',
+          'fullBioBn', 'fullBioEn', 'locationBn', 'locationEn',
+          'availabilityBn', 'availabilityEn', 'email', 'avatarUrl',
+          'facebookUrl', 'instagramUrl', 'linkedinUrl', 'tiktokUrl',
+          'youtubeUrl', 'xUrl', 'messengerUrl', 'whatsappUrl', 'telegramUrl', 'updatedAt'
+        ])
+        && data.nameBn is string && data.nameBn.size() >= 1 && data.nameBn.size() <= 120
+        && data.nameEn is string && data.nameEn.size() >= 1 && data.nameEn.size() <= 120
+        && data.roleBn is string && data.roleBn.size() >= 1 && data.roleBn.size() <= 200
+        && data.roleEn is string && data.roleEn.size() >= 1 && data.roleEn.size() <= 200
+        && data.shortBioBn is string && data.shortBioBn.size() >= 1 && data.shortBioBn.size() <= 600
+        && data.shortBioEn is string && data.shortBioEn.size() >= 1 && data.shortBioEn.size() <= 600
+        && isOptString(data, 'fullBioBn', 1200)
+        && isOptString(data, 'fullBioEn', 1200)
+        && isOptString(data, 'locationBn', 160)
+        && isOptString(data, 'locationEn', 160)
+        && isOptString(data, 'availabilityBn', 200)
+        && isOptString(data, 'availabilityEn', 200)
+        && isValidEmail(data.email)
+        && isValidUrl(data.avatarUrl, 600)
+        && (!( 'facebookUrl' in data ) || isValidUrl(data.facebookUrl, 300))
+        && (!( 'instagramUrl' in data ) || isValidUrl(data.instagramUrl, 300))
+        && (!( 'linkedinUrl' in data ) || isValidUrl(data.linkedinUrl, 300))
+        && (!( 'tiktokUrl' in data ) || isValidUrl(data.tiktokUrl, 300))
+        && (!( 'youtubeUrl' in data ) || isValidUrl(data.youtubeUrl, 300))
+        && (!( 'xUrl' in data ) || isValidUrl(data.xUrl, 300))
+        && (!( 'messengerUrl' in data ) || isValidUrl(data.messengerUrl, 300))
+        && (!( 'whatsappUrl' in data ) || isValidUrl(data.whatsappUrl, 300))
+        && (!( 'telegramUrl' in data ) || isValidUrl(data.telegramUrl, 300))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPost(data) {
+      return data.keys().hasAll([
+          'category', 'titleBn', 'titleEn', 'contentBn', 'contentEn',
+          'likes', 'published', 'authorUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'category', 'titleBn', 'titleEn', 'contentBn', 'contentEn',
+          'dateLabelBn', 'dateLabelEn', 'imageUrl', 'likes', 'published',
+          'authorUid', 'createdAt', 'updatedAt'
+        ])
+        && data.category in ['dental', 'tech', 'personal']
+        && data.titleBn is string && data.titleBn.size() >= 1 && data.titleBn.size() <= 240
+        && data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 240
+        && data.contentBn is string && data.contentBn.size() >= 1 && data.contentBn.size() <= 4000
+        && data.contentEn is string && data.contentEn.size() >= 1 && data.contentEn.size() <= 4000
+        && isOptString(data, 'dateLabelBn', 80)
+        && isOptString(data, 'dateLabelEn', 80)
+        && (!( 'imageUrl' in data ) || isValidUrl(data.imageUrl, 600))
+        && data.likes is int && data.likes >= 0 && data.likes <= 10000000
+        && data.published is bool
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGalleryItem(data) {
+      return data.keys().hasAll([
+          'category', 'titleBn', 'titleEn', 'published',
+          'authorUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'category', 'titleBn', 'titleEn', 'locationBn', 'locationEn',
+          'captionBn', 'captionEn', 'dateLabelBn', 'dateLabelEn',
+          'exif', 'imageUrl', 'featured', 'published',
+          'authorUid', 'createdAt', 'updatedAt'
+        ])
+        && data.category in ['campus', 'clinical', 'city', 'design']
+        && data.titleBn is string && data.titleBn.size() >= 1 && data.titleBn.size() <= 200
+        && data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 200
+        && isOptString(data, 'locationBn', 160)
+        && isOptString(data, 'locationEn', 160)
+        && isOptString(data, 'captionBn', 800)
+        && isOptString(data, 'captionEn', 800)
+        && isOptString(data, 'dateLabelBn', 80)
+        && isOptString(data, 'dateLabelEn', 80)
+        && isOptString(data, 'exif', 200)
+        && (!( 'imageUrl' in data ) || isValidUrl(data.imageUrl, 600))
+        && isOptBool(data, 'featured')
+        && data.published is bool
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVideoItem(data) {
+      return data.keys().hasAll([
+          'category', 'titleBn', 'titleEn', 'duration', 'published',
+          'authorUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'category', 'titleBn', 'titleEn', 'descriptionBn', 'descriptionEn',
+          'duration', 'dateLabelBn', 'dateLabelEn', 'viewsLabelBn', 'viewsLabelEn',
+          'thumbnailUrl', 'youtubeUrl', 'published',
+          'authorUid', 'createdAt', 'updatedAt'
+        ])
+        && data.category in ['dental', 'tutorial', 'vlog']
+        && data.titleBn is string && data.titleBn.size() >= 1 && data.titleBn.size() <= 240
+        && data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 240
+        && isOptString(data, 'descriptionBn', 1500)
+        && isOptString(data, 'descriptionEn', 1500)
+        && data.duration is string && data.duration.size() >= 1 && data.duration.size() <= 20
+        && isOptString(data, 'dateLabelBn', 80)
+        && isOptString(data, 'dateLabelEn', 80)
+        && isOptString(data, 'viewsLabelBn', 80)
+        && isOptString(data, 'viewsLabelEn', 80)
+        && (!( 'thumbnailUrl' in data ) || isValidUrl(data.thumbnailUrl, 600))
+        && (!( 'youtubeUrl' in data ) || isValidUrl(data.youtubeUrl, 400))
+        && data.published is bool
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidArticleItem(data) {
+      return data.keys().hasAll([
+          'category', 'titleBn', 'titleEn', 'bodyBn', 'bodyEn',
+          'readMinutes', 'published', 'authorUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'category', 'titleBn', 'titleEn', 'subtitleBn', 'subtitleEn',
+          'bodyBn', 'bodyEn', 'takeawaysBn', 'takeawaysEn',
+          'dateLabelBn', 'dateLabelEn', 'readMinutes', 'coverUrl', 'published',
+          'authorUid', 'createdAt', 'updatedAt'
+        ])
+        && data.category in ['dentistry', 'health', 'thoughts']
+        && data.titleBn is string && data.titleBn.size() >= 1 && data.titleBn.size() <= 240
+        && data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 240
+        && isOptString(data, 'subtitleBn', 500)
+        && isOptString(data, 'subtitleEn', 500)
+        && data.bodyBn is string && data.bodyBn.size() >= 1 && data.bodyBn.size() <= 20000
+        && data.bodyEn is string && data.bodyEn.size() >= 1 && data.bodyEn.size() <= 20000
+        && isOptString(data, 'takeawaysBn', 2000)
+        && isOptString(data, 'takeawaysEn', 2000)
+        && isOptString(data, 'dateLabelBn', 80)
+        && isOptString(data, 'dateLabelEn', 80)
+        && data.readMinutes is int && data.readMinutes >= 1 && data.readMinutes <= 180
+        && (!( 'coverUrl' in data ) || isValidUrl(data.coverUrl, 600))
+        && data.published is bool
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMessage(data) {
+      return data.keys().hasAll(['name', 'email', 'subject', 'message', 'read', 'createdAt'])
+        && data.keys().hasOnly(['name', 'email', 'subject', 'message', 'read', 'createdAt'])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && isValidEmail(data.email)
+        && data.subject is string && data.subject.size() >= 3 && data.subject.size() <= 200
+        && data.message is string && data.message.size() >= 10 && data.message.size() <= 4000
+        && data.read is bool
+        && data.createdAt is timestamp;
+    }
+
+    // Admin registry (read-only for self-check; managed via Firebase Console)
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+
+    // Public singleton site profile
+    match /site_profile/{profileId} {
+      allow get: if isValidId(profileId) && profileId == 'main';
+      allow list: if false;
+      allow create: if isValidId(profileId) && profileId == 'main'
+        && isValidSiteProfile(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(profileId) && profileId == 'main'
+        && isValidSiteProfile(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'nameBn', 'nameEn', 'roleBn', 'roleEn', 'shortBioBn', 'shortBioEn',
+          'fullBioBn', 'fullBioEn', 'locationBn', 'locationEn',
+          'availabilityBn', 'availabilityEn', 'email', 'avatarUrl',
+          'facebookUrl', 'instagramUrl', 'linkedinUrl', 'tiktokUrl',
+          'youtubeUrl', 'xUrl', 'messengerUrl', 'whatsappUrl', 'telegramUrl', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Posts
+    match /posts/{postId} {
+      allow get: if isValidId(postId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(postId)
+        && isValidPost(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(postId)
+        && isValidPost(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'category', 'titleBn', 'titleEn', 'contentBn', 'contentEn',
+          'dateLabelBn', 'dateLabelEn', 'imageUrl', 'likes', 'published', 'updatedAt'
+        ]);
+      allow delete: if isValidId(postId) && isAdmin();
+    }
+
+    // Gallery
+    match /gallery/{itemId} {
+      allow get: if isValidId(itemId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(itemId)
+        && isValidGalleryItem(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(itemId)
+        && isValidGalleryItem(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'category', 'titleBn', 'titleEn', 'locationBn', 'locationEn',
+          'captionBn', 'captionEn', 'dateLabelBn', 'dateLabelEn',
+          'exif', 'imageUrl', 'featured', 'published', 'updatedAt'
+        ]);
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+
+    // Videos
+    match /videos/{videoId} {
+      allow get: if isValidId(videoId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(videoId)
+        && isValidVideoItem(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(videoId)
+        && isValidVideoItem(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'category', 'titleBn', 'titleEn', 'descriptionBn', 'descriptionEn',
+          'duration', 'dateLabelBn', 'dateLabelEn', 'viewsLabelBn', 'viewsLabelEn',
+          'thumbnailUrl', 'youtubeUrl', 'published', 'updatedAt'
+        ]);
+      allow delete: if isValidId(videoId) && isAdmin();
+    }
+
+    // Articles
+    match /articles/{articleId} {
+      allow get: if isValidId(articleId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(articleId)
+        && isValidArticleItem(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(articleId)
+        && isValidArticleItem(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'category', 'titleBn', 'titleEn', 'subtitleBn', 'subtitleEn',
+          'bodyBn', 'bodyEn', 'takeawaysBn', 'takeawaysEn',
+          'dateLabelBn', 'dateLabelEn', 'readMinutes', 'coverUrl', 'published', 'updatedAt'
+        ]);
+      allow delete: if isValidId(articleId) && isAdmin();
+    }
+
+    // Private contact messages (PII isolated to admins)
+    match /messages/{messageId} {
+      allow get: if isValidId(messageId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(messageId)
+        && isValidMessage(incoming())
+        && incoming().read == false
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(messageId)
+        && isValidMessage(incoming())
+        && incoming().name == existing().name
+        && incoming().email == existing().email
+        && incoming().subject == existing().subject
+        && incoming().message == existing().message
+        && incoming().createdAt == existing().createdAt
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+      allow delete: if isValidId(messageId) && isAdmin();
+    }
+  }
+}

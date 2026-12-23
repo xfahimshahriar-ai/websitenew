@@ -1,0 +1,491 @@
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
+import { db, handleFirestoreError, OperationType } from './firebase';
+import type {
+  ArticleItem,
+  ContactFormInput,
+  ContactMessage,
+  GalleryItem,
+  Language,
+  PostItem,
+  SiteProfile,
+  VideoItem,
+} from '../types/portfolio';
+import {
+  DEFAULT_PROFILE,
+  INITIAL_ARTICLES,
+  INITIAL_GALLERY,
+  INITIAL_POSTS,
+  INITIAL_VIDEOS,
+} from '../data/seedData';
+import { formatDateLabel, searchDatabaseRecords } from '../utils/portfolioLogic';
+
+export interface PublicSiteData {
+  profile: SiteProfile | null;
+  posts: PostItem[];
+  gallery: GalleryItem[];
+  videos: VideoItem[];
+  articles: ArticleItem[];
+  hasDatabaseContent: boolean;
+}
+
+function formatCreatedAt(raw: unknown): string {
+  if (raw && typeof raw === 'object' && 'toDate' in raw && typeof (raw as { toDate: () => Date }).toDate === 'function') {
+    const d = (raw as { toDate: () => Date }).toDate();
+    return formatDateLabel(d, 'bn');
+  }
+  return formatDateLabel(new Date(), 'bn');
+}
+
+export async function fetchPublicProfile(): Promise<SiteProfile | null> {
+  const path = 'site_profile/main';
+  try {
+    const snap = await getDoc(doc(db, 'site_profile', 'main'));
+    if (!snap.exists()) return null;
+    const data = snap.data() as Record<string, unknown>;
+    return {
+      nameBn: String(data.nameBn ?? DEFAULT_PROFILE.nameBn),
+      nameEn: String(data.nameEn ?? DEFAULT_PROFILE.nameEn),
+      roleBn: String(data.roleBn ?? DEFAULT_PROFILE.roleBn),
+      roleEn: String(data.roleEn ?? DEFAULT_PROFILE.roleEn),
+      shortBioBn: String(data.shortBioBn ?? DEFAULT_PROFILE.shortBioBn),
+      shortBioEn: String(data.shortBioEn ?? DEFAULT_PROFILE.shortBioEn),
+      fullBioBn: String(data.fullBioBn ?? ''),
+      fullBioEn: String(data.fullBioEn ?? ''),
+      locationBn: String(data.locationBn ?? DEFAULT_PROFILE.locationBn),
+      locationEn: String(data.locationEn ?? DEFAULT_PROFILE.locationEn),
+      availabilityBn: String(data.availabilityBn ?? DEFAULT_PROFILE.availabilityBn),
+      availabilityEn: String(data.availabilityEn ?? DEFAULT_PROFILE.availabilityEn),
+      email: String(data.email ?? DEFAULT_PROFILE.email),
+      avatarUrl: String(data.avatarUrl ?? DEFAULT_PROFILE.avatarUrl),
+      facebookUrl: String(data.facebookUrl ?? DEFAULT_PROFILE.facebookUrl),
+      instagramUrl: String(data.instagramUrl ?? DEFAULT_PROFILE.instagramUrl),
+      linkedinUrl: String(data.linkedinUrl ?? DEFAULT_PROFILE.linkedinUrl),
+      tiktokUrl: String(data.tiktokUrl ?? DEFAULT_PROFILE.tiktokUrl),
+      youtubeUrl: String(data.youtubeUrl ?? DEFAULT_PROFILE.youtubeUrl),
+      xUrl: String(data.xUrl ?? DEFAULT_PROFILE.xUrl),
+      messengerUrl: String(data.messengerUrl ?? DEFAULT_PROFILE.messengerUrl),
+      whatsappUrl: String(data.whatsappUrl ?? DEFAULT_PROFILE.whatsappUrl),
+      telegramUrl: String(data.telegramUrl ?? DEFAULT_PROFILE.telegramUrl),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+export async function fetchCollection<T>(
+  name: 'posts' | 'gallery' | 'videos' | 'articles',
+  includeDrafts = false
+): Promise<T[]> {
+  try {
+    const ref = collection(db, name);
+    const q = includeDrafts
+      ? query(ref, limit(50))
+      : query(ref, where('published', '==', true), limit(50));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Record<string, unknown>) }) as T);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, name);
+  }
+}
+
+export async function loadPublicSiteData(): Promise<PublicSiteData> {
+  const [profile, posts, gallery, videos, articles] = await Promise.all([
+    fetchPublicProfile(),
+    fetchCollection<PostItem>('posts', false),
+    fetchCollection<GalleryItem>('gallery', false),
+    fetchCollection<VideoItem>('videos', false),
+    fetchCollection<ArticleItem>('articles', false),
+  ]);
+
+  const hasDatabaseContent = Boolean(
+    profile || posts.length > 0 || gallery.length > 0 || videos.length > 0 || articles.length > 0
+  );
+
+  return {
+    profile,
+    posts,
+    gallery,
+    videos,
+    articles,
+    hasDatabaseContent,
+  };
+}
+
+export async function searchFirestoreDatabase(queryText: string, lang: Language) {
+  const [posts, gallery, videos, articles] = await Promise.all([
+    fetchCollection<PostItem>('posts', false),
+    fetchCollection<GalleryItem>('gallery', false),
+    fetchCollection<VideoItem>('videos', false),
+    fetchCollection<ArticleItem>('articles', false),
+  ]);
+
+  const hasAny =
+    posts.length > 0 || gallery.length > 0 || videos.length > 0 || articles.length > 0;
+
+  return {
+    results: searchDatabaseRecords(queryText, lang, {
+      posts,
+      gallery,
+      videos,
+      articles,
+    }),
+    source: hasAny ? ('database' as const) : ('empty' as const),
+    counts: {
+      posts: posts.length,
+      gallery: gallery.length,
+      videos: videos.length,
+      articles: articles.length,
+    },
+  };
+}
+
+export async function saveSiteProfileToDb(profile: SiteProfile): Promise<void> {
+  const path = 'site_profile/main';
+  try {
+    await setDoc(doc(db, 'site_profile', 'main'), {
+      nameBn: profile.nameBn.trim().slice(0, 120),
+      nameEn: profile.nameEn.trim().slice(0, 120),
+      roleBn: profile.roleBn.trim().slice(0, 200),
+      roleEn: profile.roleEn.trim().slice(0, 200),
+      shortBioBn: profile.shortBioBn.trim().slice(0, 600),
+      shortBioEn: profile.shortBioEn.trim().slice(0, 600),
+      fullBioBn: profile.fullBioBn.trim().slice(0, 1200),
+      fullBioEn: profile.fullBioEn.trim().slice(0, 1200),
+      locationBn: profile.locationBn.trim().slice(0, 160),
+      locationEn: profile.locationEn.trim().slice(0, 160),
+      availabilityBn: profile.availabilityBn.trim().slice(0, 200),
+      availabilityEn: profile.availabilityEn.trim().slice(0, 200),
+      email: profile.email.trim().slice(0, 160),
+      avatarUrl: profile.avatarUrl.trim().slice(0, 600),
+      facebookUrl: profile.facebookUrl.trim().slice(0, 300),
+      instagramUrl: profile.instagramUrl.trim().slice(0, 300),
+      linkedinUrl: profile.linkedinUrl.trim().slice(0, 300),
+      tiktokUrl: profile.tiktokUrl.trim().slice(0, 300),
+      youtubeUrl: profile.youtubeUrl.trim().slice(0, 300),
+      xUrl: profile.xUrl.trim().slice(0, 300),
+      messengerUrl: (profile.messengerUrl ?? '').trim().slice(0, 300),
+      whatsappUrl: (profile.whatsappUrl ?? '').trim().slice(0, 300),
+      telegramUrl: (profile.telegramUrl ?? '').trim().slice(0, 300),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function savePostToDb(
+  authorUid: string,
+  post: Omit<PostItem, 'id'>,
+  existingId?: string
+): Promise<string> {
+  const payload = {
+    category: post.category,
+    titleBn: post.titleBn.trim().slice(0, 240),
+    titleEn: post.titleEn.trim().slice(0, 240),
+    contentBn: post.contentBn.trim().slice(0, 4000),
+    contentEn: post.contentEn.trim().slice(0, 4000),
+    dateLabelBn: post.dateLabelBn.trim().slice(0, 80),
+    dateLabelEn: post.dateLabelEn.trim().slice(0, 80),
+    imageUrl: (post.imageUrl ?? '').trim().slice(0, 600),
+    likes: Math.max(0, Math.floor(post.likes || 0)),
+    published: Boolean(post.published),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    if (existingId) {
+      await updateDoc(doc(db, 'posts', existingId), payload);
+      return existingId;
+    }
+    const created = await addDoc(collection(db, 'posts'), {
+      ...payload,
+      authorUid,
+      createdAt: serverTimestamp(),
+    });
+    return created.id;
+  } catch (error) {
+    handleFirestoreError(error, existingId ? OperationType.UPDATE : OperationType.CREATE, 'posts');
+  }
+}
+
+export async function saveGalleryToDb(
+  authorUid: string,
+  item: Omit<GalleryItem, 'id'>,
+  existingId?: string
+): Promise<string> {
+  const payload = {
+    category: item.category,
+    titleBn: item.titleBn.trim().slice(0, 200),
+    titleEn: item.titleEn.trim().slice(0, 200),
+    locationBn: item.locationBn.trim().slice(0, 160),
+    locationEn: item.locationEn.trim().slice(0, 160),
+    captionBn: item.captionBn.trim().slice(0, 800),
+    captionEn: item.captionEn.trim().slice(0, 800),
+    dateLabelBn: item.dateLabelBn.trim().slice(0, 80),
+    dateLabelEn: item.dateLabelEn.trim().slice(0, 80),
+    exif: item.exif.trim().slice(0, 200),
+    imageUrl: (item.imageUrl ?? '').trim().slice(0, 600),
+    featured: Boolean(item.featured),
+    published: Boolean(item.published),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    if (existingId) {
+      await updateDoc(doc(db, 'gallery', existingId), payload);
+      return existingId;
+    }
+    const created = await addDoc(collection(db, 'gallery'), {
+      ...payload,
+      authorUid,
+      createdAt: serverTimestamp(),
+    });
+    return created.id;
+  } catch (error) {
+    handleFirestoreError(error, existingId ? OperationType.UPDATE : OperationType.CREATE, 'gallery');
+  }
+}
+
+export async function saveVideoToDb(
+  authorUid: string,
+  video: Omit<VideoItem, 'id'>,
+  existingId?: string
+): Promise<string> {
+  const payload = {
+    category: video.category,
+    titleBn: video.titleBn.trim().slice(0, 240),
+    titleEn: video.titleEn.trim().slice(0, 240),
+    descriptionBn: video.descriptionBn.trim().slice(0, 1500),
+    descriptionEn: video.descriptionEn.trim().slice(0, 1500),
+    duration: video.duration.trim().slice(0, 20) || '05:00',
+    dateLabelBn: video.dateLabelBn.trim().slice(0, 80),
+    dateLabelEn: video.dateLabelEn.trim().slice(0, 80),
+    viewsLabelBn: video.viewsLabelBn.trim().slice(0, 80),
+    viewsLabelEn: video.viewsLabelEn.trim().slice(0, 80),
+    thumbnailUrl: (video.thumbnailUrl ?? '').trim().slice(0, 600),
+    youtubeUrl: (video.youtubeUrl ?? '').trim().slice(0, 400),
+    published: Boolean(video.published),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    if (existingId) {
+      await updateDoc(doc(db, 'videos', existingId), payload);
+      return existingId;
+    }
+    const created = await addDoc(collection(db, 'videos'), {
+      ...payload,
+      authorUid,
+      createdAt: serverTimestamp(),
+    });
+    return created.id;
+  } catch (error) {
+    handleFirestoreError(error, existingId ? OperationType.UPDATE : OperationType.CREATE, 'videos');
+  }
+}
+
+export async function saveArticleToDb(
+  authorUid: string,
+  article: Omit<ArticleItem, 'id'>,
+  existingId?: string
+): Promise<string> {
+  const payload = {
+    category: article.category,
+    titleBn: article.titleBn.trim().slice(0, 240),
+    titleEn: article.titleEn.trim().slice(0, 240),
+    subtitleBn: article.subtitleBn.trim().slice(0, 500),
+    subtitleEn: article.subtitleEn.trim().slice(0, 500),
+    bodyBn: article.bodyBn.trim().slice(0, 20000),
+    bodyEn: article.bodyEn.trim().slice(0, 20000),
+    takeawaysBn: article.takeawaysBn.trim().slice(0, 2000),
+    takeawaysEn: article.takeawaysEn.trim().slice(0, 2000),
+    dateLabelBn: article.dateLabelBn.trim().slice(0, 80),
+    dateLabelEn: article.dateLabelEn.trim().slice(0, 80),
+    readMinutes: Math.max(1, Math.min(180, Math.floor(article.readMinutes || 4))),
+    coverUrl: (article.coverUrl ?? '').trim().slice(0, 600),
+    published: Boolean(article.published),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    if (existingId) {
+      await updateDoc(doc(db, 'articles', existingId), payload);
+      return existingId;
+    }
+    const created = await addDoc(collection(db, 'articles'), {
+      ...payload,
+      authorUid,
+      createdAt: serverTimestamp(),
+    });
+    return created.id;
+  } catch (error) {
+    handleFirestoreError(error, existingId ? OperationType.UPDATE : OperationType.CREATE, 'articles');
+  }
+}
+
+export async function deleteDocumentFromDb(
+  colName: 'posts' | 'gallery' | 'videos' | 'articles' | 'messages',
+  id: string
+): Promise<void> {
+  try {
+    await deleteDoc(doc(db, colName, id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `${colName}/${id}`);
+  }
+}
+
+export async function submitContactMessageToDb(input: ContactFormInput): Promise<string> {
+  try {
+    const created = await addDoc(collection(db, 'messages'), {
+      name: input.name.trim().slice(0, 120),
+      email: input.email.trim().slice(0, 160),
+      subject: input.subject.trim().slice(0, 200),
+      message: input.message.trim().slice(0, 4000),
+      read: false,
+      createdAt: serverTimestamp(),
+    });
+    return created.id;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, 'messages');
+  }
+}
+
+export async function fetchMessagesForAdmin(): Promise<ContactMessage[]> {
+  try {
+    const q = query(collection(db, 'messages'), limit(50));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => {
+      const data = d.data() as Record<string, unknown>;
+      return {
+        id: d.id,
+        name: String(data.name ?? ''),
+        email: String(data.email ?? ''),
+        subject: String(data.subject ?? ''),
+        message: String(data.message ?? ''),
+        read: Boolean(data.read),
+        createdAtLabel: formatCreatedAt(data.createdAt),
+      };
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'messages');
+  }
+}
+
+export async function toggleMessageReadInDb(id: string, read: boolean): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'messages', id), { read });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `messages/${id}`);
+  }
+}
+
+export async function seedInitialContentToDb(authorUid: string): Promise<void> {
+  try {
+    const batch = writeBatch(db);
+
+    batch.set(doc(db, 'site_profile', 'main'), {
+      ...DEFAULT_PROFILE,
+      updatedAt: serverTimestamp(),
+    });
+
+    for (const post of INITIAL_POSTS) {
+      batch.set(doc(db, 'posts', post.id), {
+        category: post.category,
+        titleBn: post.titleBn,
+        titleEn: post.titleEn,
+        contentBn: post.contentBn,
+        contentEn: post.contentEn,
+        dateLabelBn: post.dateLabelBn,
+        dateLabelEn: post.dateLabelEn,
+        imageUrl: post.imageUrl ?? '',
+        likes: post.likes,
+        published: true,
+        authorUid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    for (const item of INITIAL_GALLERY) {
+      batch.set(doc(db, 'gallery', item.id), {
+        category: item.category,
+        titleBn: item.titleBn,
+        titleEn: item.titleEn,
+        locationBn: item.locationBn,
+        locationEn: item.locationEn,
+        captionBn: item.captionBn,
+        captionEn: item.captionEn,
+        dateLabelBn: item.dateLabelBn,
+        dateLabelEn: item.dateLabelEn,
+        exif: item.exif,
+        imageUrl: item.imageUrl ?? '',
+        featured: Boolean(item.featured),
+        published: true,
+        authorUid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    for (const video of INITIAL_VIDEOS) {
+      batch.set(doc(db, 'videos', video.id), {
+        category: video.category,
+        titleBn: video.titleBn,
+        titleEn: video.titleEn,
+        descriptionBn: video.descriptionBn,
+        descriptionEn: video.descriptionEn,
+        duration: video.duration,
+        dateLabelBn: video.dateLabelBn,
+        dateLabelEn: video.dateLabelEn,
+        viewsLabelBn: video.viewsLabelBn,
+        viewsLabelEn: video.viewsLabelEn,
+        thumbnailUrl: video.thumbnailUrl ?? '',
+        youtubeUrl: video.youtubeUrl ?? '',
+        published: true,
+        authorUid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    for (const article of INITIAL_ARTICLES) {
+      batch.set(doc(db, 'articles', article.id), {
+        category: article.category,
+        titleBn: article.titleBn,
+        titleEn: article.titleEn,
+        subtitleBn: article.subtitleBn,
+        subtitleEn: article.subtitleEn,
+        bodyBn: article.bodyBn,
+        bodyEn: article.bodyEn,
+        takeawaysBn: article.takeawaysBn,
+        takeawaysEn: article.takeawaysEn,
+        dateLabelBn: article.dateLabelBn,
+        dateLabelEn: article.dateLabelEn,
+        readMinutes: article.readMinutes,
+        coverUrl: article.coverUrl ?? '',
+        published: true,
+        authorUid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'batch_seed');
+  }
+}

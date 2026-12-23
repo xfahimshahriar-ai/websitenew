@@ -1,0 +1,170 @@
+{
+  "entities": {
+    "SiteProfile": {
+      "title": "SiteProfile",
+      "description": "Public bilingual profile, bio, avatar, and social media links for the personal website owner.",
+      "type": "object",
+      "properties": {
+        "nameBn": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "nameEn": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "roleBn": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "roleEn": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "shortBioBn": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "shortBioEn": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "fullBioBn": { "type": "string", "maxLength": 1200 },
+        "fullBioEn": { "type": "string", "maxLength": 1200 },
+        "locationBn": { "type": "string", "maxLength": 160 },
+        "locationEn": { "type": "string", "maxLength": 160 },
+        "availabilityBn": { "type": "string", "maxLength": 200 },
+        "availabilityEn": { "type": "string", "maxLength": 200 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "avatarUrl": { "type": "string", "maxLength": 600 },
+        "facebookUrl": { "type": "string", "maxLength": 300 },
+        "instagramUrl": { "type": "string", "maxLength": 300 },
+        "linkedinUrl": { "type": "string", "maxLength": 300 },
+        "tiktokUrl": { "type": "string", "maxLength": 300 },
+        "youtubeUrl": { "type": "string", "maxLength": 300 },
+        "xUrl": { "type": "string", "maxLength": 300 },
+        "messengerUrl": { "type": "string", "maxLength": 300 },
+        "whatsappUrl": { "type": "string", "maxLength": 300 },
+        "telegramUrl": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nameBn", "nameEn", "roleBn", "roleEn", "shortBioBn", "shortBioEn", "email", "avatarUrl", "updatedAt"]
+    },
+    "PostItem": {
+      "title": "PostItem",
+      "description": "Bilingual short update or micro-blog post.",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string", "enum": ["dental", "tech", "personal"] },
+        "titleBn": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "contentBn": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "contentEn": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "dateLabelBn": { "type": "string", "maxLength": 80 },
+        "dateLabelEn": { "type": "string", "maxLength": 80 },
+        "imageUrl": { "type": "string", "maxLength": 600 },
+        "likes": { "type": "integer" },
+        "published": { "type": "boolean" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["category", "titleBn", "titleEn", "contentBn", "contentEn", "likes", "published", "authorUid", "createdAt", "updatedAt"]
+    },
+    "GalleryItem": {
+      "title": "GalleryItem",
+      "description": "Bilingual photography gallery item with location and EXIF metadata.",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string", "enum": ["campus", "clinical", "city", "design"] },
+        "titleBn": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "locationBn": { "type": "string", "maxLength": 160 },
+        "locationEn": { "type": "string", "maxLength": 160 },
+        "captionBn": { "type": "string", "maxLength": 800 },
+        "captionEn": { "type": "string", "maxLength": 800 },
+        "dateLabelBn": { "type": "string", "maxLength": 80 },
+        "dateLabelEn": { "type": "string", "maxLength": 80 },
+        "exif": { "type": "string", "maxLength": 200 },
+        "imageUrl": { "type": "string", "maxLength": 600 },
+        "featured": { "type": "boolean" },
+        "published": { "type": "boolean" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["category", "titleBn", "titleEn", "published", "authorUid", "createdAt", "updatedAt"]
+    },
+    "VideoItem": {
+      "title": "VideoItem",
+      "description": "Bilingual video showcase entry with optional YouTube embed link.",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string", "enum": ["dental", "tutorial", "vlog"] },
+        "titleBn": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "descriptionBn": { "type": "string", "maxLength": 1500 },
+        "descriptionEn": { "type": "string", "maxLength": 1500 },
+        "duration": { "type": "string", "maxLength": 20 },
+        "dateLabelBn": { "type": "string", "maxLength": 80 },
+        "dateLabelEn": { "type": "string", "maxLength": 80 },
+        "viewsLabelBn": { "type": "string", "maxLength": 80 },
+        "viewsLabelEn": { "type": "string", "maxLength": 80 },
+        "thumbnailUrl": { "type": "string", "maxLength": 600 },
+        "youtubeUrl": { "type": "string", "maxLength": 400 },
+        "published": { "type": "boolean" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["category", "titleBn", "titleEn", "duration", "published", "authorUid", "createdAt", "updatedAt"]
+    },
+    "ArticleItem": {
+      "title": "ArticleItem",
+      "description": "Bilingual long-form article with summary and full content.",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string", "enum": ["dentistry", "health", "thoughts"] },
+        "titleBn": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "subtitleBn": { "type": "string", "maxLength": 500 },
+        "subtitleEn": { "type": "string", "maxLength": 500 },
+        "bodyBn": { "type": "string", "minLength": 1, "maxLength": 20000 },
+        "bodyEn": { "type": "string", "minLength": 1, "maxLength": 20000 },
+        "takeawaysBn": { "type": "string", "maxLength": 2000 },
+        "takeawaysEn": { "type": "string", "maxLength": 2000 },
+        "dateLabelBn": { "type": "string", "maxLength": 80 },
+        "dateLabelEn": { "type": "string", "maxLength": 80 },
+        "readMinutes": { "type": "integer" },
+        "coverUrl": { "type": "string", "maxLength": 600 },
+        "published": { "type": "boolean" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["category", "titleBn", "titleEn", "bodyBn", "bodyEn", "readMinutes", "published", "authorUid", "createdAt", "updatedAt"]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Private contact form message submitted by a visitor. Contains PII and is readable only by admins.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "subject": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "message": { "type": "string", "minLength": 10, "maxLength": 4000 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "subject", "message", "read", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/site_profile/{profileId}": {
+      "schema": { "$ref": "#/entities/SiteProfile" },
+      "description": "Singleton public profile document (profileId = 'main'). Writable only by verified admins."
+    },
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/PostItem" },
+      "description": "Publicly listable published posts; drafts and writes restricted to verified admins."
+    },
+    "/gallery/{itemId}": {
+      "schema": { "$ref": "#/entities/GalleryItem" },
+      "description": "Publicly listable published photography items; drafts and writes restricted to verified admins."
+    },
+    "/videos/{videoId}": {
+      "schema": { "$ref": "#/entities/VideoItem" },
+      "description": "Publicly listable published video entries; drafts and writes restricted to verified admins."
+    },
+    "/articles/{articleId}": {
+      "schema": { "$ref": "#/entities/ArticleItem" },
+      "description": "Publicly listable published articles; drafts and writes restricted to verified admins."
+    },
+    "/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Visitor contact submissions (PII). Public create with strict schema; read/update/delete strictly admin-only."
+    }
+  }
+}
