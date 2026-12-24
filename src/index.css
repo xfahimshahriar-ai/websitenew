@@ -89,10 +89,6 @@
     letter-spacing: -0.01em;
   }
 
-  section {
-    contain: layout style;
-  }
-
   button,
   a[href] {
     touch-action: manipulation;

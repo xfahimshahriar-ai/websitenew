@@ -17,7 +17,7 @@ interface HeaderProps {
   onOpenSearch: () => void;
 }
 
-const SECTION_IDS = ['posts', 'gallery', 'videos', 'articles', 'contact'] as const;
+const SECTION_IDS = ['posts', 'gallery', 'videos', 'articles', 'resources', 'contact'] as const;
 
 export function Header({
   name,
@@ -38,6 +38,7 @@ export function Header({
     { id: 'gallery', href: '#gallery', label: copy.gallery },
     { id: 'videos', href: '#videos', label: copy.videos },
     { id: 'articles', href: '#articles', label: copy.articles },
+    { id: 'resources', href: '#resources', label: copy.resources },
     { id: 'contact', href: '#contact', label: copy.contact },
   ];
 
@@ -123,7 +124,7 @@ export function Header({
 
         <nav
           aria-label={lang === 'en' ? 'Primary navigation' : 'প্রধান নেভিগেশন'}
-          className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300"
+          className="hidden md:flex items-center gap-4 lg:gap-6 text-sm font-medium text-slate-600 dark:text-slate-300"
         >
           {navLinks.map((link) => {
             const isActive = activeSection === link.id;

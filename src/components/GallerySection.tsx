@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import type { GalleryCategoryKey, GalleryItem, Language } from '../types/portfolio';
 import type { SiteTextsDoc } from '../data/siteTexts';
@@ -42,6 +43,7 @@ export function GallerySection({
     typeof window !== 'undefined' ? window.innerWidth : 1024
   );
 
+  const lightboxRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const dragStartXRef = useRef<number | null>(null);
   const dragStartTimeRef = useRef<number>(0);
@@ -103,6 +105,35 @@ export function GallerySection({
   const nextIndex =
     selectedIndex !== null && total > 1 ? (selectedIndex + 1) % total : null;
 
+  const exitNativeFullscreen = useCallback(() => {
+    try {
+      if (typeof document !== 'undefined' && document.fullscreenElement) {
+        const result = document.exitFullscreen?.();
+        if (result && typeof result.catch === 'function') {
+          result.catch(() => undefined);
+        }
+      }
+    } catch {
+      // ignore fullscreen exit errors
+    }
+  }, []);
+
+  const enterNativeFullscreen = useCallback(() => {
+    try {
+      const target = document.documentElement as HTMLElement & {
+        requestFullscreen?: () => Promise<void>;
+      };
+      if (target && typeof target.requestFullscreen === 'function' && !document.fullscreenElement) {
+        const result = target.requestFullscreen();
+        if (result && typeof result.catch === 'function') {
+          result.catch(() => undefined);
+        }
+      }
+    } catch {
+      // ignore fullscreen API rejections (e.g. iframe or iOS Safari)
+    }
+  }, []);
+
   const closeLightbox = useCallback(() => {
     if (animTimerRef.current) window.clearTimeout(animTimerRef.current);
     isDraggingRef.current = false;
@@ -113,7 +144,18 @@ export function GallerySection({
     setIsAnimating(false);
     setSelectedIndex(null);
     setDisplayIndex(null);
-  }, []);
+    exitNativeFullscreen();
+  }, [exitNativeFullscreen]);
+
+  const openLightboxAt = useCallback(
+    (idx: number) => {
+      setStageWidth(Math.max(320, window.innerWidth));
+      setSelectedIndex(idx);
+      setDisplayIndex(idx);
+      enterNativeFullscreen();
+    },
+    [enterNativeFullscreen]
+  );
 
   const commitSlide = useCallback(
     (direction: -1 | 1) => {
@@ -170,8 +212,25 @@ export function GallerySection({
         commitSlide(-1);
       }
     };
+    const onFullscreenChange = () => {
+      if (!document.fullscreenElement) {
+        if (animTimerRef.current) window.clearTimeout(animTimerRef.current);
+        isDraggingRef.current = false;
+        isAnimatingRef.current = false;
+        dragStartXRef.current = null;
+        setDragOffsetX(0);
+        setIsDragging(false);
+        setIsAnimating(false);
+        setSelectedIndex(null);
+        setDisplayIndex(null);
+      }
+    };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('fullscreenchange', onFullscreenChange);
+    };
   }, [selectedIndex, total, commitSlide, closeLightbox]);
 
   const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
@@ -238,7 +297,7 @@ export function GallerySection({
     return (
       <div
         style={{ width: `${width}px` }}
-        className="flex h-full shrink-0 items-center justify-center p-4 sm:p-8"
+        className="flex h-full shrink-0 items-center justify-center p-0 sm:p-4"
       >
         <div
           style={{
@@ -246,7 +305,7 @@ export function GallerySection({
             opacity,
             transition: slideTransition,
           }}
-          className="flex max-h-full max-w-full items-center justify-center will-change-transform"
+          className="flex h-full w-full items-center justify-center will-change-transform"
         >
           <SafeImage
             src={item.imageUrl}
@@ -254,7 +313,7 @@ export function GallerySection({
             fallbackTitle={title}
             fallbackVariant={item.artworkVariant ?? 'monolith'}
             loading="eager"
-            className="pointer-events-none max-h-[88vh] max-w-[96vw] select-none object-contain"
+            className="pointer-events-none max-h-[100dvh] max-w-[100vw] select-none object-contain"
           />
         </div>
       </div>
@@ -312,11 +371,7 @@ export function GallerySection({
               <button
                 key={item.id}
                 type="button"
-                onClick={() => {
-                  setStageWidth(Math.max(320, window.innerWidth));
-                  setSelectedIndex(idx);
-                  setDisplayIndex(idx);
-                }}
+                onClick={() => openLightboxAt(idx)}
                 aria-label={title}
                 className="group relative aspect-square w-full overflow-hidden rounded-xl border border-[#DDD7CB] bg-[#EAE5DA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:border-slate-800 dark:bg-slate-900 dark:focus-visible:ring-offset-[#0D1117]"
               >
@@ -333,72 +388,78 @@ export function GallerySection({
         </div>
       </div>
 
-      {activeItem && selectedIndex !== null && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={pickLocalized(activeItem.titleBn, activeItem.titleEn, lang)}
-          className="animate-modal-in fixed inset-0 z-[60] flex items-center justify-center overflow-hidden bg-black select-none"
-          onClick={closeLightbox}
-        >
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              closeLightbox();
-            }}
-            aria-label={copy.close}
-            className="fixed right-4 top-4 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-md transition-colors hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:right-6 sm:top-6"
-          >
-            <X className="h-6 w-6" aria-hidden="true" />
-          </button>
-
+      {activeItem &&
+        selectedIndex !== null &&
+        typeof document !== 'undefined' &&
+        createPortal(
           <div
-            ref={stageRef}
-            onClick={(e) => e.stopPropagation()}
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMove}
-            onPointerUp={handlePointerEnd}
-            onPointerCancel={handlePointerEnd}
-            onContextMenu={(e) => e.preventDefault()}
-            className="flex h-full w-full cursor-grab items-center overflow-hidden touch-pan-y active:cursor-grabbing"
+            ref={lightboxRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label={pickLocalized(activeItem.titleBn, activeItem.titleEn, lang)}
+            className="fixed inset-0 z-[100] flex h-[100dvh] w-screen items-center justify-center overflow-hidden bg-black select-none"
+            onClick={closeLightbox}
           >
-            <div
-              style={{
-                width: `${total > 1 ? width * 3 : width}px`,
-                transform: `translate3d(${trackTranslatePx}px, 0, 0)`,
-                transition: isAnimating
-                  ? `transform ${SLIDE_DURATION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`
-                  : 'none',
+            <button
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                closeLightbox();
               }}
-              className="flex h-full shrink-0 items-center will-change-transform"
+              aria-label={copy.close}
+              className="fixed right-4 top-4 z-50 flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white shadow-lg transition-colors hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:right-6 sm:top-6 md:backdrop-blur-md"
             >
-              {total > 1 &&
-                prevIndex !== null &&
-                renderSlide(
-                  filteredItems[prevIndex],
-                  dragOffsetX > 0 ? sideScale : 0.96,
-                  dragOffsetX > 0 ? sideOpacity : 0.78
-                )}
-              {renderSlide(activeItem, activeScale, activeOpacity)}
-              {total > 1 &&
-                nextIndex !== null &&
-                renderSlide(
-                  filteredItems[nextIndex],
-                  dragOffsetX < 0 ? sideScale : 0.96,
-                  dragOffsetX < 0 ? sideOpacity : 0.78
-                )}
-            </div>
-          </div>
+              <X className="h-6 w-6" aria-hidden="true" />
+            </button>
 
-          <div
-            aria-live="polite"
-            className="pointer-events-none fixed bottom-5 left-1/2 z-20 -translate-x-1/2 rounded-full bg-white/12 px-4 py-1.5 text-sm font-medium tracking-wider text-white/95 backdrop-blur-md tabular-nums"
-          >
-            {counterText}
-          </div>
-        </div>
-      )}
+            <div
+              ref={stageRef}
+              onClick={(e) => e.stopPropagation()}
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerEnd}
+              onPointerCancel={handlePointerEnd}
+              onContextMenu={(e) => e.preventDefault()}
+              className="flex h-full w-full cursor-grab items-center overflow-hidden touch-pan-y active:cursor-grabbing"
+            >
+              <div
+                style={{
+                  width: `${total > 1 ? width * 3 : width}px`,
+                  transform: `translate3d(${trackTranslatePx}px, 0, 0)`,
+                  transition: isAnimating
+                    ? `transform ${SLIDE_DURATION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`
+                    : 'none',
+                }}
+                className="flex h-full shrink-0 items-center will-change-transform"
+              >
+                {total > 1 &&
+                  prevIndex !== null &&
+                  renderSlide(
+                    filteredItems[prevIndex],
+                    dragOffsetX > 0 ? sideScale : 0.96,
+                    dragOffsetX > 0 ? sideOpacity : 0.78
+                  )}
+                {renderSlide(activeItem, activeScale, activeOpacity)}
+                {total > 1 &&
+                  nextIndex !== null &&
+                  renderSlide(
+                    filteredItems[nextIndex],
+                    dragOffsetX < 0 ? sideScale : 0.96,
+                    dragOffsetX < 0 ? sideOpacity : 0.78
+                  )}
+              </div>
+            </div>
+
+            <div
+              aria-live="polite"
+              className="pointer-events-none fixed bottom-5 left-1/2 z-40 -translate-x-1/2 rounded-full border border-white/15 bg-black/55 px-4 py-1.5 text-sm font-medium tracking-wider text-white/95 tabular-nums md:backdrop-blur-md"
+            >
+              {counterText}
+            </div>
+          </div>,
+          document.body
+        )}
     </section>
   );
 }

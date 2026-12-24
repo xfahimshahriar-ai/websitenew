@@ -24,26 +24,35 @@ export async function sendContactEmailToGmail(
   const subject = input.subject.trim().slice(0, 200);
   const message = input.message.trim().slice(0, 4000);
 
-  const response = await fetch(
-    `https://formsubmit.co/ajax/${encodeURIComponent(targetEmail)}`,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify({
-        name,
-        email,
-        subject,
-        message,
-        _replyto: email,
-        _subject: `[fahimshahriar.com.bd] ${subject}`,
-        _template: 'table',
-        _captcha: 'false',
-      }),
-    }
-  );
+  const controller = new AbortController();
+  const timeoutId = globalThis.setTimeout(() => controller.abort(), 12000);
+
+  let response: Response;
+  try {
+    response = await fetch(
+      `https://formsubmit.co/ajax/${encodeURIComponent(targetEmail)}`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        signal: controller.signal,
+        body: JSON.stringify({
+          name,
+          email,
+          subject,
+          message,
+          _replyto: email,
+          _subject: `[fahimshahriar.com.bd] ${subject}`,
+          _template: 'table',
+          _captcha: 'false',
+        }),
+      }
+    );
+  } finally {
+    globalThis.clearTimeout(timeoutId);
+  }
 
   let payload: { success?: boolean | string; message?: string } = {};
   try {

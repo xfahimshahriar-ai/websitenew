@@ -25,6 +25,7 @@ export type SiteTextKey =
   | 'navGallery'
   | 'navVideos'
   | 'navArticles'
+  | 'navResources'
   | 'navContact'
   | 'navSearch'
   | 'navAdmin'
@@ -136,6 +137,7 @@ export const SITE_TEXT_FIELDS: SiteTextFieldMeta[] = [
   { key: 'navGallery', group: 'nav', labelBn: 'মেনু: গ্যালারি', labelEn: 'Menu: Gallery', defaultBn: 'গ্যালারি', defaultEn: 'Gallery' },
   { key: 'navVideos', group: 'nav', labelBn: 'মেনু: ভিডিও', labelEn: 'Menu: Videos', defaultBn: 'ভিডিও', defaultEn: 'Videos' },
   { key: 'navArticles', group: 'nav', labelBn: 'মেনু: আর্টিকেল', labelEn: 'Menu: Articles', defaultBn: 'আর্টিকেল', defaultEn: 'Articles' },
+  { key: 'navResources', group: 'nav', labelBn: 'মেনু: রিসোর্স', labelEn: 'Menu: Resources', defaultBn: 'রিসোর্স', defaultEn: 'Resources' },
   { key: 'navContact', group: 'nav', labelBn: 'মেনু: যোগাযোগ', labelEn: 'Menu: Contact', defaultBn: 'যোগাযোগ', defaultEn: 'Contact' },
   { key: 'navSearch', group: 'nav', labelBn: 'সার্চ লেবেল', labelEn: 'Search Label', defaultBn: 'সার্চ', defaultEn: 'Search' },
   { key: 'navAdmin', group: 'nav', labelBn: 'এডমিন প্যানেল লেবেল', labelEn: 'Admin Panel Label', defaultBn: 'এডমিন প্যানেল', defaultEn: 'Admin Panel' },
@@ -212,7 +214,7 @@ export const SITE_TEXT_FIELDS: SiteTextFieldMeta[] = [
   { key: 'contactEmailHeading', group: 'contact', labelBn: 'ইমেইল তথ্য লেবেল', labelEn: 'Email Info Label', defaultBn: 'ইমেইল', defaultEn: 'Email' },
   { key: 'contactLocationHeading', group: 'contact', labelBn: 'অবস্থান তথ্য লেবেল', labelEn: 'Location Info Label', defaultBn: 'অবস্থান', defaultEn: 'Location' },
   { key: 'contactResponseHeading', group: 'contact', labelBn: 'উত্তরের সময় লেবেল', labelEn: 'Response Time Label', defaultBn: 'উত্তরের সময়', defaultEn: 'Response Time' },
-  { key: 'contactResponseValue', group: 'contact', labelBn: 'উত্তরের সময় মান', labelEn: 'Response Time Value', defaultBn: 'সাধারণত ২৪ ঘণ্টার মধ্যে', defaultEn: 'Usually within 24 hours' },
+  { key: 'contactResponseValue', group: 'contact', labelBn: 'উত্তরের সময় মান', labelEn: 'Response Time Value', defaultBn: '১–২ ঘণ্টা', defaultEn: '1–2 Hours' },
   { key: 'contactNameLabel', group: 'contact', labelBn: 'ফর্ম: নাম লেবেল', labelEn: 'Form: Name Label', defaultBn: 'আপনার নাম', defaultEn: 'Your Name' },
   { key: 'contactNamePlaceholder', group: 'contact', labelBn: 'ফর্ম: নাম প্লেসহোল্ডার', labelEn: 'Form: Name Placeholder', defaultBn: 'যেমন: তানভীর হাসান', defaultEn: 'e.g., Tanvir Hasan' },
   { key: 'contactEmailLabel', group: 'contact', labelBn: 'ফর্ম: ইমেইল লেবেল', labelEn: 'Form: Email Label', defaultBn: 'ইমেইল ঠিকানা', defaultEn: 'Email Address' },

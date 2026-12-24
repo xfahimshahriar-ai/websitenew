@@ -37,7 +37,7 @@ export const DEFAULT_PROFILE: SiteProfile = {
   locationEn: 'Chattogram, Bangladesh',
   availabilityBn: 'চট্টগ্রাম মেডিকেল কলেজ ডেন্টাল ইউনিট',
   availabilityEn: 'CMC Dental Unit',
-  email: 'fahiim.shahriiar@gmail.com',
+  email: 'fahim.shahriar@mail.com',
   avatarUrl: IMAGE_ASSETS.portrait,
   facebookUrl: 'https://www.facebook.com/fahim.shahriar.cumilla/',
   instagramUrl: 'https://www.instagram.com/fahim.shahriar.bd/',

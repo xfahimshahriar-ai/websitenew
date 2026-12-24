@@ -95,6 +95,7 @@ export function getUiCopy(lang: Language, siteTexts?: SiteTextsDoc) {
       gallery: t('navGallery'),
       videos: t('navVideos'),
       articles: t('navArticles'),
+      resources: t('navResources'),
       contact: t('navContact'),
       search: t('navSearch'),
       admin: t('navAdmin'),

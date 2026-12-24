@@ -280,23 +280,19 @@ export default function App() {
   };
 
   const handleSendMessage = async (input: ContactFormInput) => {
-    const [dbResult, emailResult] = await Promise.allSettled([
-      submitContactMessageToDb(input),
-      sendContactEmailToGmail(input, profile.email),
-    ]);
+    const dbPromise = submitContactMessageToDb(input);
+    const emailPromise = sendContactEmailToGmail(input).then((res) => {
+      if (!res.sent && !res.needsActivation) {
+        throw new Error(res.message || 'Email delivery failed.');
+      }
+      return res;
+    });
 
-    const savedToDb = dbResult.status === 'fulfilled';
-    const sentEmail =
-      emailResult.status === 'fulfilled' && emailResult.value.sent;
-    const needsActivation =
-      emailResult.status === 'fulfilled' && Boolean(emailResult.value.needsActivation);
+    // Keep background rejections handled safely once either succeeds
+    dbPromise.catch(() => undefined);
+    emailPromise.catch(() => undefined);
 
-    if (!savedToDb && !sentEmail && !needsActivation) {
-      throw dbResult.status === 'rejected'
-        ? dbResult.reason
-        : new Error('Unable to deliver message.');
-    }
-
+    await Promise.any([dbPromise, emailPromise]);
     showToast(copy.toasts.messageSent);
   };
 
