@@ -2,21 +2,28 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: "Kalpurush", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --font-display: "Kalpurush", "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: "Hind Siliguri", system-ui, -apple-system, sans-serif;
+  --font-display: "Hind Siliguri", system-ui, -apple-system, sans-serif;
+  --font-mono: "Hind Siliguri", system-ui, -apple-system, sans-serif;
 }
 
 @layer base {
-  html {
-    font-family: var(--font-sans);
+  html,
+  body {
+    font-family: "Hind Siliguri", system-ui, -apple-system, sans-serif;
+    font-weight: 600;
+    font-synthesis-weight: none;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  html {
     scroll-padding-top: 84px;
   }
 
   html[lang="bn"] {
-    font-family: "Kalpurush", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    font-family: "Hind Siliguri", system-ui, -apple-system, sans-serif;
+    font-weight: 600;
     font-size: 16.5px;
     text-rendering: optimizeLegibility;
   }
@@ -35,7 +42,8 @@
   }
 
   html[lang="en"] {
-    font-family: "Plus Jakarta Sans", "Kalpurush", system-ui, -apple-system, sans-serif;
+    font-family: "Hind Siliguri", system-ui, -apple-system, sans-serif;
+    font-weight: 600;
   }
 
   .dark body {
@@ -44,6 +52,7 @@
 
   h1, h2, h3, h4 {
     text-wrap: balance;
+    font-weight: 600;
   }
 
   button:not(:disabled),

@@ -1,16 +1,19 @@
 import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Info } from 'lucide-react';
 import type { FaqItem, Language } from '../types/portfolio';
+import type { SiteTextsDoc } from '../data/siteTexts';
 import { pickLocalized } from '../utils/portfolioLogic';
 import { getUiCopy } from '../i18n/copy';
 
 interface FaqSectionProps {
   faqs: FaqItem[];
   lang: Language;
+  siteTexts?: SiteTextsDoc;
 }
 
-export function FaqSection({ faqs, lang }: FaqSectionProps) {
-  const copy = getUiCopy(lang).faq;
+export function FaqSection({ faqs, lang, siteTexts }: FaqSectionProps) {
+  const ui = getUiCopy(lang, siteTexts);
+  const copy = ui.faq;
   const visible = [...faqs]
     .filter((item) => item.published !== false)
     .sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
@@ -80,6 +83,11 @@ export function FaqSection({ faqs, lang }: FaqSectionProps) {
                 );
               })}
             </div>
+
+            <p className="mt-6 flex items-start gap-2.5 text-xs leading-[1.75] text-slate-500 sm:text-[13px] dark:text-slate-400">
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden="true" />
+              <span>{ui.medicalDisclaimer}</span>
+            </p>
           </div>
         </div>
       </div>

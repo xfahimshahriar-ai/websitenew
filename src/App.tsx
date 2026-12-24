@@ -4,14 +4,18 @@ import { ArrowUp, Check } from 'lucide-react';
 import {
   DEFAULT_PROFILE,
   INITIAL_ARTICLES,
+  INITIAL_CARE_GUIDES,
   INITIAL_FAQS,
   INITIAL_GALLERY,
   INITIAL_MILESTONES,
   INITIAL_POSTS,
+  INITIAL_RESOURCES,
   INITIAL_VIDEOS,
 } from './data/seedData';
+import { EMPTY_SITE_TEXTS, type SiteTextsDoc } from './data/siteTexts';
 import type {
   ArticleItem,
+  CareGuideItem,
   ContactFormInput,
   FaqItem,
   GalleryItem,
@@ -20,6 +24,7 @@ import type {
   PostItem,
   SearchResultItem,
   SiteProfile,
+  StudyResourceItem,
   ThemeMode,
   VideoItem,
 } from './types/portfolio';
@@ -31,6 +36,8 @@ import { loadPublicSiteData, submitContactMessageToDb } from './lib/firestoreSer
 import { getUiCopy } from './i18n/copy';
 import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
+import { CareGuidesSection } from './components/CareGuidesSection';
+import { ResourcesSection } from './components/ResourcesSection';
 import { EducationSection } from './components/EducationSection';
 import { PostsSection } from './components/PostsSection';
 import { GallerySection } from './components/GallerySection';
@@ -41,6 +48,7 @@ import { ContactSection } from './components/ContactSection';
 import { Footer } from './components/Footer';
 import { DatabaseSearchModal } from './components/DatabaseSearchModal';
 import { AdminPanelModal } from './components/AdminPanelModal';
+import { OfflineIndicator } from './components/OfflineIndicator';
 
 const STORAGE_KEYS = {
   theme: 'fs_portfolio_theme',
@@ -76,12 +84,15 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false);
 
   const [profile, setProfile] = useState<SiteProfile>(DEFAULT_PROFILE);
+  const [siteTexts, setSiteTexts] = useState<SiteTextsDoc>(EMPTY_SITE_TEXTS);
   const [posts, setPosts] = useState<PostItem[]>(INITIAL_POSTS);
   const [gallery, setGallery] = useState<GalleryItem[]>(INITIAL_GALLERY);
   const [videos, setVideos] = useState<VideoItem[]>(INITIAL_VIDEOS);
   const [articles, setArticles] = useState<ArticleItem[]>(INITIAL_ARTICLES);
   const [milestones, setMilestones] = useState<MilestoneItem[]>(INITIAL_MILESTONES);
   const [faqs, setFaqs] = useState<FaqItem[]>(INITIAL_FAQS);
+  const [guides, setGuides] = useState<CareGuideItem[]>(INITIAL_CARE_GUIDES);
+  const [resources, setResources] = useState<StudyResourceItem[]>(INITIAL_RESOURCES);
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
@@ -91,7 +102,7 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
   const [showScrollTop, setShowScrollTop] = useState(false);
 
-  const copy = getUiCopy(lang);
+  const copy = getUiCopy(lang, siteTexts);
 
   useEffect(() => {
     if (!auth) {
@@ -118,12 +129,15 @@ export default function App() {
     try {
       const data = await loadPublicSiteData();
       if (data.profile) setProfile(data.profile);
+      if (data.siteTexts) setSiteTexts(data.siteTexts);
       if (data.posts.length > 0) setPosts(data.posts);
       if (data.gallery.length > 0) setGallery(data.gallery);
       if (data.videos.length > 0) setVideos(data.videos);
       if (data.articles.length > 0) setArticles(data.articles);
       if (data.milestones.length > 0) setMilestones(data.milestones);
       if (data.faqs.length > 0) setFaqs(data.faqs);
+      if (data.guides.length > 0) setGuides(data.guides);
+      if (data.resources.length > 0) setResources(data.resources);
     } catch {
       // Keep clean default preview if database is still empty or unavailable
     }
@@ -157,19 +171,34 @@ export default function App() {
   }, [lang]);
 
   useEffect(() => {
-    const checkAdminRoute = () => {
+    const checkRouteParams = () => {
       try {
         const params = new URLSearchParams(window.location.search);
         if (window.location.hash === '#admin' || params.get('admin') === '1') {
           setAdminOpen(true);
         }
+        const deepArticle = params.get('article');
+        if (deepArticle) {
+          setFocusedArticleId(deepArticle);
+          window.setTimeout(() => {
+            document.getElementById('articles')?.scrollIntoView({ behavior: 'smooth' });
+          }, 150);
+        }
+        const deepPost = params.get('post');
+        if (deepPost) {
+          window.setTimeout(() => {
+            document
+              .getElementById(`item-post-${deepPost}`)
+              ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 250);
+        }
       } catch {
         // ignore URL parse errors
       }
     };
-    checkAdminRoute();
-    window.addEventListener('hashchange', checkAdminRoute);
-    return () => window.removeEventListener('hashchange', checkAdminRoute);
+    checkRouteParams();
+    window.addEventListener('hashchange', checkRouteParams);
+    return () => window.removeEventListener('hashchange', checkRouteParams);
   }, []);
 
   useEffect(() => {
@@ -240,12 +269,30 @@ export default function App() {
     } else if (result.type === 'article') {
       document.getElementById('articles')?.scrollIntoView({ behavior: 'smooth' });
       setFocusedArticleId(result.id);
+    } else if (result.type === 'milestone') {
+      document.getElementById('education')?.scrollIntoView({ behavior: 'smooth' });
+    } else if (result.type === 'faq') {
+      document.getElementById('faq')?.scrollIntoView({ behavior: 'smooth' });
+    } else if (result.type === 'guide') {
+      document.getElementById('guides')?.scrollIntoView({ behavior: 'smooth' });
+      window.setTimeout(() => {
+        document
+          .getElementById(`item-guide-${result.id}`)
+          ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 250);
+    } else if (result.type === 'resource') {
+      document.getElementById('resources')?.scrollIntoView({ behavior: 'smooth' });
+      window.setTimeout(() => {
+        document
+          .getElementById(`item-resource-${result.id}`)
+          ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 250);
     }
   };
 
   const searchFallbackData = useMemo(
-    () => ({ posts, gallery, videos, articles }),
-    [posts, gallery, videos, articles]
+    () => ({ posts, gallery, videos, articles, milestones, faqs, guides, resources }),
+    [posts, gallery, videos, articles, milestones, faqs, guides, resources]
   );
 
   const displayName = pickLocalized(profile.nameBn, profile.nameEn, lang);
@@ -257,6 +304,7 @@ export default function App() {
         avatarUrl={profile.avatarUrl}
         theme={theme}
         lang={lang}
+        siteTexts={siteTexts}
         onToggleTheme={handleToggleTheme}
         onSetLang={handleSetLang}
         onOpenSearch={() => setSearchOpen(true)}
@@ -266,17 +314,21 @@ export default function App() {
         <HeroSection
           profile={profile}
           lang={lang}
+          siteTexts={siteTexts}
           onOpenSearch={() => setSearchOpen(true)}
         />
 
         <PostsSection
           posts={posts}
           lang={lang}
+          siteTexts={siteTexts}
+          onToast={showToast}
         />
 
         <GallerySection
           items={gallery}
           lang={lang}
+          siteTexts={siteTexts}
           focusedId={focusedGalleryId}
           onClearFocus={() => setFocusedGalleryId(null)}
         />
@@ -284,6 +336,7 @@ export default function App() {
         <VideosSection
           videos={videos}
           lang={lang}
+          siteTexts={siteTexts}
           focusedId={focusedVideoId}
           onClearFocus={() => setFocusedVideoId(null)}
         />
@@ -291,23 +344,40 @@ export default function App() {
         <ArticlesSection
           articles={articles}
           lang={lang}
+          siteTexts={siteTexts}
           focusedId={focusedArticleId}
           onClearFocus={() => setFocusedArticleId(null)}
+          onToast={showToast}
+        />
+
+        <CareGuidesSection
+          guides={guides}
+          lang={lang}
+          siteTexts={siteTexts}
+        />
+
+        <ResourcesSection
+          resources={resources}
+          lang={lang}
+          siteTexts={siteTexts}
         />
 
         <EducationSection
           milestones={milestones}
           lang={lang}
+          siteTexts={siteTexts}
         />
 
         <FaqSection
           faqs={faqs}
           lang={lang}
+          siteTexts={siteTexts}
         />
 
         <ContactSection
           profile={profile}
           lang={lang}
+          siteTexts={siteTexts}
           onSendMessage={handleSendMessage}
           onUnconfiguredMessagingClick={handleUnconfiguredMessagingClick}
         />
@@ -316,12 +386,14 @@ export default function App() {
       <Footer
         profile={profile}
         lang={lang}
+        siteTexts={siteTexts}
         onOpenAdmin={() => setAdminOpen(true)}
       />
 
       <DatabaseSearchModal
         isOpen={searchOpen}
         lang={lang}
+        siteTexts={siteTexts}
         fallbackData={searchFallbackData}
         onClose={() => setSearchOpen(false)}
         onSelectResult={handleSelectSearchResult}
@@ -334,6 +406,7 @@ export default function App() {
         user={user}
         authReady={authReady}
         currentProfile={profile}
+        currentSiteTexts={siteTexts}
         onToggleTheme={handleToggleTheme}
         onSetLang={handleSetLang}
         onClose={() => {
@@ -361,6 +434,8 @@ export default function App() {
           <ArrowUp className="h-5 w-5" aria-hidden="true" />
         </button>
       )}
+
+      <OfflineIndicator lang={lang} />
 
       {toast && (
         <div

@@ -31,7 +31,7 @@ service cloud.firestore {
 
     function isAdmin() {
       return isVerifiedUser() && (
-        request.auth.token.email == 'x.fahim.shahriar@gmail.com' ||
+        request.auth.token.email == 'fahiim.shahriiar@gmail.com' ||
         exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
     }
@@ -110,7 +110,7 @@ service cloud.firestore {
     function isValidPost(data) {
       return data.keys().hasAll([
           'category', 'titleBn', 'titleEn', 'contentBn', 'contentEn',
-          'likes', 'published', 'authorUid', 'createdAt', 'updatedAt'
+          'published', 'authorUid', 'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
           'category', 'titleBn', 'titleEn', 'contentBn', 'contentEn',
@@ -125,7 +125,7 @@ service cloud.firestore {
         && isOptString(data, 'dateLabelBn', 80)
         && isOptString(data, 'dateLabelEn', 80)
         && (!( 'imageUrl' in data ) || isValidImageUrl(data.imageUrl))
-        && data.likes is int && data.likes >= 0 && data.likes <= 10000000
+        && (!( 'likes' in data ) || (data.likes is int && data.likes >= 0 && data.likes <= 10000000))
         && data.published is bool
         && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
         && data.createdAt is timestamp
@@ -267,11 +267,72 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidSiteTexts(data) {
+      return data.keys().hasAll(['bn', 'en', 'updatedAt'])
+        && data.keys().hasOnly(['bn', 'en', 'updatedAt'])
+        && data.bn is map && data.bn.size() <= 60
+        && data.en is map && data.en.size() <= 60
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCareGuide(data) {
+      return data.keys().hasAll([
+          'urgency', 'titleBn', 'titleEn', 'summaryBn', 'summaryEn',
+          'homeStepsBn', 'homeStepsEn', 'seeDentistBn', 'seeDentistEn',
+          'sortOrder', 'published', 'authorUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'urgency', 'titleBn', 'titleEn', 'summaryBn', 'summaryEn',
+          'homeStepsBn', 'homeStepsEn', 'seeDentistBn', 'seeDentistEn',
+          'sortOrder', 'published', 'authorUid', 'createdAt', 'updatedAt'
+        ])
+        && data.urgency in ['routine', 'soon', 'urgent']
+        && data.titleBn is string && data.titleBn.size() >= 1 && data.titleBn.size() <= 200
+        && data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 200
+        && data.summaryBn is string && data.summaryBn.size() <= 600
+        && data.summaryEn is string && data.summaryEn.size() <= 600
+        && data.homeStepsBn is string && data.homeStepsBn.size() <= 2500
+        && data.homeStepsEn is string && data.homeStepsEn.size() <= 2500
+        && data.seeDentistBn is string && data.seeDentistBn.size() <= 800
+        && data.seeDentistEn is string && data.seeDentistEn.size() <= 800
+        && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 999
+        && data.published is bool
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudyResource(data) {
+      return data.keys().hasAll([
+          'subject', 'resourceType', 'titleBn', 'titleEn',
+          'descriptionBn', 'descriptionEn', 'url',
+          'sortOrder', 'published', 'authorUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'subject', 'resourceType', 'titleBn', 'titleEn',
+          'descriptionBn', 'descriptionEn', 'url',
+          'sortOrder', 'published', 'authorUid', 'createdAt', 'updatedAt'
+        ])
+        && data.subject in ['anatomy', 'pathology', 'pharmacology', 'clinical', 'general']
+        && data.resourceType in ['pdf', 'slides', 'notes', 'link']
+        && data.titleBn is string && data.titleBn.size() >= 1 && data.titleBn.size() <= 240
+        && data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 240
+        && data.descriptionBn is string && data.descriptionBn.size() <= 1200
+        && data.descriptionEn is string && data.descriptionEn.size() <= 1200
+        && isValidUrl(data.url, 600)
+        && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 999
+        && data.published is bool
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     function isValidMessage(data) {
       return data.keys().hasAll(['name', 'email', 'subject', 'message', 'read', 'createdAt'])
-        && data.keys().hasOnly(['name', 'email', 'subject', 'message', 'read', 'createdAt'])
+        && data.keys().hasOnly(['name', 'email', 'topic', 'subject', 'message', 'read', 'createdAt'])
         && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
         && isValidEmail(data.email)
+        && (!( 'topic' in data ) || data.topic in ['general', 'student', 'collaboration', 'other'])
         && data.subject is string && data.subject.size() >= 3 && data.subject.size() <= 200
         && data.message is string && data.message.size() >= 10 && data.message.size() <= 4000
         && data.read is bool
@@ -303,6 +364,22 @@ service cloud.firestore {
           'facebookUrl', 'instagramUrl', 'linkedinUrl', 'tiktokUrl',
           'youtubeUrl', 'xUrl', 'messengerUrl', 'whatsappUrl', 'telegramUrl', 'updatedAt'
         ]);
+      allow delete: if false;
+    }
+
+    // Public singleton site texts (admin-editable bilingual UI copy)
+    match /site_content/{docId} {
+      allow get: if isValidId(docId) && docId == 'main';
+      allow list: if false;
+      allow create: if isValidId(docId) && docId == 'main'
+        && isValidSiteTexts(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(docId) && docId == 'main'
+        && isValidSiteTexts(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['bn', 'en', 'updatedAt']);
       allow delete: if false;
     }
 
@@ -452,6 +529,56 @@ service cloud.firestore {
           'sortOrder', 'published', 'updatedAt'
         ]);
       allow delete: if isValidId(faqId) && isAdmin();
+    }
+
+    // Oral Care & Emergency Guides
+    match /care_guides/{guideId} {
+      allow get: if isValidId(guideId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(guideId)
+        && isValidCareGuide(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(guideId)
+        && isValidCareGuide(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'urgency', 'titleBn', 'titleEn', 'summaryBn', 'summaryEn',
+          'homeStepsBn', 'homeStepsEn', 'seeDentistBn', 'seeDentistEn',
+          'sortOrder', 'published', 'updatedAt'
+        ]);
+      allow delete: if isValidId(guideId) && isAdmin();
+    }
+
+    // Study Notes & Resource Library
+    match /resources/{resourceId} {
+      allow get: if isValidId(resourceId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(resourceId)
+        && isValidStudyResource(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(resourceId)
+        && isValidStudyResource(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'subject', 'resourceType', 'titleBn', 'titleEn',
+          'descriptionBn', 'descriptionEn', 'url',
+          'sortOrder', 'published', 'updatedAt'
+        ]);
+      allow delete: if isValidId(resourceId) && isAdmin();
     }
 
     // Private contact messages (PII isolated to admins)

@@ -1,20 +1,23 @@
 import { useRef } from 'react';
 import type { Language, SiteProfile } from '../types/portfolio';
+import type { SiteTextsDoc } from '../data/siteTexts';
 import { getUiCopy } from '../i18n/copy';
 
 interface FooterProps {
   profile: SiteProfile;
   lang: Language;
+  siteTexts?: SiteTextsDoc;
   onOpenAdmin: () => void;
 }
 
 export function Footer({
   profile,
   lang,
+  siteTexts,
   onOpenAdmin,
 }: FooterProps) {
   const year = new Date().getFullYear();
-  const copy = getUiCopy(lang);
+  const copy = getUiCopy(lang, siteTexts);
 
   const tapCountRef = useRef(0);
   const tapTimerRef = useRef<number | null>(null);

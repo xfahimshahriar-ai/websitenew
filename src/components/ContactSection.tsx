@@ -2,23 +2,28 @@ import { useState, type FormEvent } from 'react';
 import { CheckCircle2, Clock, Loader2, Mail, MapPin, Send } from 'lucide-react';
 import type {
   ContactFormInput,
+  ContactTopicKey,
   ContactValidationErrors,
   Language,
   SiteProfile,
 } from '../types/portfolio';
+import type { SiteTextsDoc } from '../data/siteTexts';
 import {
   buildMessagingLinks,
   buildSocialLinks,
   pickLocalized,
   validateContactForm,
 } from '../utils/portfolioLogic';
-import { getUiCopy } from '../i18n/copy';
+import { CATEGORY_LABELS, getUiCopy } from '../i18n/copy';
+
+const CONTACT_TOPICS: ContactTopicKey[] = ['general', 'student', 'collaboration', 'other'];
 import { SocialIcon } from './SocialIcon';
 import { MessagingIcon } from './MessagingIcon';
 
 interface ContactSectionProps {
   profile: SiteProfile;
   lang: Language;
+  siteTexts?: SiteTextsDoc;
   onSendMessage: (input: ContactFormInput) => Promise<void>;
   onUnconfiguredMessagingClick: (label: string) => void;
 }
@@ -26,16 +31,18 @@ interface ContactSectionProps {
 export function ContactSection({
   profile,
   lang,
+  siteTexts,
   onSendMessage,
   onUnconfiguredMessagingClick,
 }: ContactSectionProps) {
-  const copy = getUiCopy(lang).contact;
+  const copy = getUiCopy(lang, siteTexts).contact;
   const socials = buildSocialLinks(profile);
   const messagingLinks = buildMessagingLinks(profile);
 
   const [form, setForm] = useState<ContactFormInput>({
     name: '',
     email: '',
+    topic: 'general',
     subject: '',
     message: '',
   });
@@ -57,7 +64,7 @@ export function ContactSection({
     setSubmitError('');
     try {
       await onSendMessage(form);
-      setForm({ name: '', email: '', subject: '', message: '' });
+      setForm({ name: '', email: '', topic: 'general', subject: '', message: '' });
       setErrors({});
       setSubmitted(true);
     } catch {
@@ -194,12 +201,45 @@ export function ContactSection({
               )}
 
               {submitError && (
-                <p
+                <div
                   role="alert"
-                  className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
+                  className="space-y-3 rounded-lg border border-red-200 bg-red-50 p-4 text-xs text-red-800 dark:border-red-900/70 dark:bg-red-950/40 dark:text-red-200"
                 >
-                  {submitError}
-                </p>
+                  <p className="leading-relaxed">{submitError}</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {profile.whatsappUrl && (
+                      <a
+                        href={profile.whatsappUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-md border border-[#25D366]/40 bg-white px-3 py-1.5 font-medium text-slate-800 transition-colors hover:border-[#25D366] hover:text-[#128C7E] dark:bg-[#11161F] dark:text-slate-100 dark:hover:text-[#25D366]"
+                      >
+                        <MessagingIcon platform="whatsapp" className="h-3.5 w-3.5" />
+                        <span>WhatsApp</span>
+                      </a>
+                    )}
+                    {profile.telegramUrl && (
+                      <a
+                        href={profile.telegramUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-md border border-[#229ED9]/40 bg-white px-3 py-1.5 font-medium text-slate-800 transition-colors hover:border-[#229ED9] hover:text-[#229ED9] dark:bg-[#11161F] dark:text-slate-100 dark:hover:text-[#229ED9]"
+                      >
+                        <MessagingIcon platform="telegram" className="h-3.5 w-3.5" />
+                        <span>Telegram</span>
+                      </a>
+                    )}
+                    {profile.email && (
+                      <a
+                        href={`mailto:${profile.email}?subject=${encodeURIComponent(form.subject || '')}&body=${encodeURIComponent(form.message || '')}`}
+                        className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-800 transition-colors hover:border-blue-500 hover:text-blue-600 dark:border-slate-700 dark:bg-[#11161F] dark:text-slate-100 dark:hover:text-blue-400"
+                      >
+                        <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Email</span>
+                      </a>
+                    )}
+                  </div>
+                </div>
               )}
 
               <div className="grid gap-5 sm:grid-cols-2">
@@ -258,6 +298,32 @@ export function ContactSection({
                     <p className="text-xs text-red-600 dark:text-red-400">{errors.email}</p>
                   )}
                 </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="contact-topic"
+                  className="block text-sm font-medium text-slate-800 dark:text-slate-200"
+                >
+                  {copy.topicLabel}
+                </label>
+                <select
+                  id="contact-topic"
+                  value={form.topic ?? 'general'}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      topic: e.target.value as ContactTopicKey,
+                    }))
+                  }
+                  className="h-11 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 focus:border-blue-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 dark:border-slate-700 dark:bg-[#0A0D12] dark:text-slate-100 dark:focus:border-blue-500"
+                >
+                  {CONTACT_TOPICS.map((topic) => (
+                    <option key={topic} value={topic}>
+                      {CATEGORY_LABELS.contactTopic[topic][lang]}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="space-y-1.5">

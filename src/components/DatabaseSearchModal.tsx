@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import {
   ArrowRight,
+  BookOpen,
   FileText,
+  GraduationCap,
+  HeartPulse,
+  HelpCircle,
   Image as ImageIcon,
   Loader2,
   MessageSquareText,
@@ -11,12 +15,17 @@ import {
 } from 'lucide-react';
 import type {
   ArticleItem,
+  CareGuideItem,
+  FaqItem,
   GalleryItem,
   Language,
+  MilestoneItem,
   PostItem,
   SearchResultItem,
+  StudyResourceItem,
   VideoItem,
 } from '../types/portfolio';
+import type { SiteTextsDoc } from '../data/siteTexts';
 import { searchFirestoreDatabase } from '../lib/firestoreService';
 import { formatNumberForLang, searchDatabaseRecords } from '../utils/portfolioLogic';
 import { getUiCopy } from '../i18n/copy';
@@ -24,11 +33,16 @@ import { getUiCopy } from '../i18n/copy';
 interface DatabaseSearchModalProps {
   isOpen: boolean;
   lang: Language;
+  siteTexts?: SiteTextsDoc;
   fallbackData: {
     posts: PostItem[];
     gallery: GalleryItem[];
     videos: VideoItem[];
     articles: ArticleItem[];
+    milestones?: MilestoneItem[];
+    faqs?: FaqItem[];
+    guides?: CareGuideItem[];
+    resources?: StudyResourceItem[];
   };
   onClose: () => void;
   onSelectResult: (result: SearchResultItem) => void;
@@ -36,16 +50,27 @@ interface DatabaseSearchModalProps {
 
 type SearchFilterType = 'all' | SearchResultItem['type'];
 
-const FILTER_TYPES: SearchFilterType[] = ['all', 'post', 'gallery', 'video', 'article'];
+const FILTER_TYPES: SearchFilterType[] = [
+  'all',
+  'post',
+  'gallery',
+  'video',
+  'article',
+  'guide',
+  'resource',
+  'milestone',
+  'faq',
+];
 
 export function DatabaseSearchModal({
   isOpen,
   lang,
+  siteTexts,
   fallbackData,
   onClose,
   onSelectResult,
 }: DatabaseSearchModalProps) {
-  const copy = getUiCopy(lang).searchModal;
+  const copy = getUiCopy(lang, siteTexts).searchModal;
   const [query, setQuery] = useState('');
   const [activeType, setActiveType] = useState<SearchFilterType>('all');
   const [loading, setLoading] = useState(false);
@@ -152,6 +177,26 @@ export function DatabaseSearchModal({
         return {
           icon: <FileText className="h-4 w-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />,
           bg: 'bg-amber-50 border-amber-100 dark:bg-amber-950/40 dark:border-amber-900/50',
+        };
+      case 'milestone':
+        return {
+          icon: <GraduationCap className="h-4 w-4 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />,
+          bg: 'bg-indigo-50 border-indigo-100 dark:bg-indigo-950/40 dark:border-indigo-900/50',
+        };
+      case 'faq':
+        return {
+          icon: <HelpCircle className="h-4 w-4 text-cyan-600 dark:text-cyan-400" aria-hidden="true" />,
+          bg: 'bg-cyan-50 border-cyan-100 dark:bg-cyan-950/40 dark:border-cyan-900/50',
+        };
+      case 'guide':
+        return {
+          icon: <HeartPulse className="h-4 w-4 text-rose-600 dark:text-rose-400" aria-hidden="true" />,
+          bg: 'bg-rose-50 border-rose-100 dark:bg-rose-950/40 dark:border-rose-900/50',
+        };
+      case 'resource':
+        return {
+          icon: <BookOpen className="h-4 w-4 text-teal-600 dark:text-teal-400" aria-hidden="true" />,
+          bg: 'bg-teal-50 border-teal-100 dark:bg-teal-950/40 dark:border-teal-900/50',
         };
     }
   };
@@ -278,7 +323,7 @@ export function DatabaseSearchModal({
                 {copy.prompt}
               </p>
               <div className="space-y-2.5">
-                <p className="text-center text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                <p className="text-center text-xs font-semibold text-slate-500 dark:text-slate-400">
                   {copy.suggestionsLabel}
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-2">

@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { X } from 'lucide-react';
 import type { GalleryCategoryKey, GalleryItem, Language } from '../types/portfolio';
+import type { SiteTextsDoc } from '../data/siteTexts';
 import {
   filterByCategoryAndQuery,
   formatNumberForLang,
   pickLocalized,
 } from '../utils/portfolioLogic';
 import { CATEGORY_LABELS, getUiCopy } from '../i18n/copy';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { SafeImage } from './SafeImage';
 
 interface GallerySectionProps {
   items: GalleryItem[];
   lang: Language;
+  siteTexts?: SiteTextsDoc;
   focusedId?: string | null;
   onClearFocus?: () => void;
 }
@@ -25,6 +28,7 @@ const SLIDE_DURATION_MS = 320;
 export function GallerySection({
   items,
   lang,
+  siteTexts,
   focusedId,
   onClearFocus,
 }: GallerySectionProps) {
@@ -44,7 +48,8 @@ export function GallerySection({
   const isDraggingRef = useRef(false);
   const isAnimatingRef = useRef(false);
   const animTimerRef = useRef<number | null>(null);
-  const copy = getUiCopy(lang).gallery;
+  const copy = getUiCopy(lang, siteTexts).gallery;
+  useBodyScrollLock(selectedIndex !== null);
 
   const filteredItems = useMemo(
     () =>

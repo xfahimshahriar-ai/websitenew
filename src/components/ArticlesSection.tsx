@@ -1,48 +1,128 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Search, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Bookmark, Info, Search, Share2, X } from 'lucide-react';
 import type { ArticleCategoryKey, ArticleItem, Language } from '../types/portfolio';
+import type { SiteTextsDoc } from '../data/siteTexts';
 import {
+  buildShareUrl,
   filterByCategoryAndQuery,
   formatNumberForLang,
+  parseInlineBold,
+  parseRichBlocks,
   pickLocalized,
+  safeLoadJson,
+  safeSaveJson,
   splitParagraphs,
+  toggleIdInList,
 } from '../utils/portfolioLogic';
 import { CATEGORY_LABELS, getUiCopy } from '../i18n/copy';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { SafeImage } from './SafeImage';
 
 interface ArticlesSectionProps {
   articles: ArticleItem[];
   lang: Language;
+  siteTexts?: SiteTextsDoc;
   focusedId?: string | null;
   onClearFocus?: () => void;
+  onToast?: (message: string) => void;
 }
 
+type ArticleFilterKey = ArticleCategoryKey | 'saved';
+
 const ARTICLE_CATEGORIES: ArticleCategoryKey[] = ['all', 'dentistry', 'health', 'thoughts'];
+const BOOKMARKS_KEY = 'fs_portfolio_bookmarks';
 const MAX_VISIBLE_ARTICLES = 5;
+
+function renderInlineBold(text: string) {
+  return parseInlineBold(text).map((part, idx) =>
+    part.bold ? (
+      <strong key={idx} className="font-semibold text-slate-900 dark:text-slate-100">
+        {part.text}
+      </strong>
+    ) : (
+      <span key={idx}>{part.text}</span>
+    )
+  );
+}
 
 export function ArticlesSection({
   articles,
   lang,
+  siteTexts,
   focusedId,
   onClearFocus,
+  onToast,
 }: ArticlesSectionProps) {
-  const [activeCategory, setActiveCategory] = useState<ArticleCategoryKey>('all');
+  const [activeCategory, setActiveCategory] = useState<ArticleFilterKey>('all');
   const [query, setQuery] = useState('');
+  const [expanded, setExpanded] = useState(false);
   const [selectedArticle, setSelectedArticle] = useState<ArticleItem | null>(null);
   const [readProgress, setReadProgress] = useState(0);
-  const readerScrollRef = useRef<HTMLDivElement | null>(null);
-  const copy = getUiCopy(lang).articles;
-
-  const filteredArticles = useMemo(
-    () =>
-      filterByCategoryAndQuery(
-        articles,
-        activeCategory,
-        query,
-        (a) => `${a.titleBn} ${a.titleEn} ${a.subtitleBn} ${a.subtitleEn} ${a.bodyBn} ${a.bodyEn}`
-      ).slice(0, MAX_VISIBLE_ARTICLES),
-    [articles, activeCategory, query]
+  const [bookmarks, setBookmarks] = useState<string[]>(() =>
+    typeof window === 'undefined'
+      ? []
+      : safeLoadJson<string[]>(window.localStorage, BOOKMARKS_KEY, [])
   );
+  const readerScrollRef = useRef<HTMLDivElement | null>(null);
+  const ui = getUiCopy(lang, siteTexts);
+  const copy = ui.articles;
+
+  useBodyScrollLock(Boolean(selectedArticle));
+
+  const handleToggleBookmark = (id: string) => {
+    setBookmarks((prev) => {
+      const next = toggleIdInList(prev, id);
+      if (typeof window !== 'undefined') {
+        safeSaveJson(window.localStorage, BOOKMARKS_KEY, next);
+      }
+      return next;
+    });
+  };
+
+  const handleShareArticle = async (article: ArticleItem) => {
+    const url = buildShareUrl('article', article.id);
+    if (!url) return;
+    const title = pickLocalized(article.titleBn, article.titleEn, lang);
+    try {
+      if (typeof navigator !== 'undefined' && navigator.share) {
+        await navigator.share({ title, url });
+        return;
+      }
+      if (typeof navigator !== 'undefined' && navigator.clipboard) {
+        await navigator.clipboard.writeText(url);
+        onToast?.(ui.toasts.copied);
+      }
+    } catch {
+      try {
+        if (typeof navigator !== 'undefined' && navigator.clipboard) {
+          await navigator.clipboard.writeText(url);
+          onToast?.(ui.toasts.copied);
+        }
+      } catch {
+        // user cancelled share dialog or clipboard blocked
+      }
+    }
+  };
+
+  const filteredArticles = useMemo(() => {
+    const base =
+      activeCategory === 'saved'
+        ? articles.filter((a) => bookmarks.includes(a.id))
+        : articles;
+    const catKey = activeCategory === 'saved' ? 'all' : activeCategory;
+    return filterByCategoryAndQuery(
+      base,
+      catKey,
+      query,
+      (a) => `${a.titleBn} ${a.titleEn} ${a.subtitleBn} ${a.subtitleEn} ${a.bodyBn} ${a.bodyEn}`
+    );
+  }, [articles, activeCategory, query, bookmarks]);
+
+  const visibleArticles =
+    expanded || query.trim()
+      ? filteredArticles
+      : filteredArticles.slice(0, MAX_VISIBLE_ARTICLES);
+  const hasMore = !query.trim() && filteredArticles.length > MAX_VISIBLE_ARTICLES;
 
   const selectedIndex = useMemo(() => {
     if (!selectedArticle) return -1;
@@ -138,7 +218,10 @@ export function ArticlesSection({
                 type="button"
                 role="tab"
                 aria-selected={isActive}
-                onClick={() => setActiveCategory(category)}
+                onClick={() => {
+                  setActiveCategory(category);
+                  setExpanded(false);
+                }}
                 className={`whitespace-nowrap rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
                   isActive
                     ? 'bg-slate-900 text-white dark:bg-blue-500 dark:text-slate-950'
@@ -149,6 +232,28 @@ export function ArticlesSection({
               </button>
             );
           })}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeCategory === 'saved'}
+            onClick={() => {
+              setActiveCategory('saved');
+              setExpanded(false);
+            }}
+            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+              activeCategory === 'saved'
+                ? 'bg-slate-900 text-white dark:bg-blue-500 dark:text-slate-950'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100'
+            }`}
+          >
+            <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{copy.savedFilter}</span>
+            {bookmarks.length > 0 && (
+              <span className="tabular-nums opacity-75">
+                ({formatNumberForLang(bookmarks.length, lang)})
+              </span>
+            )}
+          </button>
         </div>
 
         {filteredArticles.length === 0 ? (
@@ -156,72 +261,119 @@ export function ArticlesSection({
             <p className="text-sm text-slate-600 dark:text-slate-400">{copy.empty}</p>
           </div>
         ) : (
-          <div className="mt-4 divide-y divide-slate-200 dark:divide-slate-800">
-            {filteredArticles.map((article) => {
-              const title = pickLocalized(article.titleBn, article.titleEn, lang);
-              const subtitle = pickLocalized(article.subtitleBn, article.subtitleEn, lang);
-              const dateLabel = pickLocalized(article.dateLabelBn, article.dateLabelEn, lang);
+          <>
+            <div className="mt-4 divide-y divide-slate-200 dark:divide-slate-800">
+              {visibleArticles.map((article) => {
+                const title = pickLocalized(article.titleBn, article.titleEn, lang);
+                const subtitle = pickLocalized(article.subtitleBn, article.subtitleEn, lang);
+                const dateLabel = pickLocalized(article.dateLabelBn, article.dateLabelEn, lang);
 
-              return (
-                <article
-                  key={article.id}
-                  className="grid gap-6 py-8 md:grid-cols-12 md:items-center"
+                return (
+                  <article
+                    key={article.id}
+                    className="grid gap-6 py-8 md:grid-cols-12 md:items-center"
+                  >
+                    <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-100 md:col-span-4 dark:border-slate-800 dark:bg-slate-900">
+                      <div className="aspect-[4/3] w-full">
+                        <SafeImage
+                          src={article.coverUrl}
+                          alt={title}
+                          fallbackTitle={title}
+                          fallbackVariant={article.artworkVariant ?? 'editorial'}
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-3 md:col-span-8">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                        <span className="font-medium text-blue-600 dark:text-blue-400">
+                          {CATEGORY_LABELS.article[article.category][lang]}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>{dateLabel}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="tabular-nums">
+                          {formatNumberForLang(article.readMinutes, lang)} {copy.minRead}
+                        </span>
+                      </div>
+
+                      <h3 className="text-2xl font-bold leading-snug text-slate-900 dark:text-slate-100">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedArticle(article)}
+                          className="text-left transition-colors hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:text-blue-400"
+                        >
+                          {title}
+                        </button>
+                      </h3>
+
+                      <p className="max-w-2xl text-sm leading-[1.75] text-slate-600 sm:text-base dark:text-slate-300">
+                        {subtitle}
+                      </p>
+
+                      <div className="mt-2 flex flex-wrap items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedArticle(article)}
+                          className="inline-flex min-h-[38px] items-center gap-1.5 text-sm font-semibold text-blue-600 transition-colors hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-blue-400 dark:hover:text-blue-300"
+                        >
+                          {copy.readMore}
+                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleToggleBookmark(article.id)}
+                          aria-pressed={bookmarks.includes(article.id)}
+                          className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+                            bookmarks.includes(article.id)
+                              ? 'text-blue-700 bg-blue-50 dark:bg-blue-950/40 dark:text-blue-300'
+                              : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200'
+                          }`}
+                        >
+                          <Bookmark
+                            className={`h-3.5 w-3.5 ${bookmarks.includes(article.id) ? 'fill-current' : ''}`}
+                            aria-hidden="true"
+                          />
+                          <span>
+                            {bookmarks.includes(article.id) ? copy.savedBookmark : copy.saveBookmark}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => void handleShareArticle(article)}
+                          className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                        >
+                          <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{copy.share}</span>
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            {hasMore && (
+              <div className="mt-6 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setExpanded((prev) => !prev)}
+                  className="inline-flex min-h-[42px] items-center justify-center rounded-lg border border-slate-300 bg-white px-6 py-2 text-sm font-medium text-slate-800 transition-colors hover:border-blue-500 hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-slate-700 dark:bg-[#11161F] dark:text-slate-200 dark:hover:border-blue-400 dark:hover:text-blue-400"
                 >
-                  <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-100 md:col-span-4 dark:border-slate-800 dark:bg-slate-900">
-                    <div className="aspect-[4/3] w-full">
-                      <SafeImage
-                        src={article.coverUrl}
-                        alt={title}
-                        fallbackTitle={title}
-                        fallbackVariant={article.artworkVariant ?? 'editorial'}
-                        className="h-full w-full object-cover"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col gap-3 md:col-span-8">
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                      <span className="font-medium text-blue-600 dark:text-blue-400">
-                        {CATEGORY_LABELS.article[article.category][lang]}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span>{dateLabel}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="tabular-nums">
-                        {formatNumberForLang(article.readMinutes, lang)} {copy.minRead}
-                      </span>
-                    </div>
-
-                    <h3 className="text-2xl font-bold leading-snug text-slate-900 dark:text-slate-100">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedArticle(article)}
-                        className="text-left transition-colors hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:text-blue-400"
-                      >
-                        {title}
-                      </button>
-                    </h3>
-
-                    <p className="max-w-2xl text-sm leading-[1.75] text-slate-600 sm:text-base dark:text-slate-300">
-                      {subtitle}
-                    </p>
-
-                    <div className="mt-2">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedArticle(article)}
-                        className="inline-flex min-h-[38px] items-center gap-1.5 text-sm font-semibold text-blue-600 transition-colors hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-blue-400 dark:hover:text-blue-300"
-                      >
-                        {copy.readMore}
-                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+                  {expanded ? ui.showLess : ui.showMore}
+                </button>
+              </div>
+            )}
+          </>
         )}
+
+        <p className="mt-8 flex items-start gap-2.5 border-t border-slate-200 pt-5 text-xs leading-[1.75] text-slate-500 sm:text-[13px] dark:border-slate-800 dark:text-slate-400">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden="true" />
+          <span>{ui.medicalDisclaimer}</span>
+        </p>
       </div>
 
       {selectedArticle && (
@@ -249,14 +401,44 @@ export function ArticlesSection({
                 </span>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setSelectedArticle(null)}
-                aria-label={copy.close}
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-              >
-                <X className="h-5 w-5" aria-hidden="true" />
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => handleToggleBookmark(selectedArticle.id)}
+                  aria-pressed={bookmarks.includes(selectedArticle.id)}
+                  aria-label={bookmarks.includes(selectedArticle.id) ? copy.savedBookmark : copy.saveBookmark}
+                  title={bookmarks.includes(selectedArticle.id) ? copy.savedBookmark : copy.saveBookmark}
+                  className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+                    bookmarks.includes(selectedArticle.id)
+                      ? 'border-blue-300 bg-blue-50 text-blue-600 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-400'
+                      : 'border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  <Bookmark
+                    className={`h-4 w-4 ${bookmarks.includes(selectedArticle.id) ? 'fill-current' : ''}`}
+                    aria-hidden="true"
+                  />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => void handleShareArticle(selectedArticle)}
+                  aria-label={copy.share}
+                  title={copy.copyLink}
+                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                >
+                  <Share2 className="h-4 w-4" aria-hidden="true" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedArticle(null)}
+                  aria-label={copy.close}
+                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                >
+                  <X className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </div>
 
               <div
                 aria-hidden="true"
@@ -294,11 +476,38 @@ export function ArticlesSection({
                 )}
 
                 <div className="space-y-4 text-base leading-[1.9] text-slate-700 sm:text-[17px] dark:text-slate-200/95">
-                  {splitParagraphs(
+                  {parseRichBlocks(
                     pickLocalized(selectedArticle.bodyBn, selectedArticle.bodyEn, lang)
-                  ).map((paragraph, index) => (
-                    <p key={index}>{paragraph}</p>
-                  ))}
+                  ).map((block, index) => {
+                    if (block.type === 'heading') {
+                      return (
+                        <h4
+                          key={index}
+                          className="pt-3 text-lg font-bold leading-snug text-slate-900 sm:text-xl dark:text-slate-100"
+                        >
+                          {renderInlineBold(block.text)}
+                        </h4>
+                      );
+                    }
+                    if (block.type === 'list') {
+                      return (
+                        <ul key={index} className="space-y-2 pl-1">
+                          {block.items.map((item, itemIdx) => (
+                            <li key={itemIdx} className="flex gap-2.5">
+                              <span
+                                aria-hidden="true"
+                                className="text-blue-600 dark:text-blue-400"
+                              >
+                                •
+                              </span>
+                              <span>{renderInlineBold(item)}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      );
+                    }
+                    return <p key={index}>{renderInlineBold(block.text)}</p>;
+                  })}
                 </div>
 
                 {splitParagraphs(

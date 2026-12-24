@@ -13,13 +13,26 @@ import {
   isEncodedImageDataUrl,
   isSafeHttpUrl,
   isValidImageSource,
+  parseInlineBold,
+  parseRichBlocks,
   pickLocalized,
   searchDatabaseRecords,
   splitParagraphs,
   toggleIdInList,
   validateContactForm,
 } from './portfolioLogic';
-import { DEFAULT_PROFILE, INITIAL_ARTICLES, INITIAL_GALLERY, INITIAL_POSTS, INITIAL_VIDEOS } from '../data/seedData';
+import {
+  DEFAULT_PROFILE,
+  INITIAL_ARTICLES,
+  INITIAL_CARE_GUIDES,
+  INITIAL_FAQS,
+  INITIAL_GALLERY,
+  INITIAL_MILESTONES,
+  INITIAL_POSTS,
+  INITIAL_RESOURCES,
+  INITIAL_VIDEOS,
+} from '../data/seedData';
+import { EMPTY_SITE_TEXTS, resolveSiteText, sanitizeSiteTextMap } from '../data/siteTexts';
 
 test('validateContactForm validates both Bangla and English error messages', () => {
   const bnInvalid = validateContactForm(
@@ -149,4 +162,89 @@ test('image validation, base64 byte estimation, formatting, and crop rect helper
   const zoomedCrop = computeCropRect(1000, 1000, 1, 2, 1, -1);
   assert.deepEqual(zoomedCrop, { sx: 500, sy: 0, sw: 500, sh: 500 });
 });
+
+test('searchDatabaseRecords matches milestones and FAQs and respects published flag', () => {
+  const results = searchDatabaseRecords('BDS', 'en', {
+    posts: INITIAL_POSTS,
+    gallery: INITIAL_GALLERY,
+    videos: INITIAL_VIDEOS,
+    articles: INITIAL_ARTICLES,
+    milestones: INITIAL_MILESTONES,
+    faqs: INITIAL_FAQS,
+  });
+  assert.ok(results.some((r) => r.type === 'milestone'));
+
+  const faqResults = searchDatabaseRecords('ফ্লস', 'bn', {
+    posts: INITIAL_POSTS,
+    gallery: INITIAL_GALLERY,
+    videos: INITIAL_VIDEOS,
+    articles: INITIAL_ARTICLES,
+    milestones: INITIAL_MILESTONES,
+    faqs: INITIAL_FAQS,
+  });
+  assert.ok(faqResults.some((r) => r.type === 'faq'));
+
+  const hidden = searchDatabaseRecords('BDS', 'en', {
+    posts: [],
+    gallery: [],
+    videos: [],
+    articles: [],
+    milestones: [{ ...INITIAL_MILESTONES[0], published: false }],
+    faqs: [],
+  });
+  assert.equal(hidden.length, 0);
+});
+
+test('resolveSiteText and sanitizeSiteTextMap handle overrides and defaults safely', () => {
+  const defaultNav = resolveSiteText('navPosts', 'en', EMPTY_SITE_TEXTS);
+  assert.equal(defaultNav, 'Posts');
+
+  const custom = {
+    bn: sanitizeSiteTextMap({ navPosts: '  আমার পোস্ট  ', unknownKey: 'ignored', emptyKey: '   ' }),
+    en: sanitizeSiteTextMap({ navPosts: 'Notes' }),
+  };
+  assert.equal(resolveSiteText('navPosts', 'bn', custom), 'আমার পোস্ট');
+  assert.equal(resolveSiteText('navPosts', 'en', custom), 'Notes');
+  assert.equal(Object.keys(custom.bn).includes('unknownKey'), false);
+  assert.equal(resolveSiteText('navGallery', 'en', custom), 'Gallery');
+});
+
+test('parseRichBlocks and parseInlineBold handle headings, bullet lists, and bold safely', () => {
+  const blocks = parseRichBlocks('## শিরোনাম\nপ্রথম **গুরুত্বপূর্ণ** বাক্য।\n- ধাপ ১\n- ধাপ ২\n\nশেষ অনুচ্ছেদ।');
+  assert.equal(blocks.length, 4);
+  assert.deepEqual(blocks[0], { type: 'heading', text: 'শিরোনাম' });
+  assert.deepEqual(blocks[1], { type: 'paragraph', text: 'প্রথম **গুরুত্বপূর্ণ** বাক্য।' });
+  assert.deepEqual(blocks[2], { type: 'list', items: ['ধাপ ১', 'ধাপ ২'] });
+  assert.deepEqual(blocks[3], { type: 'paragraph', text: 'শেষ অনুচ্ছেদ।' });
+
+  assert.deepEqual(parseInlineBold('Use **soft** brush'), [
+    { text: 'Use ', bold: false },
+    { text: 'soft', bold: true },
+    { text: ' brush', bold: false },
+  ]);
+});
+
+test('searchDatabaseRecords matches care guides and study resources', () => {
+  const results = searchDatabaseRecords('toothache', 'en', {
+    posts: [],
+    gallery: [],
+    videos: [],
+    articles: [],
+    guides: INITIAL_CARE_GUIDES,
+    resources: INITIAL_RESOURCES,
+  });
+  assert.ok(results.some((r) => r.type === 'guide'));
+
+  const resResults = searchDatabaseRecords('anatomy', 'en', {
+    posts: [],
+    gallery: [],
+    videos: [],
+    articles: [],
+    guides: INITIAL_CARE_GUIDES,
+    resources: INITIAL_RESOURCES,
+  });
+  assert.ok(resResults.some((r) => r.type === 'resource'));
+});
+
+
 

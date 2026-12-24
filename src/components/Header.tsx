@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Menu, Moon, Search, Sun, X } from 'lucide-react';
 import type { Language, ThemeMode } from '../types/portfolio';
+import type { SiteTextsDoc } from '../data/siteTexts';
 import { getUiCopy } from '../i18n/copy';
 import { SafeImage } from './SafeImage';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface HeaderProps {
   name: string;
   avatarUrl: string;
   theme: ThemeMode;
   lang: Language;
+  siteTexts?: SiteTextsDoc;
   onToggleTheme: () => void;
   onSetLang: (lang: Language) => void;
   onOpenSearch: () => void;
@@ -21,13 +24,14 @@ export function Header({
   avatarUrl,
   theme,
   lang,
+  siteTexts,
   onToggleTheme,
   onSetLang,
   onOpenSearch,
 }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<string>('');
-  const copy = getUiCopy(lang).nav;
+  const copy = getUiCopy(lang, siteTexts).nav;
 
   const navLinks = [
     { id: 'posts', href: '#posts', label: copy.posts },
@@ -112,6 +116,8 @@ export function Header({
         </nav>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <PWAInstallButton lang={lang} variant="header" />
+
           <button
             type="button"
             onClick={onOpenSearch}
@@ -187,6 +193,7 @@ export function Header({
                 </a>
               );
             })}
+            <PWAInstallButton lang={lang} variant="mobile" />
           </div>
         </nav>
       )}

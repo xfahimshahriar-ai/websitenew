@@ -63,7 +63,7 @@ export interface PostItem {
   dateLabelBn: string;
   dateLabelEn: string;
   imageUrl?: string;
-  likes: number;
+  likes?: number;
   published: boolean;
   authorUid?: string;
   createdAt?: unknown;
@@ -103,8 +103,8 @@ export interface VideoItem {
   duration: string;
   dateLabelBn: string;
   dateLabelEn: string;
-  viewsLabelBn: string;
-  viewsLabelEn: string;
+  viewsLabelBn?: string;
+  viewsLabelEn?: string;
   thumbnailUrl?: string;
   youtubeUrl?: string;
   published: boolean;
@@ -167,10 +167,57 @@ export interface FaqItem {
   createdAt?: unknown;
 }
 
+export type GuideUrgency = 'routine' | 'soon' | 'urgent';
+
+export interface CareGuideItem {
+  id: string;
+  urgency: GuideUrgency;
+  titleBn: string;
+  titleEn: string;
+  summaryBn: string;
+  summaryEn: string;
+  homeStepsBn: string;
+  homeStepsEn: string;
+  seeDentistBn: string;
+  seeDentistEn: string;
+  sortOrder: number;
+  published: boolean;
+  authorUid?: string;
+  createdAt?: unknown;
+}
+
+export type ResourceSubjectKey =
+  | 'all'
+  | 'anatomy'
+  | 'pathology'
+  | 'pharmacology'
+  | 'clinical'
+  | 'general';
+
+export type ResourceTypeKey = 'pdf' | 'slides' | 'notes' | 'link';
+
+export interface StudyResourceItem {
+  id: string;
+  subject: Exclude<ResourceSubjectKey, 'all'>;
+  resourceType: ResourceTypeKey;
+  titleBn: string;
+  titleEn: string;
+  descriptionBn: string;
+  descriptionEn: string;
+  url: string;
+  sortOrder: number;
+  published: boolean;
+  authorUid?: string;
+  createdAt?: unknown;
+}
+
+export type ContactTopicKey = 'general' | 'student' | 'collaboration' | 'other';
+
 export interface ContactMessage {
   id: string;
   name: string;
   email: string;
+  topic?: ContactTopicKey;
   subject: string;
   message: string;
   read: boolean;
@@ -180,6 +227,7 @@ export interface ContactMessage {
 export interface ContactFormInput {
   name: string;
   email: string;
+  topic?: ContactTopicKey;
   subject: string;
   message: string;
 }
@@ -193,7 +241,7 @@ export interface ContactValidationErrors {
 
 export interface SearchResultItem {
   id: string;
-  type: 'post' | 'gallery' | 'video' | 'article';
+  type: 'post' | 'gallery' | 'video' | 'article' | 'milestone' | 'faq' | 'guide' | 'resource';
   title: string;
   snippet: string;
   categoryLabel: string;

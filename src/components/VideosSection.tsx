@@ -1,17 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Play, X } from 'lucide-react';
 import type { Language, VideoCategoryKey, VideoItem } from '../types/portfolio';
+import type { SiteTextsDoc } from '../data/siteTexts';
 import {
   extractYouTubeId,
   filterByCategoryAndQuery,
   pickLocalized,
 } from '../utils/portfolioLogic';
 import { CATEGORY_LABELS, getUiCopy } from '../i18n/copy';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { SafeImage } from './SafeImage';
 
 interface VideosSectionProps {
   videos: VideoItem[];
   lang: Language;
+  siteTexts?: SiteTextsDoc;
   focusedId?: string | null;
   onClearFocus?: () => void;
 }
@@ -21,12 +24,14 @@ const VIDEO_CATEGORIES: VideoCategoryKey[] = ['all', 'dental', 'tutorial', 'vlog
 export function VideosSection({
   videos,
   lang,
+  siteTexts,
   focusedId,
   onClearFocus,
 }: VideosSectionProps) {
   const [activeCategory, setActiveCategory] = useState<VideoCategoryKey>('all');
   const [activeVideo, setActiveVideo] = useState<VideoItem | null>(null);
-  const copy = getUiCopy(lang).videos;
+  const copy = getUiCopy(lang, siteTexts).videos;
+  useBodyScrollLock(Boolean(activeVideo));
 
   const filteredVideos = useMemo(
     () =>

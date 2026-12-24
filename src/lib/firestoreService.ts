@@ -16,37 +16,56 @@ import {
 import { db, handleFirestoreError, OperationType } from './firebase';
 import type {
   ArticleItem,
+  CareGuideItem,
   ContactFormInput,
   ContactMessage,
+  ContactTopicKey,
   FaqItem,
   GalleryItem,
   Language,
   MilestoneItem,
   PostItem,
   SiteProfile,
+  StudyResourceItem,
   VideoItem,
 } from '../types/portfolio';
 import {
   DEFAULT_PROFILE,
   INITIAL_ARTICLES,
+  INITIAL_CARE_GUIDES,
   INITIAL_FAQS,
   INITIAL_GALLERY,
   INITIAL_MILESTONES,
   INITIAL_POSTS,
+  INITIAL_RESOURCES,
   INITIAL_VIDEOS,
 } from '../data/seedData';
+import { sanitizeSiteTextMap, type SiteTextsDoc } from '../data/siteTexts';
 import { formatDateLabel, searchDatabaseRecords } from '../utils/portfolioLogic';
 
 export interface PublicSiteData {
   profile: SiteProfile | null;
+  siteTexts: SiteTextsDoc | null;
   posts: PostItem[];
   gallery: GalleryItem[];
   videos: VideoItem[];
   articles: ArticleItem[];
   milestones: MilestoneItem[];
   faqs: FaqItem[];
+  guides: CareGuideItem[];
+  resources: StudyResourceItem[];
   hasDatabaseContent: boolean;
 }
+
+export type ContentCollectionName =
+  | 'posts'
+  | 'gallery'
+  | 'videos'
+  | 'articles'
+  | 'milestones'
+  | 'faqs'
+  | 'care_guides'
+  | 'resources';
 
 const MAX_IMAGE_FIELD_LENGTH = 250000;
 
@@ -67,7 +86,7 @@ function requireDb() {
 }
 
 export async function setItemPublishedInDb(
-  colName: 'posts' | 'gallery' | 'videos' | 'articles' | 'milestones' | 'faqs',
+  colName: ContentCollectionName,
   id: string,
   published: boolean
 ): Promise<void> {
@@ -126,8 +145,37 @@ export async function fetchPublicProfile(): Promise<SiteProfile | null> {
   }
 }
 
+export async function fetchSiteTexts(): Promise<SiteTextsDoc | null> {
+  if (!db) return null;
+  const path = 'site_content/main';
+  try {
+    const snap = await getDoc(doc(db, 'site_content', 'main'));
+    if (!snap.exists()) return null;
+    const data = snap.data() as Record<string, unknown>;
+    return {
+      bn: sanitizeSiteTextMap(data.bn),
+      en: sanitizeSiteTextMap(data.en),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+export async function saveSiteTextsToDb(texts: SiteTextsDoc): Promise<void> {
+  const path = 'site_content/main';
+  try {
+    await setDoc(doc(requireDb(), 'site_content', 'main'), {
+      bn: sanitizeSiteTextMap(texts.bn),
+      en: sanitizeSiteTextMap(texts.en),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
 export async function fetchCollection<T>(
-  name: 'posts' | 'gallery' | 'videos' | 'articles' | 'milestones' | 'faqs',
+  name: ContentCollectionName,
   includeDrafts = false
 ): Promise<T[]> {
   if (!db) return [];
@@ -147,27 +195,44 @@ export async function loadPublicSiteData(): Promise<PublicSiteData> {
   if (!db) {
     return {
       profile: null,
+      siteTexts: null,
       posts: [],
       gallery: [],
       videos: [],
       articles: [],
       milestones: [],
       faqs: [],
+      guides: [],
+      resources: [],
       hasDatabaseContent: false,
     };
   }
-  const [profileRes, postsRes, galleryRes, videosRes, articlesRes, milestonesRes, faqsRes] =
-    await Promise.allSettled([
-      fetchPublicProfile(),
-      fetchCollection<PostItem>('posts', false),
-      fetchCollection<GalleryItem>('gallery', false),
-      fetchCollection<VideoItem>('videos', false),
-      fetchCollection<ArticleItem>('articles', false),
-      fetchCollection<MilestoneItem>('milestones', false),
-      fetchCollection<FaqItem>('faqs', false),
-    ]);
+  const [
+    profileRes,
+    textsRes,
+    postsRes,
+    galleryRes,
+    videosRes,
+    articlesRes,
+    milestonesRes,
+    faqsRes,
+    guidesRes,
+    resourcesRes,
+  ] = await Promise.allSettled([
+    fetchPublicProfile(),
+    fetchSiteTexts(),
+    fetchCollection<PostItem>('posts', false),
+    fetchCollection<GalleryItem>('gallery', false),
+    fetchCollection<VideoItem>('videos', false),
+    fetchCollection<ArticleItem>('articles', false),
+    fetchCollection<MilestoneItem>('milestones', false),
+    fetchCollection<FaqItem>('faqs', false),
+    fetchCollection<CareGuideItem>('care_guides', false),
+    fetchCollection<StudyResourceItem>('resources', false),
+  ]);
 
   const profile = profileRes.status === 'fulfilled' ? profileRes.value : null;
+  const siteTexts = textsRes.status === 'fulfilled' ? textsRes.value : null;
   const posts = postsRes.status === 'fulfilled' ? postsRes.value : [];
   const gallery = galleryRes.status === 'fulfilled' ? galleryRes.value : [];
   const videos = videosRes.status === 'fulfilled' ? videosRes.value : [];
@@ -180,25 +245,39 @@ export async function loadPublicSiteData(): Promise<PublicSiteData> {
     faqsRes.status === 'fulfilled'
       ? [...faqsRes.value].sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99))
       : [];
+  const guides =
+    guidesRes.status === 'fulfilled'
+      ? [...guidesRes.value].sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99))
+      : [];
+  const resources =
+    resourcesRes.status === 'fulfilled'
+      ? [...resourcesRes.value].sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99))
+      : [];
 
   const hasDatabaseContent = Boolean(
     profile ||
+      siteTexts ||
       posts.length > 0 ||
       gallery.length > 0 ||
       videos.length > 0 ||
       articles.length > 0 ||
       milestones.length > 0 ||
-      faqs.length > 0
+      faqs.length > 0 ||
+      guides.length > 0 ||
+      resources.length > 0
   );
 
   return {
     profile,
+    siteTexts,
     posts,
     gallery,
     videos,
     articles,
     milestones,
     faqs,
+    guides,
+    resources,
     hasDatabaseContent,
   };
 }
@@ -208,23 +287,39 @@ export async function searchFirestoreDatabase(queryText: string, lang: Language)
     return {
       results: [],
       source: 'empty' as const,
-      counts: { posts: 0, gallery: 0, videos: 0, articles: 0 },
+      counts: { posts: 0, gallery: 0, videos: 0, articles: 0, milestones: 0, faqs: 0, guides: 0, resources: 0 },
     };
   }
-  const [postsRes, galleryRes, videosRes, articlesRes] = await Promise.allSettled([
-    fetchCollection<PostItem>('posts', false),
-    fetchCollection<GalleryItem>('gallery', false),
-    fetchCollection<VideoItem>('videos', false),
-    fetchCollection<ArticleItem>('articles', false),
-  ]);
+  const [postsRes, galleryRes, videosRes, articlesRes, milestonesRes, faqsRes, guidesRes, resourcesRes] =
+    await Promise.allSettled([
+      fetchCollection<PostItem>('posts', false),
+      fetchCollection<GalleryItem>('gallery', false),
+      fetchCollection<VideoItem>('videos', false),
+      fetchCollection<ArticleItem>('articles', false),
+      fetchCollection<MilestoneItem>('milestones', false),
+      fetchCollection<FaqItem>('faqs', false),
+      fetchCollection<CareGuideItem>('care_guides', false),
+      fetchCollection<StudyResourceItem>('resources', false),
+    ]);
 
   const posts = postsRes.status === 'fulfilled' ? postsRes.value : [];
   const gallery = galleryRes.status === 'fulfilled' ? galleryRes.value : [];
   const videos = videosRes.status === 'fulfilled' ? videosRes.value : [];
   const articles = articlesRes.status === 'fulfilled' ? articlesRes.value : [];
+  const milestones = milestonesRes.status === 'fulfilled' ? milestonesRes.value : [];
+  const faqs = faqsRes.status === 'fulfilled' ? faqsRes.value : [];
+  const guides = guidesRes.status === 'fulfilled' ? guidesRes.value : [];
+  const resources = resourcesRes.status === 'fulfilled' ? resourcesRes.value : [];
 
   const hasAny =
-    posts.length > 0 || gallery.length > 0 || videos.length > 0 || articles.length > 0;
+    posts.length > 0 ||
+    gallery.length > 0 ||
+    videos.length > 0 ||
+    articles.length > 0 ||
+    milestones.length > 0 ||
+    faqs.length > 0 ||
+    guides.length > 0 ||
+    resources.length > 0;
 
   return {
     results: searchDatabaseRecords(queryText, lang, {
@@ -232,6 +327,10 @@ export async function searchFirestoreDatabase(queryText: string, lang: Language)
       gallery,
       videos,
       articles,
+      milestones,
+      faqs,
+      guides,
+      resources,
     }),
     source: hasAny ? ('database' as const) : ('empty' as const),
     counts: {
@@ -239,6 +338,10 @@ export async function searchFirestoreDatabase(queryText: string, lang: Language)
       gallery: gallery.length,
       videos: videos.length,
       articles: articles.length,
+      milestones: milestones.length,
+      faqs: faqs.length,
+      guides: guides.length,
+      resources: resources.length,
     },
   };
 }
@@ -291,7 +394,6 @@ export async function savePostToDb(
     dateLabelBn: post.dateLabelBn.trim().slice(0, 80),
     dateLabelEn: post.dateLabelEn.trim().slice(0, 80),
     imageUrl: sanitizeImageField(post.imageUrl),
-    likes: Math.max(0, Math.floor(post.likes || 0)),
     published: Boolean(post.published),
     updatedAt: serverTimestamp(),
   };
@@ -364,8 +466,6 @@ export async function saveVideoToDb(
     duration: video.duration.trim().slice(0, 20) || '05:00',
     dateLabelBn: video.dateLabelBn.trim().slice(0, 80),
     dateLabelEn: video.dateLabelEn.trim().slice(0, 80),
-    viewsLabelBn: video.viewsLabelBn.trim().slice(0, 80),
-    viewsLabelEn: video.viewsLabelEn.trim().slice(0, 80),
     thumbnailUrl: sanitizeImageField(video.thumbnailUrl),
     youtubeUrl: (video.youtubeUrl ?? '').trim().slice(0, 400),
     published: Boolean(video.published),
@@ -494,8 +594,78 @@ export async function saveFaqToDb(
   }
 }
 
+export async function saveCareGuideToDb(
+  authorUid: string,
+  item: Omit<CareGuideItem, 'id'>,
+  existingId?: string
+): Promise<string> {
+  const payload = {
+    urgency: item.urgency,
+    titleBn: item.titleBn.trim().slice(0, 200),
+    titleEn: item.titleEn.trim().slice(0, 200),
+    summaryBn: item.summaryBn.trim().slice(0, 600),
+    summaryEn: item.summaryEn.trim().slice(0, 600),
+    homeStepsBn: item.homeStepsBn.trim().slice(0, 2500),
+    homeStepsEn: item.homeStepsEn.trim().slice(0, 2500),
+    seeDentistBn: item.seeDentistBn.trim().slice(0, 800),
+    seeDentistEn: item.seeDentistEn.trim().slice(0, 800),
+    sortOrder: Math.max(0, Math.min(999, Math.floor(item.sortOrder || 1))),
+    published: Boolean(item.published),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    if (existingId) {
+      await updateDoc(doc(requireDb(), 'care_guides', existingId), payload);
+      return existingId;
+    }
+    const created = await addDoc(collection(requireDb(), 'care_guides'), {
+      ...payload,
+      authorUid,
+      createdAt: serverTimestamp(),
+    });
+    return created.id;
+  } catch (error) {
+    handleFirestoreError(error, existingId ? OperationType.UPDATE : OperationType.CREATE, 'care_guides');
+  }
+}
+
+export async function saveResourceToDb(
+  authorUid: string,
+  item: Omit<StudyResourceItem, 'id'>,
+  existingId?: string
+): Promise<string> {
+  const payload = {
+    subject: item.subject,
+    resourceType: item.resourceType,
+    titleBn: item.titleBn.trim().slice(0, 240),
+    titleEn: item.titleEn.trim().slice(0, 240),
+    descriptionBn: item.descriptionBn.trim().slice(0, 1200),
+    descriptionEn: item.descriptionEn.trim().slice(0, 1200),
+    url: item.url.trim().slice(0, 600),
+    sortOrder: Math.max(0, Math.min(999, Math.floor(item.sortOrder || 1))),
+    published: Boolean(item.published),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    if (existingId) {
+      await updateDoc(doc(requireDb(), 'resources', existingId), payload);
+      return existingId;
+    }
+    const created = await addDoc(collection(requireDb(), 'resources'), {
+      ...payload,
+      authorUid,
+      createdAt: serverTimestamp(),
+    });
+    return created.id;
+  } catch (error) {
+    handleFirestoreError(error, existingId ? OperationType.UPDATE : OperationType.CREATE, 'resources');
+  }
+}
+
 export async function deleteDocumentFromDb(
-  colName: 'posts' | 'gallery' | 'videos' | 'articles' | 'milestones' | 'faqs' | 'messages',
+  colName: ContentCollectionName | 'messages',
   id: string
 ): Promise<void> {
   try {
@@ -507,9 +677,12 @@ export async function deleteDocumentFromDb(
 
 export async function submitContactMessageToDb(input: ContactFormInput): Promise<string> {
   try {
+    const validTopics: ContactTopicKey[] = ['general', 'student', 'collaboration', 'other'];
+    const topic: ContactTopicKey = input.topic && validTopics.includes(input.topic) ? input.topic : 'general';
     const created = await addDoc(collection(requireDb(), 'messages'), {
       name: input.name.trim().slice(0, 120),
       email: input.email.trim().slice(0, 160),
+      topic,
       subject: input.subject.trim().slice(0, 200),
       message: input.message.trim().slice(0, 4000),
       read: false,
@@ -527,10 +700,15 @@ export async function fetchMessagesForAdmin(): Promise<ContactMessage[]> {
     const snap = await getDocs(q);
     return snap.docs.map((d) => {
       const data = d.data() as Record<string, unknown>;
+      const rawTopic = typeof data.topic === 'string' ? data.topic : undefined;
       return {
         id: d.id,
         name: String(data.name ?? ''),
         email: String(data.email ?? ''),
+        topic:
+          rawTopic === 'general' || rawTopic === 'student' || rawTopic === 'collaboration' || rawTopic === 'other'
+            ? rawTopic
+            : undefined,
         subject: String(data.subject ?? ''),
         message: String(data.message ?? ''),
         read: Boolean(data.read),
@@ -569,7 +747,6 @@ export async function seedInitialContentToDb(authorUid: string): Promise<void> {
         dateLabelBn: post.dateLabelBn,
         dateLabelEn: post.dateLabelEn,
         imageUrl: post.imageUrl ?? '',
-        likes: post.likes,
         published: true,
         authorUid,
         createdAt: serverTimestamp(),
@@ -608,8 +785,6 @@ export async function seedInitialContentToDb(authorUid: string): Promise<void> {
         duration: video.duration,
         dateLabelBn: video.dateLabelBn,
         dateLabelEn: video.dateLabelEn,
-        viewsLabelBn: video.viewsLabelBn,
-        viewsLabelEn: video.viewsLabelEn,
         thumbnailUrl: video.thumbnailUrl ?? '',
         youtubeUrl: video.youtubeUrl ?? '',
         published: true,
@@ -674,8 +849,256 @@ export async function seedInitialContentToDb(authorUid: string): Promise<void> {
       });
     }
 
+    for (const guide of INITIAL_CARE_GUIDES) {
+      batch.set(doc(requireDb(), 'care_guides', guide.id), {
+        urgency: guide.urgency,
+        titleBn: guide.titleBn,
+        titleEn: guide.titleEn,
+        summaryBn: guide.summaryBn,
+        summaryEn: guide.summaryEn,
+        homeStepsBn: guide.homeStepsBn,
+        homeStepsEn: guide.homeStepsEn,
+        seeDentistBn: guide.seeDentistBn,
+        seeDentistEn: guide.seeDentistEn,
+        sortOrder: guide.sortOrder,
+        published: true,
+        authorUid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    for (const res of INITIAL_RESOURCES) {
+      batch.set(doc(requireDb(), 'resources', res.id), {
+        subject: res.subject,
+        resourceType: res.resourceType,
+        titleBn: res.titleBn,
+        titleEn: res.titleEn,
+        descriptionBn: res.descriptionBn,
+        descriptionEn: res.descriptionEn,
+        url: res.url,
+        sortOrder: res.sortOrder,
+        published: true,
+        authorUid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
     await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, 'batch_seed');
   }
+}
+
+export interface SiteBackupPayload {
+  version: 1;
+  exportedAt: string;
+  profile: SiteProfile;
+  siteTexts: SiteTextsDoc;
+  posts: PostItem[];
+  gallery: GalleryItem[];
+  videos: VideoItem[];
+  articles: ArticleItem[];
+  milestones: MilestoneItem[];
+  faqs: FaqItem[];
+  guides: CareGuideItem[];
+  resources: StudyResourceItem[];
+}
+
+export function buildBackupPayload(data: Omit<SiteBackupPayload, 'version' | 'exportedAt'>): SiteBackupPayload {
+  return {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    ...data,
+  };
+}
+
+function sanitizeDocId(raw: unknown, prefix: string, index: number): string {
+  const s = typeof raw === 'string' ? raw.trim().replace(/[^a-zA-Z0-9_-]/g, '') : '';
+  return s.length >= 1 && s.length <= 120 ? s : `${prefix}-${Date.now()}-${index}`;
+}
+
+export async function restoreBackupToDb(authorUid: string, payload: SiteBackupPayload): Promise<number> {
+  const database = requireDb();
+  let count = 0;
+
+  if (payload.profile) {
+    await saveSiteProfileToDb(payload.profile);
+    count += 1;
+  }
+  if (payload.siteTexts) {
+    await saveSiteTextsToDb(payload.siteTexts);
+    count += 1;
+  }
+
+  const batch = writeBatch(database);
+  const ts = serverTimestamp();
+
+  (payload.posts ?? []).slice(0, 40).forEach((p, i) => {
+    const id = sanitizeDocId(p.id, 'post', i);
+    batch.set(doc(database, 'posts', id), {
+      category: p.category,
+      titleBn: String(p.titleBn || p.titleEn || '').slice(0, 240),
+      titleEn: String(p.titleEn || p.titleBn || '').slice(0, 240),
+      contentBn: String(p.contentBn || p.contentEn || '').slice(0, 4000),
+      contentEn: String(p.contentEn || p.contentBn || '').slice(0, 4000),
+      dateLabelBn: String(p.dateLabelBn ?? '').slice(0, 80),
+      dateLabelEn: String(p.dateLabelEn ?? '').slice(0, 80),
+      imageUrl: sanitizeImageField(p.imageUrl),
+      published: p.published !== false,
+      authorUid,
+      createdAt: ts,
+      updatedAt: ts,
+    });
+    count += 1;
+  });
+
+  (payload.gallery ?? []).slice(0, 40).forEach((g, i) => {
+    const id = sanitizeDocId(g.id, 'gal', i);
+    batch.set(doc(database, 'gallery', id), {
+      category: g.category,
+      titleBn: String(g.titleBn || g.titleEn || '').slice(0, 200),
+      titleEn: String(g.titleEn || g.titleBn || '').slice(0, 200),
+      locationBn: String(g.locationBn ?? '').slice(0, 160),
+      locationEn: String(g.locationEn ?? '').slice(0, 160),
+      captionBn: String(g.captionBn ?? '').slice(0, 800),
+      captionEn: String(g.captionEn ?? '').slice(0, 800),
+      dateLabelBn: String(g.dateLabelBn ?? '').slice(0, 80),
+      dateLabelEn: String(g.dateLabelEn ?? '').slice(0, 80),
+      exif: String(g.exif ?? '').slice(0, 200),
+      imageUrl: sanitizeImageField(g.imageUrl),
+      featured: Boolean(g.featured),
+      published: g.published !== false,
+      authorUid,
+      createdAt: ts,
+      updatedAt: ts,
+    });
+    count += 1;
+  });
+
+  (payload.videos ?? []).slice(0, 40).forEach((v, i) => {
+    const id = sanitizeDocId(v.id, 'vid', i);
+    batch.set(doc(database, 'videos', id), {
+      category: v.category,
+      titleBn: String(v.titleBn || v.titleEn || '').slice(0, 240),
+      titleEn: String(v.titleEn || v.titleBn || '').slice(0, 240),
+      descriptionBn: String(v.descriptionBn ?? '').slice(0, 1500),
+      descriptionEn: String(v.descriptionEn ?? '').slice(0, 1500),
+      duration: String(v.duration || '05:00').slice(0, 20),
+      dateLabelBn: String(v.dateLabelBn ?? '').slice(0, 80),
+      dateLabelEn: String(v.dateLabelEn ?? '').slice(0, 80),
+      thumbnailUrl: sanitizeImageField(v.thumbnailUrl),
+      youtubeUrl: String(v.youtubeUrl ?? '').slice(0, 400),
+      published: v.published !== false,
+      authorUid,
+      createdAt: ts,
+      updatedAt: ts,
+    });
+    count += 1;
+  });
+
+  (payload.articles ?? []).slice(0, 40).forEach((a, i) => {
+    const id = sanitizeDocId(a.id, 'art', i);
+    batch.set(doc(database, 'articles', id), {
+      category: a.category,
+      titleBn: String(a.titleBn || a.titleEn || '').slice(0, 240),
+      titleEn: String(a.titleEn || a.titleBn || '').slice(0, 240),
+      subtitleBn: String(a.subtitleBn ?? '').slice(0, 500),
+      subtitleEn: String(a.subtitleEn ?? '').slice(0, 500),
+      bodyBn: String(a.bodyBn || a.bodyEn || '').slice(0, 20000),
+      bodyEn: String(a.bodyEn || a.bodyBn || '').slice(0, 20000),
+      takeawaysBn: String(a.takeawaysBn ?? '').slice(0, 2000),
+      takeawaysEn: String(a.takeawaysEn ?? '').slice(0, 2000),
+      dateLabelBn: String(a.dateLabelBn ?? '').slice(0, 80),
+      dateLabelEn: String(a.dateLabelEn ?? '').slice(0, 80),
+      readMinutes: Math.max(1, Math.min(180, Math.floor(a.readMinutes || 4))),
+      coverUrl: sanitizeImageField(a.coverUrl),
+      published: a.published !== false,
+      authorUid,
+      createdAt: ts,
+      updatedAt: ts,
+    });
+    count += 1;
+  });
+
+  (payload.milestones ?? []).slice(0, 40).forEach((m, i) => {
+    const id = sanitizeDocId(m.id, 'ms', i);
+    batch.set(doc(database, 'milestones', id), {
+      category: m.category,
+      periodBn: String(m.periodBn ?? '').slice(0, 80),
+      periodEn: String(m.periodEn ?? '').slice(0, 80),
+      titleBn: String(m.titleBn || m.titleEn || '').slice(0, 200),
+      titleEn: String(m.titleEn || m.titleBn || '').slice(0, 200),
+      institutionBn: String(m.institutionBn ?? '').slice(0, 200),
+      institutionEn: String(m.institutionEn ?? '').slice(0, 200),
+      descriptionBn: String(m.descriptionBn ?? '').slice(0, 1200),
+      descriptionEn: String(m.descriptionEn ?? '').slice(0, 1200),
+      sortOrder: Math.max(0, Math.min(999, Math.floor(m.sortOrder ?? i + 1))),
+      published: m.published !== false,
+      authorUid,
+      createdAt: ts,
+      updatedAt: ts,
+    });
+    count += 1;
+  });
+
+  (payload.faqs ?? []).slice(0, 40).forEach((f, i) => {
+    const id = sanitizeDocId(f.id, 'faq', i);
+    batch.set(doc(database, 'faqs', id), {
+      questionBn: String(f.questionBn || f.questionEn || '').slice(0, 300),
+      questionEn: String(f.questionEn || f.questionBn || '').slice(0, 300),
+      answerBn: String(f.answerBn || f.answerEn || '').slice(0, 2000),
+      answerEn: String(f.answerEn || f.answerBn || '').slice(0, 2000),
+      sortOrder: Math.max(0, Math.min(999, Math.floor(f.sortOrder ?? i + 1))),
+      published: f.published !== false,
+      authorUid,
+      createdAt: ts,
+      updatedAt: ts,
+    });
+    count += 1;
+  });
+
+  (payload.guides ?? []).slice(0, 40).forEach((g, i) => {
+    const id = sanitizeDocId(g.id, 'guide', i);
+    batch.set(doc(database, 'care_guides', id), {
+      urgency: g.urgency,
+      titleBn: String(g.titleBn || g.titleEn || '').slice(0, 200),
+      titleEn: String(g.titleEn || g.titleBn || '').slice(0, 200),
+      summaryBn: String(g.summaryBn ?? '').slice(0, 600),
+      summaryEn: String(g.summaryEn ?? '').slice(0, 600),
+      homeStepsBn: String(g.homeStepsBn ?? '').slice(0, 2500),
+      homeStepsEn: String(g.homeStepsEn ?? '').slice(0, 2500),
+      seeDentistBn: String(g.seeDentistBn ?? '').slice(0, 800),
+      seeDentistEn: String(g.seeDentistEn ?? '').slice(0, 800),
+      sortOrder: Math.max(0, Math.min(999, Math.floor(g.sortOrder ?? i + 1))),
+      published: g.published !== false,
+      authorUid,
+      createdAt: ts,
+      updatedAt: ts,
+    });
+    count += 1;
+  });
+
+  (payload.resources ?? []).slice(0, 40).forEach((r, i) => {
+    const id = sanitizeDocId(r.id, 'res', i);
+    batch.set(doc(database, 'resources', id), {
+      subject: r.subject,
+      resourceType: r.resourceType,
+      titleBn: String(r.titleBn || r.titleEn || '').slice(0, 240),
+      titleEn: String(r.titleEn || r.titleBn || '').slice(0, 240),
+      descriptionBn: String(r.descriptionBn ?? '').slice(0, 1200),
+      descriptionEn: String(r.descriptionEn ?? '').slice(0, 1200),
+      url: String(r.url ?? '').slice(0, 600),
+      sortOrder: Math.max(0, Math.min(999, Math.floor(r.sortOrder ?? i + 1))),
+      published: r.published !== false,
+      authorUid,
+      createdAt: ts,
+      updatedAt: ts,
+    });
+    count += 1;
+  });
+
+  await batch.commit();
+  return count;
 }

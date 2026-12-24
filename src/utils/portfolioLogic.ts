@@ -1,14 +1,18 @@
 import type {
   ArticleItem,
+  CareGuideItem,
   ContactFormInput,
   ContactValidationErrors,
+  FaqItem,
   GalleryItem,
   Language,
   MessagingLink,
+  MilestoneItem,
   PostItem,
   SearchResultItem,
   SiteProfile,
   SocialLink,
+  StudyResourceItem,
   VideoItem,
 } from '../types/portfolio';
 
@@ -251,6 +255,72 @@ export function splitParagraphs(text: string): string[] {
     .filter(Boolean);
 }
 
+export type RichBlock =
+  | { type: 'heading'; text: string }
+  | { type: 'paragraph'; text: string }
+  | { type: 'list'; items: string[] };
+
+export function parseRichBlocks(text: string): RichBlock[] {
+  const lines = text.split(/\r?\n/);
+  const blocks: RichBlock[] = [];
+  let listBuffer: string[] = [];
+
+  const flushList = () => {
+    if (listBuffer.length > 0) {
+      blocks.push({ type: 'list', items: listBuffer });
+      listBuffer = [];
+    }
+  };
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) {
+      flushList();
+      continue;
+    }
+    if (line.startsWith('## ')) {
+      flushList();
+      const headingText = line.slice(3).trim();
+      if (headingText) blocks.push({ type: 'heading', text: headingText });
+      continue;
+    }
+    if (line.startsWith('- ') || line.startsWith('* ')) {
+      const itemText = line.slice(2).trim();
+      if (itemText) listBuffer.push(itemText);
+      continue;
+    }
+    flushList();
+    blocks.push({ type: 'paragraph', text: line });
+  }
+  flushList();
+  return blocks;
+}
+
+export function parseInlineBold(text: string): { text: string; bold: boolean }[] {
+  const parts: { text: string; bold: boolean }[] = [];
+  const regex = /\*\*([^*]+)\*\*/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push({ text: text.slice(lastIndex, match.index), bold: false });
+    }
+    parts.push({ text: match[1], bold: true });
+    lastIndex = match.index + match[0].length;
+  }
+  if (lastIndex < text.length) {
+    parts.push({ text: text.slice(lastIndex), bold: false });
+  }
+  return parts.length > 0 ? parts : [{ text, bold: false }];
+}
+
+export function buildShareUrl(kind: 'article' | 'post', id: string): string {
+  if (typeof window === 'undefined') return '';
+  const url = new URL(window.location.origin + window.location.pathname);
+  url.searchParams.set(kind, id);
+  return url.toString();
+}
+
 export function filterByCategoryAndQuery<T extends { category: string }>(
   items: T[],
   activeCategory: string,
@@ -275,6 +345,10 @@ export function searchDatabaseRecords(
     gallery: GalleryItem[];
     videos: VideoItem[];
     articles: ArticleItem[];
+    milestones?: MilestoneItem[];
+    faqs?: FaqItem[];
+    guides?: CareGuideItem[];
+    resources?: StudyResourceItem[];
   }
 ): SearchResultItem[] {
   const q = query.trim().toLowerCase();
@@ -334,6 +408,66 @@ export function searchDatabaseRecords(
         snippet: pickLocalized(article.subtitleBn, article.subtitleEn, lang).slice(0, 120),
         categoryLabel: article.category,
         dateLabel: pickLocalized(article.dateLabelBn, article.dateLabelEn, lang),
+      });
+    }
+  }
+
+  for (const ms of data.milestones ?? []) {
+    if (ms.published === false) continue;
+    const hay = `${ms.titleBn} ${ms.titleEn} ${ms.institutionBn} ${ms.institutionEn} ${ms.descriptionBn} ${ms.descriptionEn} ${ms.periodBn} ${ms.periodEn} ${ms.category}`.toLowerCase();
+    if (hay.includes(q)) {
+      results.push({
+        id: ms.id,
+        type: 'milestone',
+        title: pickLocalized(ms.titleBn, ms.titleEn, lang),
+        snippet: pickLocalized(ms.descriptionBn, ms.descriptionEn, lang).slice(0, 120),
+        categoryLabel: ms.category,
+        dateLabel: pickLocalized(ms.periodBn, ms.periodEn, lang),
+      });
+    }
+  }
+
+  for (const faq of data.faqs ?? []) {
+    if (faq.published === false) continue;
+    const hay = `${faq.questionBn} ${faq.questionEn} ${faq.answerBn} ${faq.answerEn}`.toLowerCase();
+    if (hay.includes(q)) {
+      results.push({
+        id: faq.id,
+        type: 'faq',
+        title: pickLocalized(faq.questionBn, faq.questionEn, lang),
+        snippet: pickLocalized(faq.answerBn, faq.answerEn, lang).slice(0, 120),
+        categoryLabel: 'faq',
+        dateLabel: '',
+      });
+    }
+  }
+
+  for (const guide of data.guides ?? []) {
+    if (guide.published === false) continue;
+    const hay = `${guide.titleBn} ${guide.titleEn} ${guide.summaryBn} ${guide.summaryEn} ${guide.homeStepsBn} ${guide.homeStepsEn} ${guide.seeDentistBn} ${guide.seeDentistEn} ${guide.urgency}`.toLowerCase();
+    if (hay.includes(q)) {
+      results.push({
+        id: guide.id,
+        type: 'guide',
+        title: pickLocalized(guide.titleBn, guide.titleEn, lang),
+        snippet: pickLocalized(guide.summaryBn, guide.summaryEn, lang).slice(0, 120),
+        categoryLabel: guide.urgency,
+        dateLabel: '',
+      });
+    }
+  }
+
+  for (const res of data.resources ?? []) {
+    if (res.published === false) continue;
+    const hay = `${res.titleBn} ${res.titleEn} ${res.descriptionBn} ${res.descriptionEn} ${res.subject} ${res.resourceType}`.toLowerCase();
+    if (hay.includes(q)) {
+      results.push({
+        id: res.id,
+        type: 'resource',
+        title: pickLocalized(res.titleBn, res.titleEn, lang),
+        snippet: pickLocalized(res.descriptionBn, res.descriptionEn, lang).slice(0, 120),
+        categoryLabel: res.subject,
+        dateLabel: res.resourceType.toUpperCase(),
       });
     }
   }

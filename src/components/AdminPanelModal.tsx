@@ -1,17 +1,20 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   signInWithPopup,
   signOut,
   type User,
 } from 'firebase/auth';
 import {
+  BookOpen,
   CheckCircle2,
   Database,
+  Download,
   ExternalLink,
   Eye,
   EyeOff,
   FileText,
   GraduationCap,
+  HeartPulse,
   HelpCircle,
   Image as ImageIcon,
   Inbox,
@@ -23,42 +26,65 @@ import {
   Pencil,
   Play,
   Plus,
+  RotateCcw,
   Search,
   ShieldCheck,
   Sun,
   Trash2,
+  Type,
+  Upload,
   User as UserIcon,
   X,
 } from 'lucide-react';
 import { ADMIN_EMAIL, auth, googleProvider } from '../lib/firebase';
 import {
+  buildBackupPayload,
   deleteDocumentFromDb,
   fetchCollection,
   fetchMessagesForAdmin,
+  fetchSiteTexts,
+  restoreBackupToDb,
   saveArticleToDb,
+  saveCareGuideToDb,
   saveFaqToDb,
   saveGalleryToDb,
   saveMilestoneToDb,
   savePostToDb,
+  saveResourceToDb,
   saveSiteProfileToDb,
+  saveSiteTextsToDb,
   saveVideoToDb,
   seedInitialContentToDb,
   setItemPublishedInDb,
   toggleMessageReadInDb,
+  type ContentCollectionName,
+  type SiteBackupPayload,
 } from '../lib/firestoreService';
+import {
+  EMPTY_SITE_TEXTS,
+  SITE_TEXT_FIELDS,
+  SITE_TEXT_GROUPS,
+  type SiteTextKey,
+  type SiteTextsDoc,
+} from '../data/siteTexts';
 import type {
   ArticleCategoryKey,
   ArticleItem,
+  CareGuideItem,
   ContactMessage,
   FaqItem,
   GalleryCategoryKey,
   GalleryItem,
+  GuideUrgency,
   Language,
   MilestoneCategory,
   MilestoneItem,
   PostCategoryKey,
   PostItem,
+  ResourceSubjectKey,
+  ResourceTypeKey,
   SiteProfile,
+  StudyResourceItem,
   ThemeMode,
   VideoCategoryKey,
   VideoItem,
@@ -69,15 +95,19 @@ import {
   formatNumberForLang,
   isValidImageSource,
 } from '../utils/portfolioLogic';
+import { CATEGORY_LABELS } from '../i18n/copy';
 import { ImageUploadField } from './ImageUploadField';
 
 type AdminTab =
   | 'overview'
   | 'profile'
+  | 'texts'
   | 'posts'
   | 'gallery'
   | 'videos'
   | 'articles'
+  | 'guides'
+  | 'resources'
   | 'milestones'
   | 'faqs'
   | 'messages';
@@ -89,6 +119,7 @@ interface AdminPanelModalProps {
   user: User | null;
   authReady: boolean;
   currentProfile: SiteProfile;
+  currentSiteTexts?: SiteTextsDoc;
   onToggleTheme: () => void;
   onSetLang: (lang: Language) => void;
   onClose: () => void;
@@ -103,6 +134,7 @@ export function AdminPanelModal({
   user,
   authReady,
   currentProfile,
+  currentSiteTexts,
   onToggleTheme,
   onSetLang,
   onClose,
@@ -120,14 +152,20 @@ export function AdminPanelModal({
   const [statusNote, setStatusNote] = useState('');
   const [filterQuery, setFilterQuery] = useState('');
   const [confirmDeleteKey, setConfirmDeleteKey] = useState<string | null>(null);
+  const backupInputRef = useRef<HTMLInputElement | null>(null);
 
   const [profileDraft, setProfileDraft] = useState<SiteProfile>(currentProfile);
+  const [siteTextsDraft, setSiteTextsDraft] = useState<SiteTextsDoc>(
+    currentSiteTexts ?? EMPTY_SITE_TEXTS
+  );
   const [posts, setPosts] = useState<PostItem[]>([]);
   const [gallery, setGallery] = useState<GalleryItem[]>([]);
   const [videos, setVideos] = useState<VideoItem[]>([]);
   const [articles, setArticles] = useState<ArticleItem[]>([]);
   const [milestones, setMilestones] = useState<MilestoneItem[]>([]);
   const [faqs, setFaqs] = useState<FaqItem[]>([]);
+  const [guides, setGuides] = useState<CareGuideItem[]>([]);
+  const [resources, setResources] = useState<StudyResourceItem[]>([]);
   const [messages, setMessages] = useState<ContactMessage[]>([]);
 
   const [editingPostId, setEditingPostId] = useState<string | null>(null);
@@ -138,7 +176,6 @@ export function AdminPanelModal({
     contentBn: '',
     contentEn: '',
     imageUrl: '',
-    likes: 0,
     published: true,
   });
 
@@ -165,8 +202,6 @@ export function AdminPanelModal({
     descriptionBn: '',
     descriptionEn: '',
     duration: '08:00',
-    viewsLabelBn: '',
-    viewsLabelEn: '',
     thumbnailUrl: '',
     youtubeUrl: '',
     published: true,
@@ -212,19 +247,50 @@ export function AdminPanelModal({
     published: true,
   });
 
+  const [editingGuideId, setEditingGuideId] = useState<string | null>(null);
+  const [guideForm, setGuideForm] = useState({
+    urgency: 'routine' as GuideUrgency,
+    titleBn: '',
+    titleEn: '',
+    summaryBn: '',
+    summaryEn: '',
+    homeStepsBn: '',
+    homeStepsEn: '',
+    seeDentistBn: '',
+    seeDentistEn: '',
+    sortOrder: 1,
+    published: true,
+  });
+
+  const [editingResourceId, setEditingResourceId] = useState<string | null>(null);
+  const [resourceForm, setResourceForm] = useState({
+    subject: 'general' as Exclude<ResourceSubjectKey, 'all'>,
+    resourceType: 'notes' as ResourceTypeKey,
+    titleBn: '',
+    titleEn: '',
+    descriptionBn: '',
+    descriptionEn: '',
+    url: '',
+    sortOrder: 1,
+    published: true,
+  });
+
   const loadAdminRecords = useCallback(async () => {
     if (!isAuthorized) return;
     setBusy(true);
     setError('');
     try {
-      const [p, g, v, a, ms, fq, m] = await Promise.all([
+      const [p, g, v, a, ms, fq, cg, rs, m, st] = await Promise.all([
         fetchCollection<PostItem>('posts', true),
         fetchCollection<GalleryItem>('gallery', true),
         fetchCollection<VideoItem>('videos', true),
         fetchCollection<ArticleItem>('articles', true),
         fetchCollection<MilestoneItem>('milestones', true),
         fetchCollection<FaqItem>('faqs', true),
+        fetchCollection<CareGuideItem>('care_guides', true),
+        fetchCollection<StudyResourceItem>('resources', true),
         fetchMessagesForAdmin(),
+        fetchSiteTexts().catch(() => null),
       ]);
       setPosts(p);
       setGallery(g);
@@ -232,7 +298,10 @@ export function AdminPanelModal({
       setArticles(a);
       setMilestones([...ms].sort((x, y) => (x.sortOrder ?? 99) - (y.sortOrder ?? 99)));
       setFaqs([...fq].sort((x, y) => (x.sortOrder ?? 99) - (y.sortOrder ?? 99)));
+      setGuides([...cg].sort((x, y) => (x.sortOrder ?? 99) - (y.sortOrder ?? 99)));
+      setResources([...rs].sort((x, y) => (x.sortOrder ?? 99) - (y.sortOrder ?? 99)));
       setMessages(m);
+      if (st) setSiteTextsDraft(st);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load database records.');
     } finally {
@@ -243,13 +312,14 @@ export function AdminPanelModal({
   useEffect(() => {
     if (!isOpen) return;
     setProfileDraft(currentProfile);
+    setSiteTextsDraft(currentSiteTexts ?? EMPTY_SITE_TEXTS);
     setError('');
     setStatusNote('');
     setConfirmDeleteKey(null);
     if (isAuthorized) {
       void loadAdminRecords();
     }
-  }, [isOpen, isAuthorized, currentProfile, loadAdminRecords]);
+  }, [isOpen, isAuthorized, currentProfile, currentSiteTexts, loadAdminRecords]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -331,6 +401,45 @@ export function AdminPanelModal({
     }
   };
 
+  const handleSaveSiteTexts = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    setBusy(true);
+    setError('');
+    try {
+      await saveSiteTextsToDb(siteTextsDraft);
+      await onDataChanged();
+      const note = isEn
+        ? 'All website texts saved successfully.'
+        : 'ওয়েবসাইটের সকল লেখা সফলভাবে সংরক্ষিত হয়েছে।';
+      setStatusNote(note);
+      onToast(note);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save site texts.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSiteTextChange = (langKey: 'bn' | 'en', fieldKey: SiteTextKey, value: string) => {
+    setSiteTextsDraft((prev) => ({
+      ...prev,
+      [langKey]: {
+        ...prev[langKey],
+        [fieldKey]: value,
+      },
+    }));
+  };
+
+  const handleResetSiteTexts = () => {
+    setSiteTextsDraft(EMPTY_SITE_TEXTS);
+    setStatusNote(
+      isEn
+        ? 'Fields cleared to defaults. Click Save All Texts to publish.'
+        : 'ডিফল্ট লেখায় রিসেট করা হয়েছে। লাইভ করতে সংরক্ষণ বাটনে ক্লিক করুন।'
+    );
+  };
+
   const handleSavePost = async (e: FormEvent) => {
     e.preventDefault();
     if (!user) return;
@@ -360,7 +469,6 @@ export function AdminPanelModal({
           dateLabelBn: formatDateLabel(new Date(), 'bn'),
           dateLabelEn: formatDateLabel(new Date(), 'en'),
           imageUrl: postForm.imageUrl,
-          likes: postForm.likes,
           published: postForm.published,
         },
         editingPostId ?? undefined
@@ -373,7 +481,6 @@ export function AdminPanelModal({
         contentBn: '',
         contentEn: '',
         imageUrl: '',
-        likes: 0,
         published: true,
       });
       await loadAdminRecords();
@@ -468,8 +575,6 @@ export function AdminPanelModal({
           duration: videoForm.duration.trim() || '08:00',
           dateLabelBn: formatDateLabel(new Date(), 'bn'),
           dateLabelEn: formatDateLabel(new Date(), 'en'),
-          viewsLabelBn: videoForm.viewsLabelBn.trim() || 'নতুন ভিডিও',
-          viewsLabelEn: videoForm.viewsLabelEn.trim() || 'New video',
           thumbnailUrl: videoForm.thumbnailUrl,
           youtubeUrl: videoForm.youtubeUrl,
           published: videoForm.published,
@@ -484,8 +589,6 @@ export function AdminPanelModal({
         descriptionBn: '',
         descriptionEn: '',
         duration: '08:00',
-        viewsLabelBn: '',
-        viewsLabelEn: '',
         thumbnailUrl: '',
         youtubeUrl: '',
         published: true,
@@ -652,8 +755,167 @@ export function AdminPanelModal({
     }
   };
 
+  const handleSaveCareGuide = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    if (!guideForm.titleBn.trim() && !guideForm.titleEn.trim()) {
+      setError(isEn ? 'Please enter a guide title.' : 'অনুগ্রহ করে গাইডের শিরোনাম লিখুন।');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      await saveCareGuideToDb(
+        user.uid,
+        {
+          urgency: guideForm.urgency,
+          titleBn: guideForm.titleBn.trim() || guideForm.titleEn.trim(),
+          titleEn: guideForm.titleEn.trim() || guideForm.titleBn.trim(),
+          summaryBn: guideForm.summaryBn.trim() || guideForm.summaryEn.trim(),
+          summaryEn: guideForm.summaryEn.trim() || guideForm.summaryBn.trim(),
+          homeStepsBn: guideForm.homeStepsBn.trim() || guideForm.homeStepsEn.trim(),
+          homeStepsEn: guideForm.homeStepsEn.trim() || guideForm.homeStepsBn.trim(),
+          seeDentistBn: guideForm.seeDentistBn.trim() || guideForm.seeDentistEn.trim(),
+          seeDentistEn: guideForm.seeDentistEn.trim() || guideForm.seeDentistBn.trim(),
+          sortOrder: Number(guideForm.sortOrder) || 1,
+          published: guideForm.published,
+        },
+        editingGuideId ?? undefined
+      );
+      setEditingGuideId(null);
+      setGuideForm({
+        urgency: 'routine',
+        titleBn: '',
+        titleEn: '',
+        summaryBn: '',
+        summaryEn: '',
+        homeStepsBn: '',
+        homeStepsEn: '',
+        seeDentistBn: '',
+        seeDentistEn: '',
+        sortOrder: guides.length + 1,
+        published: true,
+      });
+      await loadAdminRecords();
+      await onDataChanged();
+      onToast(isEn ? 'Care guide saved.' : 'যত্ন গাইড সংরক্ষিত হয়েছে।');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save care guide.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSaveResource = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    if (!resourceForm.titleBn.trim() && !resourceForm.titleEn.trim()) {
+      setError(isEn ? 'Please enter a resource title.' : 'অনুগ্রহ করে রিসোর্সের শিরোনাম লিখুন।');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      await saveResourceToDb(
+        user.uid,
+        {
+          subject: resourceForm.subject,
+          resourceType: resourceForm.resourceType,
+          titleBn: resourceForm.titleBn.trim() || resourceForm.titleEn.trim(),
+          titleEn: resourceForm.titleEn.trim() || resourceForm.titleBn.trim(),
+          descriptionBn: resourceForm.descriptionBn.trim() || resourceForm.descriptionEn.trim(),
+          descriptionEn: resourceForm.descriptionEn.trim() || resourceForm.descriptionBn.trim(),
+          url: resourceForm.url.trim(),
+          sortOrder: Number(resourceForm.sortOrder) || 1,
+          published: resourceForm.published,
+        },
+        editingResourceId ?? undefined
+      );
+      setEditingResourceId(null);
+      setResourceForm({
+        subject: 'general',
+        resourceType: 'notes',
+        titleBn: '',
+        titleEn: '',
+        descriptionBn: '',
+        descriptionEn: '',
+        url: '',
+        sortOrder: resources.length + 1,
+        published: true,
+      });
+      await loadAdminRecords();
+      await onDataChanged();
+      onToast(isEn ? 'Study resource saved.' : 'স্টাডি রিসোর্স সংরক্ষিত হয়েছে।');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save resource.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleExportBackup = () => {
+    try {
+      const payload = buildBackupPayload({
+        profile: profileDraft,
+        siteTexts: siteTextsDraft,
+        posts,
+        gallery,
+        videos,
+        articles,
+        milestones,
+        faqs,
+        guides,
+        resources,
+      });
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `fahim-site-backup-${dateStr}.json`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      URL.revokeObjectURL(url);
+      onToast(isEn ? 'Backup downloaded as JSON.' : 'ব্যাকআপ JSON ফাইল ডাউনলোড হয়েছে।');
+    } catch {
+      setError(isEn ? 'Could not export backup file.' : 'ব্যাকআপ ফাইল তৈরি করা যায়নি।');
+    }
+  };
+
+  const handleImportBackup = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !user) return;
+    setBusy(true);
+    setError('');
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as Partial<SiteBackupPayload>;
+      if (!parsed || parsed.version !== 1) {
+        throw new Error(
+          isEn
+            ? 'Invalid backup file format. Expected version 1 JSON export.'
+            : 'ব্যাকআপ ফাইলটি সঠিক নয়। এই প্যানেল থেকে ডাউনলোড করা JSON ফাইল নির্বাচন করুন।'
+        );
+      }
+      const restoredCount = await restoreBackupToDb(user.uid, parsed as SiteBackupPayload);
+      await loadAdminRecords();
+      await onDataChanged();
+      const note = isEn
+        ? `Restored ${restoredCount} records from backup.`
+        : `ব্যাকআপ থেকে ${formatNumberForLang(restoredCount, 'bn')}টি রেকর্ড পুনরুদ্ধার হয়েছে।`;
+      setStatusNote(note);
+      onToast(note);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to restore backup.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleTogglePublished = async (
-    col: 'posts' | 'gallery' | 'videos' | 'articles' | 'milestones' | 'faqs',
+    col: ContentCollectionName,
     id: string,
     currentPublished: boolean
   ) => {
@@ -676,7 +938,7 @@ export function AdminPanelModal({
   };
 
   const handleDelete = async (
-    col: 'posts' | 'gallery' | 'videos' | 'articles' | 'milestones' | 'faqs' | 'messages',
+    col: ContentCollectionName | 'messages',
     id: string
   ) => {
     const key = `${col}:${id}`;
@@ -764,14 +1026,31 @@ export function AdminPanelModal({
           .toLowerCase()
           .includes(normalizedFilter)
   );
+  const filteredGuides = guides.filter((g) =>
+    !normalizedFilter
+      ? true
+      : `${g.titleBn} ${g.titleEn} ${g.summaryBn} ${g.summaryEn} ${g.urgency}`
+          .toLowerCase()
+          .includes(normalizedFilter)
+  );
+  const filteredResources = resources.filter((r) =>
+    !normalizedFilter
+      ? true
+      : `${r.titleBn} ${r.titleEn} ${r.descriptionBn} ${r.descriptionEn} ${r.subject} ${r.resourceType}`
+          .toLowerCase()
+          .includes(normalizedFilter)
+  );
 
   const tabs: { id: AdminTab; label: string; icon: typeof UserIcon; count?: number }[] = [
     { id: 'overview', label: isEn ? 'Overview' : 'সারাংশ', icon: Database },
     { id: 'profile', label: isEn ? 'Profile & Socials' : 'প্রোফাইল ও সোশ্যাল', icon: UserIcon },
+    { id: 'texts', label: isEn ? 'Site Texts' : 'ওয়েবসাইটের লেখা', icon: Type },
     { id: 'posts', label: isEn ? 'Posts' : 'পোস্ট', icon: MessageSquareText, count: posts.length },
     { id: 'gallery', label: isEn ? 'Gallery' : 'গ্যালারি', icon: ImageIcon, count: gallery.length },
     { id: 'videos', label: isEn ? 'Videos' : 'ভিডিও', icon: Play, count: videos.length },
     { id: 'articles', label: isEn ? 'Articles' : 'আর্টিকেল', icon: FileText, count: articles.length },
+    { id: 'guides', label: isEn ? 'Care Guides' : 'যত্ন গাইড', icon: HeartPulse, count: guides.length },
+    { id: 'resources', label: isEn ? 'Study Notes' : 'স্টাডি নোটস', icon: BookOpen, count: resources.length },
     { id: 'milestones', label: isEn ? 'Education' : 'শিক্ষা ও অর্জন', icon: GraduationCap, count: milestones.length },
     { id: 'faqs', label: isEn ? 'FAQ' : 'প্রশ্নোত্তর', icon: HelpCircle, count: faqs.length },
     {
@@ -804,7 +1083,7 @@ export function AdminPanelModal({
   );
 
   const renderRowActions = (
-    col: 'posts' | 'gallery' | 'videos' | 'articles' | 'milestones' | 'faqs',
+    col: ContentCollectionName,
     id: string,
     published: boolean,
     onEdit: () => void
@@ -947,6 +1226,13 @@ export function AdminPanelModal({
               ? `Sign in with Google using ${ADMIN_EMAIL} to upload/resize images, manage database content, and review messages.`
               : `ইমেজ আপলোড ও রিসাইজ, সকল কনটেন্ট ব্যবস্থাপনা এবং বার্তা দেখতে ${ADMIN_EMAIL} গুগল অ্যাকাউন্ট দিয়ে লগইন করুন।`}
           </p>
+          {!auth && (
+            <div className="max-w-md rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+              {isEn
+                ? 'Firebase is not connected yet. Add your VITE_FIREBASE_* environment variables in your hosting settings (e.g. Vercel / Netlify / local .env) to enable admin login and live saving.'
+                : 'Firebase এখনো যুক্ত করা হয়নি। এডমিন লগইন ও লাইভ সেভ চালু করতে হোস্টিং সেটিংসে (যেমন Vercel / Netlify বা লোকাল .env ফাইলে) VITE_FIREBASE_* ভ্যারিয়েবলগুলো যুক্ত করুন।'}
+            </div>
+          )}
           {error && (
             <p className="max-w-md rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
               {error}
@@ -1068,10 +1354,15 @@ export function AdminPanelModal({
                       {(
                         [
                           { id: 'profile', label: isEn ? 'Edit Profile & Avatar' : 'প্রোফাইল ও ছবি এডিট', icon: UserIcon },
+                          { id: 'texts', label: isEn ? 'Edit All Website Texts' : 'ওয়েবসাইটের সকল লেখা এডিট', icon: Type },
                           { id: 'posts', label: isEn ? 'Create / Manage Posts' : 'পোস্ট তৈরি ও পরিচালনা', icon: MessageSquareText },
                           { id: 'gallery', label: isEn ? 'Upload Gallery Photos' : 'গ্যালারি ছবি আপলোড', icon: ImageIcon },
                           { id: 'videos', label: isEn ? 'Add Videos & Thumbnails' : 'ভিডিও ও থাম্বনেইল যোগ', icon: Play },
                           { id: 'articles', label: isEn ? 'Write New Article' : 'নতুন আর্টিকেল লিখুন', icon: FileText },
+                          { id: 'guides', label: isEn ? 'Oral Care & Emergency Guides' : 'জরুরি দাঁতের যত্ন গাইড', icon: HeartPulse },
+                          { id: 'resources', label: isEn ? 'Study Notes & Resources' : 'স্টাডি নোটস ও রিসোর্স', icon: BookOpen },
+                          { id: 'milestones', label: isEn ? 'Education & Milestones' : 'শিক্ষা ও অর্জন পরিচালনা', icon: GraduationCap },
+                          { id: 'faqs', label: isEn ? 'Manage Dental FAQs' : 'সাধারণ জিজ্ঞাসা (FAQ)', icon: HelpCircle },
                           { id: 'messages', label: isEn ? 'Read Inbox Messages' : 'প্রাপ্ত বার্তা দেখুন', icon: Inbox },
                         ] as const
                       ).map((action) => {
@@ -1098,7 +1389,7 @@ export function AdminPanelModal({
                     <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
                       {isEn
                         ? 'Save the default bilingual dental student profile, social media links, and sample records directly into Firestore.'
-                        : 'এক ক্লিকেই আপনার ডেন্টাল স্টুডেন্ট প্রোফাইল, সঠিক ৬টি সোশ্যাল লিংক এবং নমুনা পোস্ট, গ্যালারি, ভিডিও ও আর্টিকেলগুলো Firestore ডাটাবেসে সেভ করুন।'}
+                        : 'এক ক্লিকেই আপনার ডেন্টাল স্টুডেন্ট প্রোফাইল, সঠিক ৬টি সোশ্যাল লিংক এবং নমুনা পোস্ট, গ্যালারি, ভিডিও, আর্টিকেল, যত্ন গাইড ও স্টাডি নোটগুলো Firestore ডাটাবেসে সেভ করুন।'}
                     </p>
                     <button
                       type="button"
@@ -1110,6 +1401,45 @@ export function AdminPanelModal({
                       <Database className="h-4 w-4" aria-hidden="true" />
                       {isEn ? 'Save Initial Content to Database' : 'প্রাথমিক ডেটা ডাটাবেসে সেভ করুন'}
                     </button>
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#11161F]">
+                    <h3 className="text-base font-bold">
+                      {isEn ? 'Backup & Restore (JSON)' : 'ব্যাকআপ ও রিস্টোর (JSON)'}
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                      {isEn
+                        ? 'Download a full backup of your profile, texts, and all published/draft items, or restore from an exported JSON file.'
+                        : 'আপনার প্রোফাইল, ওয়েবসাইটের সকল লেখা এবং সব কনটেন্ট এক ক্লিকে JSON ফাইলে ব্যাকআপ নিন অথবা আগের ব্যাকআপ থেকে রিস্টোর করুন।'}
+                    </p>
+                    <div className="mt-4 flex flex-wrap items-center gap-3">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={handleExportBackup}
+                        className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 transition-colors hover:border-blue-500 hover:text-blue-600 disabled:opacity-60 dark:border-slate-700 dark:bg-[#0A0D12] dark:text-slate-100 dark:hover:border-blue-400 dark:hover:text-blue-400"
+                      >
+                        <Download className="h-4 w-4" aria-hidden="true" />
+                        {isEn ? 'Export JSON Backup' : 'JSON ব্যাকআপ ডাউনলোড'}
+                      </button>
+
+                      <input
+                        ref={backupInputRef}
+                        type="file"
+                        accept="application/json,.json"
+                        onChange={handleImportBackup}
+                        className="hidden"
+                      />
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => backupInputRef.current?.click()}
+                        className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 transition-colors hover:border-blue-500 hover:text-blue-600 disabled:opacity-60 dark:border-slate-700 dark:bg-[#0A0D12] dark:text-slate-100 dark:hover:border-blue-400 dark:hover:text-blue-400"
+                      >
+                        <Upload className="h-4 w-4" aria-hidden="true" />
+                        {isEn ? 'Import & Restore JSON' : 'JSON ব্যাকআপ রিস্টোর'}
+                      </button>
+                    </div>
                   </div>
 
                   <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#11161F]">
@@ -1233,6 +1563,120 @@ export function AdminPanelModal({
                 </form>
               )}
 
+              {activeTab === 'texts' && (
+                <form onSubmit={handleSaveSiteTexts} className="space-y-6">
+                  <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#11161F]">
+                    <div>
+                      <h3 className="text-lg font-bold">
+                        {isEn ? 'All Website Texts (Bangla & English)' : 'ওয়েবসাইটের সকল লেখা (বাংলা ও ইংরেজি)'}
+                      </h3>
+                      <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+                        {isEn
+                          ? 'Edit any heading, menu label, button text, disclaimer, or footer line. Leave a box blank to use the default wording.'
+                          : 'মেনু, বাটন, সেকশন শিরোনাম, মেডিকেল ডিসক্লেইমার ও ফুটারসহ যেকোনো লেখা পরিবর্তন করুন। ফাঁকা রাখলে ডিফল্ট লেখা দেখাবে।'}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleResetSiteTexts}
+                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-[#0A0D12] dark:text-slate-200 dark:hover:bg-slate-800"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                        {isEn ? 'Reset Defaults' : 'ডিফল্টে রিসেট'}
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={busy}
+                        className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-blue-600 px-5 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60 dark:bg-blue-500 dark:text-slate-950"
+                      >
+                        {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+                        {isEn ? 'Save All Texts' : 'সকল লেখা সংরক্ষণ করুন'}
+                      </button>
+                    </div>
+                  </div>
+
+                  {SITE_TEXT_GROUPS.map((group) => {
+                    const fields = SITE_TEXT_FIELDS.filter((f) => f.group === group.id);
+                    return (
+                      <div
+                        key={group.id}
+                        className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#11161F]"
+                      >
+                        <h4 className="border-b border-slate-200 pb-2.5 text-sm font-bold text-slate-900 dark:border-slate-800 dark:text-slate-100">
+                          {isEn ? group.labelEn : group.labelBn}
+                        </h4>
+                        <div className="space-y-4">
+                          {fields.map((field) => {
+                            const bnValue = siteTextsDraft.bn[field.key] ?? '';
+                            const enValue = siteTextsDraft.en[field.key] ?? '';
+                            return (
+                              <div key={field.key} className="space-y-1.5">
+                                <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                                  {isEn ? field.labelEn : field.labelBn}
+                                </p>
+                                <div className="grid gap-2.5 sm:grid-cols-2">
+                                  {field.multiline ? (
+                                    <>
+                                      <textarea
+                                        rows={2}
+                                        aria-label={`${field.labelBn} (বাংলা)`}
+                                        placeholder={field.defaultBn}
+                                        value={bnValue}
+                                        onChange={(e) => handleSiteTextChange('bn', field.key, e.target.value)}
+                                        className={textareaClass}
+                                      />
+                                      <textarea
+                                        rows={2}
+                                        aria-label={`${field.labelEn} (English)`}
+                                        placeholder={field.defaultEn}
+                                        value={enValue}
+                                        onChange={(e) => handleSiteTextChange('en', field.key, e.target.value)}
+                                        className={textareaClass}
+                                      />
+                                    </>
+                                  ) : (
+                                    <>
+                                      <input
+                                        type="text"
+                                        aria-label={`${field.labelBn} (বাংলা)`}
+                                        placeholder={field.defaultBn}
+                                        value={bnValue}
+                                        onChange={(e) => handleSiteTextChange('bn', field.key, e.target.value)}
+                                        className={inputClass}
+                                      />
+                                      <input
+                                        type="text"
+                                        aria-label={`${field.labelEn} (English)`}
+                                        placeholder={field.defaultEn}
+                                        value={enValue}
+                                        onChange={(e) => handleSiteTextChange('en', field.key, e.target.value)}
+                                        className={inputClass}
+                                      />
+                                    </>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  <div className="flex justify-end">
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60 dark:bg-blue-500 dark:text-slate-950"
+                    >
+                      {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                      {isEn ? 'Save All Texts' : 'সকল লেখা সংরক্ষণ করুন'}
+                    </button>
+                  </div>
+                </form>
+              )}
+
               {activeTab === 'posts' && (
                 <div className="space-y-6">
                   <form onSubmit={handleSavePost} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#11161F]">
@@ -1247,7 +1691,7 @@ export function AdminPanelModal({
                             setEditingPostId(null);
                             setPostForm({
                               category: 'dental', titleBn: '', titleEn: '',
-                              contentBn: '', contentEn: '', imageUrl: '', likes: 0, published: true,
+                              contentBn: '', contentEn: '', imageUrl: '', published: true,
                             });
                           }}
                           className="text-xs text-slate-500 hover:underline"
@@ -1305,7 +1749,6 @@ export function AdminPanelModal({
                             contentBn: post.contentBn,
                             contentEn: post.contentEn,
                             imageUrl: post.imageUrl ?? '',
-                            likes: post.likes,
                             published: post.published,
                           });
                         })}
@@ -1466,8 +1909,6 @@ export function AdminPanelModal({
                             descriptionBn: video.descriptionBn,
                             descriptionEn: video.descriptionEn,
                             duration: video.duration,
-                            viewsLabelBn: video.viewsLabelBn,
-                            viewsLabelEn: video.viewsLabelEn,
                             thumbnailUrl: video.thumbnailUrl ?? '',
                             youtubeUrl: video.youtubeUrl ?? '',
                             published: video.published,
@@ -1497,6 +1938,11 @@ export function AdminPanelModal({
                       <input type="text" placeholder="Title (English)" value={articleForm.titleEn} onChange={(e) => setArticleForm((p) => ({ ...p, titleEn: e.target.value }))} className={inputClass} />
                       <input type="text" placeholder="উপ-শিরোনাম (বাংলা)" value={articleForm.subtitleBn} onChange={(e) => setArticleForm((p) => ({ ...p, subtitleBn: e.target.value }))} className={inputClass} />
                       <input type="text" placeholder="Subtitle (English)" value={articleForm.subtitleEn} onChange={(e) => setArticleForm((p) => ({ ...p, subtitleEn: e.target.value }))} className={inputClass} />
+                      <p className="text-[11px] text-slate-500 sm:col-span-2 dark:text-slate-400">
+                        {isEn
+                          ? 'Formatting tips: start a line with "## " for subheading, "- " for bullet list, and wrap words in **bold**.'
+                          : 'ফরম্যাটিং টিপস: উপ-শিরোনামের জন্য "## ", বুলেট পয়েন্টের জন্য "- " এবং মোটা লেখার জন্য **শব্দ** ব্যবহার করুন।'}
+                      </p>
                       <textarea rows={4} placeholder="মূল লেখা (বাংলা)" value={articleForm.bodyBn} onChange={(e) => setArticleForm((p) => ({ ...p, bodyBn: e.target.value }))} className={textareaClass} />
                       <textarea rows={4} placeholder="Article body (English)" value={articleForm.bodyEn} onChange={(e) => setArticleForm((p) => ({ ...p, bodyEn: e.target.value }))} className={textareaClass} />
                       <textarea rows={2} placeholder="সারসংক্ষেপ (বাংলা, প্রতি লাইনে একটি)" value={articleForm.takeawaysBn} onChange={(e) => setArticleForm((p) => ({ ...p, takeawaysBn: e.target.value }))} className={textareaClass} />
@@ -1552,6 +1998,161 @@ export function AdminPanelModal({
                             takeawaysEn: article.takeawaysEn,
                             coverUrl: article.coverUrl ?? '',
                             published: article.published,
+                          });
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'guides' && (
+                <div className="space-y-6">
+                  <form onSubmit={handleSaveCareGuide} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#11161F]">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-bold">
+                        {editingGuideId
+                          ? isEn ? 'Edit Care Guide' : 'যত্ন গাইড এডিট করুন'
+                          : isEn ? 'Add Care Guide' : 'নতুন যত্ন গাইড যোগ করুন'}
+                      </h3>
+                      {editingGuideId && (
+                        <button type="button" onClick={() => setEditingGuideId(null)} className="text-xs text-slate-500 hover:underline">
+                          {isEn ? 'Cancel' : 'বাতিল'}
+                        </button>
+                      )}
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <input type="text" placeholder="শিরোনাম (বাংলা)" value={guideForm.titleBn} onChange={(e) => setGuideForm((p) => ({ ...p, titleBn: e.target.value }))} className={inputClass} />
+                      <input type="text" placeholder="Title (English)" value={guideForm.titleEn} onChange={(e) => setGuideForm((p) => ({ ...p, titleEn: e.target.value }))} className={inputClass} />
+                      <input type="text" placeholder="সংক্ষিপ্ত পরিচিতি (বাংলা)" value={guideForm.summaryBn} onChange={(e) => setGuideForm((p) => ({ ...p, summaryBn: e.target.value }))} className={inputClass} />
+                      <input type="text" placeholder="Summary (English)" value={guideForm.summaryEn} onChange={(e) => setGuideForm((p) => ({ ...p, summaryEn: e.target.value }))} className={inputClass} />
+                      <textarea rows={3} placeholder="তাৎক্ষণিক করণীয় (বাংলা, প্রতি লাইনে একটি)" value={guideForm.homeStepsBn} onChange={(e) => setGuideForm((p) => ({ ...p, homeStepsBn: e.target.value }))} className={textareaClass} />
+                      <textarea rows={3} placeholder="Home steps (English, one per line)" value={guideForm.homeStepsEn} onChange={(e) => setGuideForm((p) => ({ ...p, homeStepsEn: e.target.value }))} className={textareaClass} />
+                      <textarea rows={2} placeholder="কখন ডেন্টিস্ট দেখাবেন (বাংলা, প্রতি লাইনে একটি)" value={guideForm.seeDentistBn} onChange={(e) => setGuideForm((p) => ({ ...p, seeDentistBn: e.target.value }))} className={textareaClass} />
+                      <textarea rows={2} placeholder="When to see a dentist (English, one per line)" value={guideForm.seeDentistEn} onChange={(e) => setGuideForm((p) => ({ ...p, seeDentistEn: e.target.value }))} className={textareaClass} />
+                      <select value={guideForm.urgency} onChange={(e) => setGuideForm((p) => ({ ...p, urgency: e.target.value as GuideUrgency }))} className={inputClass}>
+                        <option value="routine">Routine Care / সাধারণ যত্ন</option>
+                        <option value="soon">Consult Soon / দ্রুত পরামর্শ নিন</option>
+                        <option value="urgent">Urgent / জরুরি সতর্কতা</option>
+                      </select>
+                      <input type="number" min={1} max={999} placeholder="Order (1, 2, 3...)" value={guideForm.sortOrder} onChange={(e) => setGuideForm((p) => ({ ...p, sortOrder: Number(e.target.value) }))} className={inputClass} />
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <label className="inline-flex items-center gap-2 text-xs font-medium">
+                        <input type="checkbox" checked={guideForm.published} onChange={(e) => setGuideForm((p) => ({ ...p, published: e.target.checked }))} />
+                        {isEn ? 'Published' : 'প্রকাশিত'}
+                      </label>
+                      <button type="submit" disabled={busy} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-5 py-2 text-xs font-semibold text-white hover:bg-blue-700 dark:bg-blue-500 dark:text-slate-950">
+                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        {editingGuideId ? (isEn ? 'Update Guide' : 'আপডেট করুন') : (isEn ? 'Add Guide' : 'গাইড যোগ করুন')}
+                      </button>
+                    </div>
+                  </form>
+
+                  {renderFilterBar(isEn ? 'Filter care guides...' : 'যত্ন গাইড খুঁজুন...')}
+
+                  <div className="space-y-2">
+                    {filteredGuides.map((guide) => (
+                      <div key={guide.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#11161F]">
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold">{isEn ? guide.titleEn : guide.titleBn}</p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                            {CATEGORY_LABELS.guideUrgency[guide.urgency][lang]}
+                          </p>
+                        </div>
+                        {renderRowActions('care_guides', guide.id, guide.published, () => {
+                          setEditingGuideId(guide.id);
+                          setGuideForm({
+                            urgency: guide.urgency,
+                            titleBn: guide.titleBn,
+                            titleEn: guide.titleEn,
+                            summaryBn: guide.summaryBn,
+                            summaryEn: guide.summaryEn,
+                            homeStepsBn: guide.homeStepsBn,
+                            homeStepsEn: guide.homeStepsEn,
+                            seeDentistBn: guide.seeDentistBn,
+                            seeDentistEn: guide.seeDentistEn,
+                            sortOrder: guide.sortOrder ?? 1,
+                            published: guide.published,
+                          });
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'resources' && (
+                <div className="space-y-6">
+                  <form onSubmit={handleSaveResource} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#11161F]">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-bold">
+                        {editingResourceId
+                          ? isEn ? 'Edit Study Resource' : 'স্টাডি রিসোর্স এডিট করুন'
+                          : isEn ? 'Add Study Resource' : 'নতুন স্টাডি রিসোর্স যোগ করুন'}
+                      </h3>
+                      {editingResourceId && (
+                        <button type="button" onClick={() => setEditingResourceId(null)} className="text-xs text-slate-500 hover:underline">
+                          {isEn ? 'Cancel' : 'বাতিল'}
+                        </button>
+                      )}
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <input type="text" placeholder="শিরোনাম (বাংলা)" value={resourceForm.titleBn} onChange={(e) => setResourceForm((p) => ({ ...p, titleBn: e.target.value }))} className={inputClass} />
+                      <input type="text" placeholder="Title (English)" value={resourceForm.titleEn} onChange={(e) => setResourceForm((p) => ({ ...p, titleEn: e.target.value }))} className={inputClass} />
+                      <textarea rows={2} placeholder="বিবরণ (বাংলা)" value={resourceForm.descriptionBn} onChange={(e) => setResourceForm((p) => ({ ...p, descriptionBn: e.target.value }))} className={textareaClass} />
+                      <textarea rows={2} placeholder="Description (English)" value={resourceForm.descriptionEn} onChange={(e) => setResourceForm((p) => ({ ...p, descriptionEn: e.target.value }))} className={textareaClass} />
+                      <select value={resourceForm.subject} onChange={(e) => setResourceForm((p) => ({ ...p, subject: e.target.value as Exclude<ResourceSubjectKey, 'all'> }))} className={inputClass}>
+                        <option value="anatomy">Anatomy / অ্যানাটমি</option>
+                        <option value="pathology">Pathology / প্যাথলজি</option>
+                        <option value="pharmacology">Pharmacology / ফার্মাকোলজি</option>
+                        <option value="clinical">Clinical / ক্লিনিক্যাল</option>
+                        <option value="general">General / সাধারণ</option>
+                      </select>
+                      <select value={resourceForm.resourceType} onChange={(e) => setResourceForm((p) => ({ ...p, resourceType: e.target.value as ResourceTypeKey }))} className={inputClass}>
+                        <option value="notes">Notes / নোটস</option>
+                        <option value="pdf">PDF</option>
+                        <option value="slides">Slides / স্লাইড</option>
+                        <option value="link">Reference Link / লিংক</option>
+                      </select>
+                      <input type="url" placeholder="https://drive.google.com/... (Resource URL)" value={resourceForm.url} onChange={(e) => setResourceForm((p) => ({ ...p, url: e.target.value }))} className={inputClass} />
+                      <input type="number" min={1} max={999} placeholder="Order (1, 2, 3...)" value={resourceForm.sortOrder} onChange={(e) => setResourceForm((p) => ({ ...p, sortOrder: Number(e.target.value) }))} className={inputClass} />
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <label className="inline-flex items-center gap-2 text-xs font-medium">
+                        <input type="checkbox" checked={resourceForm.published} onChange={(e) => setResourceForm((p) => ({ ...p, published: e.target.checked }))} />
+                        {isEn ? 'Published' : 'প্রকাশিত'}
+                      </label>
+                      <button type="submit" disabled={busy} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-5 py-2 text-xs font-semibold text-white hover:bg-blue-700 dark:bg-blue-500 dark:text-slate-950">
+                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        {editingResourceId ? (isEn ? 'Update Resource' : 'আপডেট করুন') : (isEn ? 'Add Resource' : 'রিসোর্স যোগ করুন')}
+                      </button>
+                    </div>
+                  </form>
+
+                  {renderFilterBar(isEn ? 'Filter study resources...' : 'স্টাডি রিসোর্স খুঁজুন...')}
+
+                  <div className="space-y-2">
+                    {filteredResources.map((res) => (
+                      <div key={res.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#11161F]">
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold">{isEn ? res.titleEn : res.titleBn}</p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                            {CATEGORY_LABELS.resourceSubject[res.subject][lang]} · {CATEGORY_LABELS.resourceType[res.resourceType][lang]}
+                          </p>
+                        </div>
+                        {renderRowActions('resources', res.id, res.published, () => {
+                          setEditingResourceId(res.id);
+                          setResourceForm({
+                            subject: res.subject,
+                            resourceType: res.resourceType,
+                            titleBn: res.titleBn,
+                            titleEn: res.titleEn,
+                            descriptionBn: res.descriptionBn,
+                            descriptionEn: res.descriptionEn,
+                            url: res.url,
+                            sortOrder: res.sortOrder ?? 1,
+                            published: res.published,
                           });
                         })}
                       </div>
@@ -1721,6 +2322,7 @@ export function AdminPanelModal({
                             <div>
                               <h4 className="text-sm font-bold">{msg.subject}</h4>
                               <p className="text-xs text-slate-500 dark:text-slate-400">
+                                {msg.topic ? `${CATEGORY_LABELS.contactTopic[msg.topic][lang]} · ` : ''}
                                 {msg.name} ({msg.email}) · {msg.createdAtLabel}
                               </p>
                             </div>

@@ -1,5 +1,6 @@
 import { Mail, MapPin, Search } from 'lucide-react';
 import type { Language, SiteProfile } from '../types/portfolio';
+import type { SiteTextsDoc } from '../data/siteTexts';
 import { buildSocialLinks, pickLocalized } from '../utils/portfolioLogic';
 import { getUiCopy } from '../i18n/copy';
 import { SafeImage } from './SafeImage';
@@ -8,15 +9,17 @@ import { SocialIcon } from './SocialIcon';
 interface HeroSectionProps {
   profile: SiteProfile;
   lang: Language;
+  siteTexts?: SiteTextsDoc;
   onOpenSearch: () => void;
 }
 
 export function HeroSection({
   profile,
   lang,
+  siteTexts,
   onOpenSearch,
 }: HeroSectionProps) {
-  const copy = getUiCopy(lang).hero;
+  const copy = getUiCopy(lang, siteTexts).hero;
   const socials = buildSocialLinks(profile);
   const name = pickLocalized(profile.nameBn, profile.nameEn, lang);
   const role = pickLocalized(profile.roleBn, profile.roleEn, lang);

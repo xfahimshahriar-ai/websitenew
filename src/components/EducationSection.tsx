@@ -1,14 +1,16 @@
 import type { Language, MilestoneItem } from '../types/portfolio';
+import type { SiteTextsDoc } from '../data/siteTexts';
 import { pickLocalized } from '../utils/portfolioLogic';
 import { CATEGORY_LABELS, getUiCopy } from '../i18n/copy';
 
 interface EducationSectionProps {
   milestones: MilestoneItem[];
   lang: Language;
+  siteTexts?: SiteTextsDoc;
 }
 
-export function EducationSection({ milestones, lang }: EducationSectionProps) {
-  const copy = getUiCopy(lang).education;
+export function EducationSection({ milestones, lang, siteTexts }: EducationSectionProps) {
+  const copy = getUiCopy(lang, siteTexts).education;
   const visible = [...milestones]
     .filter((item) => item.published !== false)
     .sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));

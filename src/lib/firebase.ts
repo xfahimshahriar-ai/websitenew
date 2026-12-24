@@ -67,7 +67,7 @@ export const db = dbInstance;
 export const auth = authInstance;
 export const googleProvider = new GoogleAuthProvider();
 
-export const ADMIN_EMAIL = 'x.fahim.shahriar@gmail.com';
+export const ADMIN_EMAIL = 'fahiim.shahriiar@gmail.com';
 
 export enum OperationType {
   CREATE = 'create',
