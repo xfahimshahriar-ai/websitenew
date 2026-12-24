@@ -7,18 +7,23 @@ import {
 import {
   CheckCircle2,
   Database,
+  ExternalLink,
   Eye,
   EyeOff,
   FileText,
   Image as ImageIcon,
   Inbox,
+  Keyboard,
   Loader2,
   LogOut,
   MessageSquareText,
+  Moon,
   Pencil,
   Play,
   Plus,
+  Search,
   ShieldCheck,
+  Sun,
   Trash2,
   User as UserIcon,
   X,
@@ -34,6 +39,7 @@ import {
   saveSiteProfileToDb,
   saveVideoToDb,
   seedInitialContentToDb,
+  setItemPublishedInDb,
   toggleMessageReadInDb,
 } from '../lib/firestoreService';
 import type {
@@ -46,20 +52,29 @@ import type {
   PostCategoryKey,
   PostItem,
   SiteProfile,
+  ThemeMode,
   VideoCategoryKey,
   VideoItem,
 } from '../types/portfolio';
-import { estimateReadingMinutes, formatDateLabel, formatNumberForLang, isSafeHttpUrl } from '../utils/portfolioLogic';
-import { SafeImage } from './SafeImage';
+import {
+  estimateReadingMinutes,
+  formatDateLabel,
+  formatNumberForLang,
+  isValidImageSource,
+} from '../utils/portfolioLogic';
+import { ImageUploadField } from './ImageUploadField';
 
 type AdminTab = 'overview' | 'profile' | 'posts' | 'gallery' | 'videos' | 'articles' | 'messages';
 
 interface AdminPanelModalProps {
   isOpen: boolean;
   lang: Language;
+  theme: ThemeMode;
   user: User | null;
   authReady: boolean;
   currentProfile: SiteProfile;
+  onToggleTheme: () => void;
+  onSetLang: (lang: Language) => void;
   onClose: () => void;
   onDataChanged: () => Promise<void>;
   onToast: (message: string) => void;
@@ -68,9 +83,12 @@ interface AdminPanelModalProps {
 export function AdminPanelModal({
   isOpen,
   lang,
+  theme,
   user,
   authReady,
   currentProfile,
+  onToggleTheme,
+  onSetLang,
   onClose,
   onDataChanged,
   onToast,
@@ -84,8 +102,9 @@ export function AdminPanelModal({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [statusNote, setStatusNote] = useState('');
+  const [filterQuery, setFilterQuery] = useState('');
+  const [confirmDeleteKey, setConfirmDeleteKey] = useState<string | null>(null);
 
-  // Admin fetched records (including drafts)
   const [profileDraft, setProfileDraft] = useState<SiteProfile>(currentProfile);
   const [posts, setPosts] = useState<PostItem[]>([]);
   const [gallery, setGallery] = useState<GalleryItem[]>([]);
@@ -93,7 +112,6 @@ export function AdminPanelModal({
   const [articles, setArticles] = useState<ArticleItem[]>([]);
   const [messages, setMessages] = useState<ContactMessage[]>([]);
 
-  // Inline editors
   const [editingPostId, setEditingPostId] = useState<string | null>(null);
   const [postForm, setPostForm] = useState({
     category: 'dental' as Exclude<PostCategoryKey, 'all'>,
@@ -180,6 +198,7 @@ export function AdminPanelModal({
     setProfileDraft(currentProfile);
     setError('');
     setStatusNote('');
+    setConfirmDeleteKey(null);
     if (isAuthorized) {
       void loadAdminRecords();
     }
@@ -197,6 +216,14 @@ export function AdminPanelModal({
   if (!isOpen) return null;
 
   const handleSignIn = async () => {
+    if (!auth) {
+      setError(
+        isEn
+          ? 'Firebase is not configured yet. Add VITE_FIREBASE_* environment variables in your host.'
+          : 'Firebase এখনো কনফিগার করা হয়নি। হোস্টিংয়ে VITE_FIREBASE_* ভ্যারিয়েবল যুক্ত করুন।'
+      );
+      return;
+    }
     setBusy(true);
     setError('');
     try {
@@ -209,6 +236,7 @@ export function AdminPanelModal({
   };
 
   const handleSignOut = async () => {
+    if (!auth) return;
     await signOut(auth);
   };
 
@@ -235,8 +263,12 @@ export function AdminPanelModal({
 
   const handleSaveProfile = async (e: FormEvent) => {
     e.preventDefault();
-    if (!isSafeHttpUrl(profileDraft.avatarUrl)) {
-      setError(isEn ? 'Invalid avatar URL.' : 'প্রোফাইল ছবির লিংকটি সঠিক নয়।');
+    if (profileDraft.avatarUrl.trim() && !isValidImageSource(profileDraft.avatarUrl)) {
+      setError(
+        isEn
+          ? 'Invalid profile image. Upload an image (WebP/JPEG/PNG under 250 KB) or paste a valid URL.'
+          : 'প্রোফাইল ছবিটি সঠিক নয়। সরাসরি ইমেজ আপলোড করুন (২৫০ KB এর মধ্যে) অথবা সঠিক লিংক দিন।'
+      );
       return;
     }
     setBusy(true);
@@ -257,6 +289,10 @@ export function AdminPanelModal({
     if (!user) return;
     if (!postForm.titleBn.trim() && !postForm.titleEn.trim()) {
       setError(isEn ? 'Please enter a title.' : 'অনুগ্রহ করে শিরোনাম লিখুন।');
+      return;
+    }
+    if (postForm.imageUrl.trim() && !isValidImageSource(postForm.imageUrl)) {
+      setError(isEn ? 'Invalid post image.' : 'পোস্টের ছবিটি সঠিক নয় বা সাইজ সীমার বাইরে।');
       return;
     }
     setBusy(true);
@@ -308,6 +344,10 @@ export function AdminPanelModal({
     if (!user) return;
     if (!galleryForm.titleBn.trim() && !galleryForm.titleEn.trim()) {
       setError(isEn ? 'Please enter a title.' : 'অনুগ্রহ করে শিরোনাম লিখুন।');
+      return;
+    }
+    if (galleryForm.imageUrl.trim() && !isValidImageSource(galleryForm.imageUrl)) {
+      setError(isEn ? 'Invalid gallery image.' : 'গ্যালারি ছবিটি সঠিক নয় বা সাইজ সীমার বাইরে।');
       return;
     }
     setBusy(true);
@@ -363,6 +403,10 @@ export function AdminPanelModal({
       setError(isEn ? 'Please enter a title.' : 'অনুগ্রহ করে ভিডিওর শিরোনাম লিখুন।');
       return;
     }
+    if (videoForm.thumbnailUrl.trim() && !isValidImageSource(videoForm.thumbnailUrl)) {
+      setError(isEn ? 'Invalid thumbnail image.' : 'থাম্বনেইল ছবিটি সঠিক নয় বা সাইজ সীমার বাইরে।');
+      return;
+    }
     setBusy(true);
     setError('');
     try {
@@ -416,6 +460,10 @@ export function AdminPanelModal({
       setError(isEn ? 'Please enter an article title.' : 'অনুগ্রহ করে আর্টিকেলের শিরোনাম লিখুন।');
       return;
     }
+    if (articleForm.coverUrl.trim() && !isValidImageSource(articleForm.coverUrl)) {
+      setError(isEn ? 'Invalid cover image.' : 'কভার ছবিটি সঠিক নয় বা সাইজ সীমার বাইরে।');
+      return;
+    }
     setBusy(true);
     setError('');
     try {
@@ -465,10 +513,39 @@ export function AdminPanelModal({
     }
   };
 
+  const handleTogglePublished = async (
+    col: 'posts' | 'gallery' | 'videos' | 'articles',
+    id: string,
+    currentPublished: boolean
+  ) => {
+    setBusy(true);
+    setError('');
+    try {
+      await setItemPublishedInDb(col, id, !currentPublished);
+      await loadAdminRecords();
+      await onDataChanged();
+      onToast(
+        !currentPublished
+          ? isEn ? 'Published on website.' : 'ওয়েবসাইটে প্রকাশিত হয়েছে।'
+          : isEn ? 'Moved to draft.' : 'খসড়ায় সরানো হয়েছে।'
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update publish status.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleDelete = async (
     col: 'posts' | 'gallery' | 'videos' | 'articles' | 'messages',
     id: string
   ) => {
+    const key = `${col}:${id}`;
+    if (confirmDeleteKey !== key) {
+      setConfirmDeleteKey(key);
+      return;
+    }
+    setConfirmDeleteKey(null);
     setBusy(true);
     setError('');
     try {
@@ -497,6 +574,43 @@ export function AdminPanelModal({
     }
   };
 
+  const normalizedFilter = filterQuery.trim().toLowerCase();
+  const filteredPosts = posts.filter((p) =>
+    !normalizedFilter
+      ? true
+      : `${p.titleBn} ${p.titleEn} ${p.contentBn} ${p.contentEn} ${p.category}`
+          .toLowerCase()
+          .includes(normalizedFilter)
+  );
+  const filteredGallery = gallery.filter((g) =>
+    !normalizedFilter
+      ? true
+      : `${g.titleBn} ${g.titleEn} ${g.locationBn} ${g.locationEn} ${g.category}`
+          .toLowerCase()
+          .includes(normalizedFilter)
+  );
+  const filteredVideos = videos.filter((v) =>
+    !normalizedFilter
+      ? true
+      : `${v.titleBn} ${v.titleEn} ${v.descriptionBn} ${v.descriptionEn} ${v.category}`
+          .toLowerCase()
+          .includes(normalizedFilter)
+  );
+  const filteredArticles = articles.filter((a) =>
+    !normalizedFilter
+      ? true
+      : `${a.titleBn} ${a.titleEn} ${a.subtitleBn} ${a.subtitleEn} ${a.category}`
+          .toLowerCase()
+          .includes(normalizedFilter)
+  );
+  const filteredMessages = messages.filter((m) =>
+    !normalizedFilter
+      ? true
+      : `${m.name} ${m.email} ${m.subject} ${m.message}`
+          .toLowerCase()
+          .includes(normalizedFilter)
+  );
+
   const tabs: { id: AdminTab; label: string; icon: typeof UserIcon; count?: number }[] = [
     { id: 'overview', label: isEn ? 'Overview' : 'সারাংশ', icon: Database },
     { id: 'profile', label: isEn ? 'Profile & Socials' : 'প্রোফাইল ও সোশ্যাল', icon: UserIcon },
@@ -513,87 +627,176 @@ export function AdminPanelModal({
   ];
 
   const inputClass =
-    'h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 focus:border-blue-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-[#0A0D12] dark:text-slate-100';
+    'h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-[#0A0D12] dark:text-slate-100';
   const textareaClass =
-    'w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-900 focus:border-blue-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-[#0A0D12] dark:text-slate-100';
+    'w-full rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-[#0A0D12] dark:text-slate-100';
+
+  const renderFilterBar = (placeholder: string) => (
+    <div className="relative">
+      <Search
+        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+        aria-hidden="true"
+      />
+      <input
+        type="search"
+        value={filterQuery}
+        onChange={(e) => setFilterQuery(e.target.value)}
+        placeholder={placeholder}
+        className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-xs text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-[#0A0D12] dark:text-slate-100 [&::-webkit-search-cancel-button]:hidden"
+      />
+    </div>
+  );
+
+  const renderRowActions = (
+    col: 'posts' | 'gallery' | 'videos' | 'articles',
+    id: string,
+    published: boolean,
+    onEdit: () => void
+  ) => {
+    const deleteKey = `${col}:${id}`;
+    const confirming = confirmDeleteKey === deleteKey;
+    return (
+      <div className="flex shrink-0 items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => handleTogglePublished(col, id, published)}
+          aria-label={published ? 'Unpublish' : 'Publish'}
+          title={published ? (isEn ? 'Move to Draft' : 'খসড়া করুন') : (isEn ? 'Publish' : 'প্রকাশ করুন')}
+          className={`flex h-8 items-center gap-1 rounded-lg border px-2 text-[11px] font-medium ${
+            published
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300'
+              : 'border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+          }`}
+        >
+          {published ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+          <span className="hidden sm:inline">
+            {published ? (isEn ? 'Live' : 'প্রকাশিত') : (isEn ? 'Draft' : 'খসড়া')}
+          </span>
+        </button>
+        <button
+          type="button"
+          aria-label={isEn ? 'Edit item' : 'এডিট করুন'}
+          onClick={onEdit}
+          className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+        >
+          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          aria-label={confirming ? (isEn ? 'Confirm delete' : 'মুছে ফেলা নিশ্চিত করুন') : (isEn ? 'Delete item' : 'মুছুন')}
+          onClick={() => handleDelete(col, id)}
+          className={`flex h-8 items-center justify-center gap-1 rounded-lg border px-2 text-[11px] font-semibold transition-colors ${
+            confirming
+              ? 'border-red-600 bg-red-600 text-white'
+              : 'border-slate-200 text-red-600 hover:bg-red-50 dark:border-slate-700 dark:hover:bg-red-950/40'
+          }`}
+        >
+          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+          {confirming && <span>{isEn ? 'Confirm' : 'নিশ্চিত?'}</span>}
+        </button>
+      </div>
+    );
+  };
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={isEn ? 'Admin Panel' : 'এডমিন প্যানেল'}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm sm:p-6"
-      onClick={onClose}
+      className="fixed inset-0 z-50 flex h-screen w-screen flex-col overflow-hidden bg-white text-slate-900 dark:bg-[#0A0D12] dark:text-slate-100"
     >
-      <div
-        className="animate-modal-in flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-[#11161F] dark:text-slate-100"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
-          <div className="flex items-center gap-2.5">
-            <ShieldCheck className="h-5 w-5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
-            <div>
-              <h2 className="text-lg font-bold">
-                {isEn ? 'Admin Panel (Firestore Database)' : 'এডমিন প্যানেল (ডাটাবেস ব্যবস্থাপনা)'}
-              </h2>
-              {user && (
-                <p className="text-xs text-slate-500 dark:text-slate-400">{user.email}</p>
-              )}
-            </div>
+      {/* Top Full-Screen Command Header */}
+      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 sm:px-6 dark:border-slate-800 dark:bg-[#0D1117]">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white dark:bg-blue-500 dark:text-slate-950">
+            <ShieldCheck className="h-5 w-5" aria-hidden="true" />
           </div>
-
-          <div className="flex items-center gap-2">
-            {user && (
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-              >
-                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                {isEn ? 'Sign Out' : 'লগ আউট'}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={isEn ? 'Close admin panel' : 'এডমিন প্যানেল বন্ধ করুন'}
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-            >
-              <X className="h-5 w-5" aria-hidden="true" />
-            </button>
+          <div className="min-w-0">
+            <h2 className="truncate text-sm font-bold sm:text-base">
+              {isEn ? 'Full-Screen Admin Workspace' : 'এডমিন প্যানেল (ফুল-স্ক্রিন ওয়ার্কস্পেস)'}
+            </h2>
+            <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+              {user ? user.email : isEn ? 'Protected Owner Access' : 'সংরক্ষিত এডমিন অ্যাক্সেস'}
+            </p>
           </div>
         </div>
 
-        {!authReady ? (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 className="h-6 w-6 animate-spin text-blue-600" aria-hidden="true" />
-          </div>
-        ) : !isAuthorized ? (
-          <div className="flex flex-col items-center justify-center gap-4 px-6 py-20 text-center">
-            <ShieldCheck className="h-10 w-10 text-blue-600 dark:text-blue-400" aria-hidden="true" />
-            <h3 className="text-xl font-bold">
-              {user
-                ? isEn
-                  ? 'Access Restricted'
-                  : 'অনুমতি নেই'
-                : isEn
-                ? 'Admin Sign-In Required'
-                : 'এডমিন লগইন প্রয়োজন'}
-            </h3>
-            <p className="max-w-md text-sm text-slate-600 dark:text-slate-400">
-              {user
-                ? isEn
-                  ? `Signed in as ${user.email}, which is not authorized for admin edits. Please sign in with ${ADMIN_EMAIL}.`
-                  : `আপনি ${user.email} দিয়ে লগইন করেছেন, কিন্তু এডমিন অ্যাক্সেসের জন্য ${ADMIN_EMAIL} প্রয়োজন।`
-                : isEn
-                ? `Sign in with Google using ${ADMIN_EMAIL} to add, edit, or delete database content and view private messages.`
-                : `সব তথ্য যোগ, এডিট ও মুছতে এবং প্রাইভেট বার্তা দেখতে ${ADMIN_EMAIL} গুগল অ্যাকাউন্ট দিয়ে লগইন করুন।`}
-            </p>
-            {error && (
-              <p className="max-w-md rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
-                {error}
-              </p>
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onSetLang(lang === 'bn' ? 'en' : 'bn')}
+            aria-label={isEn ? 'Switch language to Bangla' : 'ভাষা ইংরেজিতে পরিবর্তন করুন'}
+            className="inline-flex h-8 min-w-[40px] shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-[11px] font-bold tracking-wide text-slate-800 transition-colors hover:border-slate-300 hover:bg-slate-100 dark:border-slate-700 dark:bg-[#0A0D12] dark:text-slate-100 dark:hover:bg-slate-800"
+          >
+            {lang === 'bn' ? 'BN' : 'EN'}
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={theme === 'dark' ? (isEn ? 'Light mode' : 'লাইট মোড') : (isEn ? 'Dark mode' : 'ডার্ক মোড')}
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+          >
+            {theme === 'dark' ? (
+              <Sun className="h-4 w-4 text-amber-400" aria-hidden="true" />
+            ) : (
+              <Moon className="h-4 w-4" aria-hidden="true" />
             )}
+          </button>
+
+          {user && (
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="hidden h-8 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-medium text-slate-700 hover:bg-slate-100 sm:inline-flex dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              {isEn ? 'Sign Out' : 'লগ আউট'}
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={isEn ? 'Close admin panel' : 'এডমিন প্যানেল বন্ধ করুন'}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
+          >
+            <ExternalLink className="h-3.5 w-3.5 hidden sm:inline" aria-hidden="true" />
+            <span className="hidden sm:inline">{isEn ? 'View Site' : 'সাইট দেখুন'}</span>
+            <X className="h-4 w-4 sm:hidden" aria-hidden="true" />
+          </button>
+        </div>
+      </header>
+
+      {!authReady ? (
+        <div className="flex flex-1 items-center justify-center">
+          <Loader2 className="h-7 w-7 animate-spin text-blue-600" aria-hidden="true" />
+        </div>
+      ) : !isAuthorized ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-4 bg-slate-50 px-6 text-center dark:bg-[#0A0D12]">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400">
+            <ShieldCheck className="h-8 w-8" aria-hidden="true" />
+          </div>
+          <h3 className="text-2xl font-bold">
+            {user
+              ? isEn ? 'Access Restricted' : 'অনুমতি নেই'
+              : isEn ? 'Admin Sign-In Required' : 'এডমিন লগইন প্রয়োজন'}
+          </h3>
+          <p className="max-w-md text-sm text-slate-600 dark:text-slate-400">
+            {user
+              ? isEn
+                ? `Signed in as ${user.email}, which is not authorized for admin edits. Please sign in with ${ADMIN_EMAIL}.`
+                : `আপনি ${user.email} দিয়ে লগইন করেছেন, কিন্তু এডমিন অ্যাক্সেসের জন্য ${ADMIN_EMAIL} প্রয়োজন।`
+              : isEn
+              ? `Sign in with Google using ${ADMIN_EMAIL} to upload/resize images, manage database content, and review messages.`
+              : `ইমেজ আপলোড ও রিসাইজ, সকল কনটেন্ট ব্যবস্থাপনা এবং বার্তা দেখতে ${ADMIN_EMAIL} গুগল অ্যাকাউন্ট দিয়ে লগইন করুন।`}
+          </p>
+          {error && (
+            <p className="max-w-md rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+              {error}
+            </p>
+          )}
+          <div className="flex flex-wrap items-center justify-center gap-2">
             <button
               type="button"
               disabled={busy}
@@ -603,49 +806,92 @@ export function AdminPanelModal({
               {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               {isEn ? 'Sign in with Google' : 'Google দিয়ে লগইন করুন'}
             </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex min-h-[44px] items-center rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              {isEn ? 'Back to Site' : 'ফিরে যান'}
+            </button>
           </div>
-        ) : (
-          <div className="flex flex-1 flex-col overflow-hidden md:flex-row">
-            <aside className="flex shrink-0 gap-1 overflow-x-auto border-b border-slate-200 bg-slate-50 p-3 md:w-56 md:flex-col md:border-b-0 md:border-r dark:border-slate-800 dark:bg-[#0D1117]">
-              {tabs.map((tab) => {
-                const Icon = tab.icon;
-                const active = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => {
-                      setActiveTab(tab.id);
-                      setError('');
-                    }}
-                    className={`flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-lg px-3 py-2.5 text-left text-xs font-medium transition-colors ${
-                      active
-                        ? 'bg-slate-900 text-white dark:bg-blue-500 dark:text-slate-950'
-                        : 'text-slate-700 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-slate-800'
-                    }`}
-                  >
-                    <span className="inline-flex items-center gap-2">
-                      <Icon className="h-4 w-4" aria-hidden="true" />
-                      {tab.label}
+          <p className="mt-2 text-[11px] text-slate-400">
+            {isEn ? 'Press Esc to return to the public site' : 'পাবলিক সাইটে ফিরতে Esc চাপুন'}
+          </p>
+        </div>
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+          <aside className="flex shrink-0 gap-1 overflow-x-auto border-b border-slate-200 bg-slate-50 p-3 md:w-60 md:flex-col md:overflow-y-auto md:border-b-0 md:border-r dark:border-slate-800 dark:bg-[#0D1117]">
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(tab.id);
+                    setFilterQuery('');
+                    setConfirmDeleteKey(null);
+                    setError('');
+                  }}
+                  className={`flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-lg px-3.5 py-2.5 text-left text-xs font-semibold transition-colors ${
+                    active
+                      ? 'bg-slate-900 text-white dark:bg-blue-500 dark:text-slate-950'
+                      : 'text-slate-700 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-2.5">
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                    {tab.label}
+                  </span>
+                  {typeof tab.count === 'number' && (
+                    <span className="tabular-nums opacity-75">
+                      {formatNumberForLang(tab.count, lang)}
                     </span>
-                    {typeof tab.count === 'number' && (
-                      <span className="tabular-nums opacity-75">
-                        {formatNumberForLang(tab.count, lang)}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </aside>
+                  )}
+                </button>
+              );
+            })}
 
-            <div className="flex-1 overflow-y-auto p-5 sm:p-6">
+            <div className="mt-auto hidden rounded-xl border border-slate-200 bg-white p-3 text-[11px] text-slate-600 md:block dark:border-slate-800 dark:bg-[#11161F] dark:text-slate-400">
+              <div className="mb-1.5 flex items-center gap-1.5 font-semibold text-slate-900 dark:text-slate-200">
+                <Keyboard className="h-3.5 w-3.5" aria-hidden="true" />
+                {isEn ? 'Shortcuts' : 'শর্টকাট'}
+              </div>
+              <div className="space-y-1">
+                <div className="flex justify-between gap-2">
+                  <span>{isEn ? 'Admin' : 'এডমিন'}</span>
+                  <kbd className="font-mono text-[10px] opacity-80">Ctrl+Shift+A</kbd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span>{isEn ? 'Search' : 'সার্চ'}</span>
+                  <kbd className="font-mono text-[10px] opacity-80">Ctrl+K</kbd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span>{isEn ? 'BN / EN' : 'ভাষা'}</span>
+                  <kbd className="font-mono text-[10px] opacity-80">Ctrl+Shift+L</kbd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span>{isEn ? 'Theme' : 'থিম'}</span>
+                  <kbd className="font-mono text-[10px] opacity-80">Ctrl+Shift+D</kbd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span>{isEn ? 'Close' : 'বন্ধ'}</span>
+                  <kbd className="font-mono text-[10px] opacity-80">Esc</kbd>
+                </div>
+              </div>
+            </div>
+          </aside>
+
+          <main className="min-h-0 flex-1 overflow-y-auto bg-slate-50/60 p-4 sm:p-6 lg:p-8 dark:bg-[#0A0D12]">
+            <div className="mx-auto max-w-5xl space-y-6">
               {error && (
-                <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
+                <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
                   {error}
                 </div>
               )}
               {statusNote && (
-                <div className="mb-4 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+                <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
                   <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{statusNote}</span>
                 </div>
@@ -653,167 +899,149 @@ export function AdminPanelModal({
 
               {activeTab === 'overview' && (
                 <div className="space-y-6">
+                  <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#11161F]">
+                    <h3 className="text-lg font-bold">
+                      {isEn ? 'Quick Actions' : 'দ্রুত অ্যাকশন'}
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                      {isEn
+                        ? 'Jump directly to upload images, edit profile details, or publish new content.'
+                        : 'এক ক্লিকেই প্রোফাইল এডিট করুন, ছবি আপলোড ও রিসাইজ করুন বা নতুন কনটেন্ট প্রকাশ করুন।'}
+                    </p>
+                    <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      {(
+                        [
+                          { id: 'profile', label: isEn ? 'Edit Profile & Avatar' : 'প্রোফাইল ও ছবি এডিট', icon: UserIcon },
+                          { id: 'posts', label: isEn ? 'Create / Manage Posts' : 'পোস্ট তৈরি ও পরিচালনা', icon: MessageSquareText },
+                          { id: 'gallery', label: isEn ? 'Upload Gallery Photos' : 'গ্যালারি ছবি আপলোড', icon: ImageIcon },
+                          { id: 'videos', label: isEn ? 'Add Videos & Thumbnails' : 'ভিডিও ও থাম্বনেইল যোগ', icon: Play },
+                          { id: 'articles', label: isEn ? 'Write New Article' : 'নতুন আর্টিকেল লিখুন', icon: FileText },
+                          { id: 'messages', label: isEn ? 'Read Inbox Messages' : 'প্রাপ্ত বার্তা দেখুন', icon: Inbox },
+                        ] as const
+                      ).map((action) => {
+                        const Icon = action.icon;
+                        return (
+                          <button
+                            key={action.id}
+                            type="button"
+                            onClick={() => setActiveTab(action.id)}
+                            className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-left text-xs font-semibold text-slate-800 transition-colors hover:border-blue-400 hover:bg-blue-50 dark:border-slate-700 dark:bg-[#0A0D12] dark:text-slate-200 dark:hover:border-blue-500/60 dark:hover:bg-blue-950/30"
+                          >
+                            <Icon className="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+                            <span>{action.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
 
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-800 dark:bg-[#0D1117]">
+                  <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#11161F]">
                     <h3 className="text-base font-bold">
                       {isEn ? 'Database Setup' : 'ডাটাবেস প্রাথমিক সেটআপ'}
                     </h3>
                     <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
                       {isEn
-                        ? 'Save the default bilingual dental student profile, social media links, sample posts, gallery photos, videos, and articles directly into Firestore.'
+                        ? 'Save the default bilingual dental student profile, social media links, and sample records directly into Firestore.'
                         : 'এক ক্লিকেই আপনার ডেন্টাল স্টুডেন্ট প্রোফাইল, সঠিক ৬টি সোশ্যাল লিংক এবং নমুনা পোস্ট, গ্যালারি, ভিডিও ও আর্টিকেলগুলো Firestore ডাটাবেসে সেভ করুন।'}
                     </p>
                     <button
                       type="button"
                       disabled={busy}
                       onClick={handleSeed}
-                      className="mt-4 inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60 dark:bg-blue-500 dark:text-slate-950"
+                      className="mt-4 inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60 dark:bg-blue-500 dark:text-slate-950"
                     >
                       {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                       <Database className="h-4 w-4" aria-hidden="true" />
                       {isEn ? 'Save Initial Content to Database' : 'প্রাথমিক ডেটা ডাটাবেসে সেভ করুন'}
                     </button>
                   </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#11161F]">
+                    <h3 className="flex items-center gap-2 text-base font-bold">
+                      <Keyboard className="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+                      {isEn ? 'Hidden Access & Keyboard Shortcuts' : 'হাইড করা এডমিন অ্যাক্সেস ও শর্টকাট'}
+                    </h3>
+                    <div className="mt-3 grid gap-2 text-xs text-slate-600 sm:grid-cols-2 dark:text-slate-400">
+                      <p>• <strong>Ctrl / Cmd + Shift + A</strong> — {isEn ? 'Open / close Admin Panel' : 'এডমিন প্যানেল খুলুন / বন্ধ করুন'}</p>
+                      <p>• <strong>Ctrl / Cmd + K</strong> — {isEn ? 'Search live database' : 'ডাটাবেস সার্চ খুলুন'}</p>
+                      <p>• <strong>Ctrl / Cmd + Shift + L</strong> — {isEn ? 'Toggle Bangla / English' : 'বাংলা / ইংরেজি পরিবর্তন'}</p>
+                      <p>• <strong>Ctrl / Cmd + Shift + D</strong> — {isEn ? 'Toggle Dark / Light mode' : 'ডার্ক / লাইট মোড পরিবর্তন'}</p>
+                      <p>• <strong>/#admin</strong> {isEn ? 'or' : 'অথবা'} <strong>/?admin=1</strong> — {isEn ? 'Direct admin URL' : 'সরাসরি এডমিন লিংক'}</p>
+                      <p>• <strong>{isEn ? '5 rapid taps' : '৫ বার দ্রুত ক্লিক'}</strong> — {isEn ? 'On footer copyright line' : 'ফুটার কপিরাইট লেখায়'}</p>
+                    </div>
+                  </div>
                 </div>
               )}
 
               {activeTab === 'profile' && (
-                <form onSubmit={handleSaveProfile} className="space-y-5">
-                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                    <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-900">
-                      <SafeImage
-                        src={profileDraft.avatarUrl}
-                        alt="Avatar Preview"
-                        className="h-full w-full object-cover object-top"
-                      />
-                    </div>
-                    <div className="flex-1 space-y-1.5">
-                      <label className="block text-xs font-medium">
-                        {isEn ? 'Profile Image URL (1:1 Ratio)' : 'প্রোফাইল ছবির লিংক (১:১ সাইজ)'}
-                      </label>
-                      <input
-                        type="url"
-                        value={profileDraft.avatarUrl}
-                        onChange={(e) => setProfileDraft((p) => ({ ...p, avatarUrl: e.target.value }))}
-                        className={inputClass}
-                      />
-                    </div>
-                  </div>
+                <form
+                  onSubmit={handleSaveProfile}
+                  className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#11161F]"
+                >
+                  <ImageUploadField
+                    label={isEn ? 'Profile Image (1:1 Ratio — Upload, Crop & Encode)' : 'প্রোফাইল ছবি (১:১ সাইজ — আপলোড, ক্রপ ও কোড)'}
+                    value={profileDraft.avatarUrl}
+                    onChange={(val) => setProfileDraft((p) => ({ ...p, avatarUrl: val }))}
+                    defaultAspect="1:1"
+                    defaultWidth={400}
+                    previewShape="circle"
+                    lang={lang}
+                  />
 
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-1.5">
                       <label className="block text-xs font-medium">নাম (বাংলা)</label>
-                      <input
-                        type="text"
-                        value={profileDraft.nameBn}
-                        onChange={(e) => setProfileDraft((p) => ({ ...p, nameBn: e.target.value }))}
-                        className={inputClass}
-                      />
+                      <input type="text" value={profileDraft.nameBn} onChange={(e) => setProfileDraft((p) => ({ ...p, nameBn: e.target.value }))} className={inputClass} />
                     </div>
                     <div className="space-y-1.5">
                       <label className="block text-xs font-medium">Name (English)</label>
-                      <input
-                        type="text"
-                        value={profileDraft.nameEn}
-                        onChange={(e) => setProfileDraft((p) => ({ ...p, nameEn: e.target.value }))}
-                        className={inputClass}
-                      />
+                      <input type="text" value={profileDraft.nameEn} onChange={(e) => setProfileDraft((p) => ({ ...p, nameEn: e.target.value }))} className={inputClass} />
                     </div>
                     <div className="space-y-1.5">
                       <label className="block text-xs font-medium">পরিচয় (বাংলা)</label>
-                      <input
-                        type="text"
-                        value={profileDraft.roleBn}
-                        onChange={(e) => setProfileDraft((p) => ({ ...p, roleBn: e.target.value }))}
-                        className={inputClass}
-                      />
+                      <input type="text" value={profileDraft.roleBn} onChange={(e) => setProfileDraft((p) => ({ ...p, roleBn: e.target.value }))} className={inputClass} />
                     </div>
                     <div className="space-y-1.5">
                       <label className="block text-xs font-medium">Role (English)</label>
-                      <input
-                        type="text"
-                        value={profileDraft.roleEn}
-                        onChange={(e) => setProfileDraft((p) => ({ ...p, roleEn: e.target.value }))}
-                        className={inputClass}
-                      />
+                      <input type="text" value={profileDraft.roleEn} onChange={(e) => setProfileDraft((p) => ({ ...p, roleEn: e.target.value }))} className={inputClass} />
                     </div>
                     <div className="space-y-1.5">
                       <label className="block text-xs font-medium">অবস্থান (বাংলা)</label>
-                      <input
-                        type="text"
-                        value={profileDraft.locationBn}
-                        onChange={(e) => setProfileDraft((p) => ({ ...p, locationBn: e.target.value }))}
-                        className={inputClass}
-                      />
+                      <input type="text" value={profileDraft.locationBn} onChange={(e) => setProfileDraft((p) => ({ ...p, locationBn: e.target.value }))} className={inputClass} />
                     </div>
                     <div className="space-y-1.5">
                       <label className="block text-xs font-medium">Location (English)</label>
-                      <input
-                        type="text"
-                        value={profileDraft.locationEn}
-                        onChange={(e) => setProfileDraft((p) => ({ ...p, locationEn: e.target.value }))}
-                        className={inputClass}
-                      />
+                      <input type="text" value={profileDraft.locationEn} onChange={(e) => setProfileDraft((p) => ({ ...p, locationEn: e.target.value }))} className={inputClass} />
                     </div>
                     <div className="space-y-1.5">
                       <label className="block text-xs font-medium">সংক্ষিপ্ত বিবরণ (বাংলা)</label>
-                      <textarea
-                        rows={3}
-                        value={profileDraft.shortBioBn}
-                        onChange={(e) => setProfileDraft((p) => ({ ...p, shortBioBn: e.target.value }))}
-                        className={textareaClass}
-                      />
+                      <textarea rows={3} value={profileDraft.shortBioBn} onChange={(e) => setProfileDraft((p) => ({ ...p, shortBioBn: e.target.value }))} className={textareaClass} />
                     </div>
                     <div className="space-y-1.5">
                       <label className="block text-xs font-medium">Short Bio (English)</label>
-                      <textarea
-                        rows={3}
-                        value={profileDraft.shortBioEn}
-                        onChange={(e) => setProfileDraft((p) => ({ ...p, shortBioEn: e.target.value }))}
-                        className={textareaClass}
-                      />
+                      <textarea rows={3} value={profileDraft.shortBioEn} onChange={(e) => setProfileDraft((p) => ({ ...p, shortBioEn: e.target.value }))} className={textareaClass} />
                     </div>
                     <div className="space-y-1.5">
                       <label className="block text-xs font-medium">বিস্তারিত বিবরণ (বাংলা)</label>
-                      <textarea
-                        rows={3}
-                        value={profileDraft.fullBioBn}
-                        onChange={(e) => setProfileDraft((p) => ({ ...p, fullBioBn: e.target.value }))}
-                        className={textareaClass}
-                      />
+                      <textarea rows={3} value={profileDraft.fullBioBn} onChange={(e) => setProfileDraft((p) => ({ ...p, fullBioBn: e.target.value }))} className={textareaClass} />
                     </div>
                     <div className="space-y-1.5">
                       <label className="block text-xs font-medium">Full Bio (English)</label>
-                      <textarea
-                        rows={3}
-                        value={profileDraft.fullBioEn}
-                        onChange={(e) => setProfileDraft((p) => ({ ...p, fullBioEn: e.target.value }))}
-                        className={textareaClass}
-                      />
+                      <textarea rows={3} value={profileDraft.fullBioEn} onChange={(e) => setProfileDraft((p) => ({ ...p, fullBioEn: e.target.value }))} className={textareaClass} />
                     </div>
                   </div>
 
                   <div className="grid gap-4 border-t border-slate-200 pt-4 sm:grid-cols-2 dark:border-slate-800">
                     <div className="space-y-1.5 sm:col-span-2">
                       <label className="block text-xs font-medium">Contact Email</label>
-                      <input
-                        type="email"
-                        value={profileDraft.email}
-                        onChange={(e) => setProfileDraft((p) => ({ ...p, email: e.target.value }))}
-                        className={inputClass}
-                      />
+                      <input type="email" value={profileDraft.email} onChange={(e) => setProfileDraft((p) => ({ ...p, email: e.target.value }))} className={inputClass} />
                     </div>
                     {(['facebookUrl', 'instagramUrl', 'linkedinUrl', 'tiktokUrl', 'youtubeUrl', 'xUrl'] as const).map((field) => (
                       <div key={field} className="space-y-1.5">
                         <label className="block text-xs font-medium capitalize">
                           {field.replace('Url', '')} URL
                         </label>
-                        <input
-                          type="url"
-                          value={profileDraft[field]}
-                          onChange={(e) => setProfileDraft((p) => ({ ...p, [field]: e.target.value }))}
-                          className={inputClass}
-                        />
+                        <input type="url" value={profileDraft[field]} onChange={(e) => setProfileDraft((p) => ({ ...p, [field]: e.target.value }))} className={inputClass} />
                       </div>
                     ))}
                   </div>
@@ -826,33 +1054,15 @@ export function AdminPanelModal({
                     </div>
                     <div className="space-y-1.5">
                       <label className="block text-xs font-medium">Messenger URL</label>
-                      <input
-                        type="url"
-                        placeholder="https://m.me/username"
-                        value={profileDraft.messengerUrl ?? ''}
-                        onChange={(e) => setProfileDraft((p) => ({ ...p, messengerUrl: e.target.value }))}
-                        className={inputClass}
-                      />
+                      <input type="url" placeholder="https://m.me/username" value={profileDraft.messengerUrl ?? ''} onChange={(e) => setProfileDraft((p) => ({ ...p, messengerUrl: e.target.value }))} className={inputClass} />
                     </div>
                     <div className="space-y-1.5">
                       <label className="block text-xs font-medium">WhatsApp URL</label>
-                      <input
-                        type="url"
-                        placeholder="https://wa.me/8801XXXXXXXXX"
-                        value={profileDraft.whatsappUrl ?? ''}
-                        onChange={(e) => setProfileDraft((p) => ({ ...p, whatsappUrl: e.target.value }))}
-                        className={inputClass}
-                      />
+                      <input type="url" placeholder="https://wa.me/8801XXXXXXXXX" value={profileDraft.whatsappUrl ?? ''} onChange={(e) => setProfileDraft((p) => ({ ...p, whatsappUrl: e.target.value }))} className={inputClass} />
                     </div>
                     <div className="space-y-1.5">
                       <label className="block text-xs font-medium">Telegram URL</label>
-                      <input
-                        type="url"
-                        placeholder="https://t.me/username"
-                        value={profileDraft.telegramUrl ?? ''}
-                        onChange={(e) => setProfileDraft((p) => ({ ...p, telegramUrl: e.target.value }))}
-                        className={inputClass}
-                      />
+                      <input type="url" placeholder="https://t.me/username" value={profileDraft.telegramUrl ?? ''} onChange={(e) => setProfileDraft((p) => ({ ...p, telegramUrl: e.target.value }))} className={inputClass} />
                     </div>
                   </div>
 
@@ -869,12 +1079,10 @@ export function AdminPanelModal({
 
               {activeTab === 'posts' && (
                 <div className="space-y-6">
-                  <form onSubmit={handleSavePost} className="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-[#0D1117]">
+                  <form onSubmit={handleSavePost} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#11161F]">
                     <div className="flex items-center justify-between">
                       <h3 className="text-sm font-bold">
-                        {editingPostId
-                          ? isEn ? 'Edit Post' : 'পোস্ট এডিট করুন'
-                          : isEn ? 'Add New Post' : 'নতুন পোস্ট যোগ করুন'}
+                        {editingPostId ? (isEn ? 'Edit Post' : 'পোস্ট এডিট করুন') : (isEn ? 'Add New Post' : 'নতুন পোস্ট যোগ করুন')}
                       </h3>
                       {editingPostId && (
                         <button
@@ -902,59 +1110,49 @@ export function AdminPanelModal({
                         <option value="tech">Tech / প্রযুক্তি</option>
                         <option value="personal">Personal / ব্যক্তিগত</option>
                       </select>
-                      <input type="text" placeholder="Image URL (optional)" value={postForm.imageUrl} onChange={(e) => setPostForm((p) => ({ ...p, imageUrl: e.target.value }))} className={inputClass} />
                     </div>
+                    <ImageUploadField
+                      label={isEn ? 'Post Image (optional)' : 'পোস্টের ছবি (ঐচ্ছিক)'}
+                      value={postForm.imageUrl}
+                      onChange={(val) => setPostForm((p) => ({ ...p, imageUrl: val }))}
+                      defaultAspect="16:9"
+                      defaultWidth={800}
+                      lang={lang}
+                    />
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <label className="inline-flex items-center gap-2 text-xs font-medium">
                         <input type="checkbox" checked={postForm.published} onChange={(e) => setPostForm((p) => ({ ...p, published: e.target.checked }))} />
                         {isEn ? 'Published (visible on website)' : 'প্রকাশিত (ওয়েবসাইটে দেখাবে)'}
                       </label>
-                      <button type="submit" disabled={busy} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 dark:bg-blue-500 dark:text-slate-950">
+                      <button type="submit" disabled={busy} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-5 py-2 text-xs font-semibold text-white hover:bg-blue-700 dark:bg-blue-500 dark:text-slate-950">
                         <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                         {editingPostId ? (isEn ? 'Update Post' : 'আপডেট করুন') : (isEn ? 'Add Post' : 'পোস্ট যোগ করুন')}
                       </button>
                     </div>
                   </form>
 
+                  {renderFilterBar(isEn ? 'Filter posts...' : 'পোস্ট খুঁজুন...')}
+
                   <div className="space-y-2">
-                    {posts.map((post) => (
-                      <div key={post.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+                    {filteredPosts.map((post) => (
+                      <div key={post.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#11161F]">
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold">{isEn ? post.titleEn : post.titleBn}</p>
-                          <p className="text-xs text-slate-500 dark:text-slate-400">
-                            {post.category} · {post.published ? (isEn ? 'Published' : 'প্রকাশিত') : (isEn ? 'Draft' : 'খসড়া')}
-                          </p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">{post.category}</p>
                         </div>
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          <button
-                            type="button"
-                            aria-label="Edit post"
-                            onClick={() => {
-                              setEditingPostId(post.id);
-                              setPostForm({
-                                category: post.category,
-                                titleBn: post.titleBn,
-                                titleEn: post.titleEn,
-                                contentBn: post.contentBn,
-                                contentEn: post.contentEn,
-                                imageUrl: post.imageUrl ?? '',
-                                likes: post.likes,
-                                published: post.published,
-                              });
-                            }}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
-                          >
-                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                          <button
-                            type="button"
-                            aria-label="Delete post"
-                            onClick={() => handleDelete('posts', post.id)}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-red-600 hover:bg-red-50 dark:border-slate-700 dark:hover:bg-red-950/40"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                        </div>
+                        {renderRowActions('posts', post.id, post.published, () => {
+                          setEditingPostId(post.id);
+                          setPostForm({
+                            category: post.category,
+                            titleBn: post.titleBn,
+                            titleEn: post.titleEn,
+                            contentBn: post.contentBn,
+                            contentEn: post.contentEn,
+                            imageUrl: post.imageUrl ?? '',
+                            likes: post.likes,
+                            published: post.published,
+                          });
+                        })}
                       </div>
                     ))}
                   </div>
@@ -963,7 +1161,7 @@ export function AdminPanelModal({
 
               {activeTab === 'gallery' && (
                 <div className="space-y-6">
-                  <form onSubmit={handleSaveGallery} className="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-[#0D1117]">
+                  <form onSubmit={handleSaveGallery} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#11161F]">
                     <div className="flex items-center justify-between">
                       <h3 className="text-sm font-bold">
                         {editingGalleryId ? (isEn ? 'Edit Photo' : 'ছবি এডিট করুন') : (isEn ? 'Add Photo' : 'নতুন ছবি যোগ করুন')}
@@ -987,72 +1185,59 @@ export function AdminPanelModal({
                         <option value="city">City / শহর</option>
                         <option value="design">Design / ডিজাইন</option>
                       </select>
-                      <input type="text" placeholder="Image URL" value={galleryForm.imageUrl} onChange={(e) => setGalleryForm((p) => ({ ...p, imageUrl: e.target.value }))} className={inputClass} />
-                      <input type="text" placeholder="EXIF (e.g., 35mm · f/2.0 · ISO 200)" value={galleryForm.exif} onChange={(e) => setGalleryForm((p) => ({ ...p, exif: e.target.value }))} className={`${inputClass} sm:col-span-2`} />
+                      <input type="text" placeholder="EXIF / Camera note" value={galleryForm.exif} onChange={(e) => setGalleryForm((p) => ({ ...p, exif: e.target.value }))} className={inputClass} />
                     </div>
+                    <ImageUploadField
+                      label={isEn ? 'Gallery Photo (4:3 Ratio recommended)' : 'গ্যালারির ছবি (৪:৩ অনুপাত)'}
+                      value={galleryForm.imageUrl}
+                      onChange={(val) => setGalleryForm((p) => ({ ...p, imageUrl: val }))}
+                      defaultAspect="4:3"
+                      defaultWidth={900}
+                      lang={lang}
+                    />
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex items-center gap-4 text-xs">
-                        <label className="inline-flex items-center gap-1.5">
+                      <div className="flex items-center gap-4 text-xs font-medium">
+                        <label className="inline-flex items-center gap-2">
                           <input type="checkbox" checked={galleryForm.featured} onChange={(e) => setGalleryForm((p) => ({ ...p, featured: e.target.checked }))} />
-                          {isEn ? 'Featured' : 'হাইলাইট'}
+                          {isEn ? 'Featured' : 'ফিচার্ড'}
                         </label>
-                        <label className="inline-flex items-center gap-1.5">
+                        <label className="inline-flex items-center gap-2">
                           <input type="checkbox" checked={galleryForm.published} onChange={(e) => setGalleryForm((p) => ({ ...p, published: e.target.checked }))} />
                           {isEn ? 'Published' : 'প্রকাশিত'}
                         </label>
                       </div>
-                      <button type="submit" disabled={busy} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 dark:bg-blue-500 dark:text-slate-950">
+                      <button type="submit" disabled={busy} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-5 py-2 text-xs font-semibold text-white hover:bg-blue-700 dark:bg-blue-500 dark:text-slate-950">
                         <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                         {editingGalleryId ? (isEn ? 'Update Photo' : 'আপডেট করুন') : (isEn ? 'Add Photo' : 'ছবি যোগ করুন')}
                       </button>
                     </div>
                   </form>
 
+                  {renderFilterBar(isEn ? 'Filter gallery photos...' : 'ছবি খুঁজুন...')}
+
                   <div className="space-y-2">
-                    {gallery.map((item) => (
-                      <div key={item.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
-                        <div className="flex min-w-0 items-center gap-3">
-                          <div className="h-12 w-16 shrink-0 overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-800">
-                            <SafeImage src={item.imageUrl} alt={item.titleEn} className="h-full w-full object-cover" />
-                          </div>
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold">{isEn ? item.titleEn : item.titleBn}</p>
-                            <p className="text-xs text-slate-500 dark:text-slate-400">{item.category}</p>
-                          </div>
+                    {filteredGallery.map((item) => (
+                      <div key={item.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#11161F]">
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold">{isEn ? item.titleEn : item.titleBn}</p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">{item.category}</p>
                         </div>
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          <button
-                            type="button"
-                            aria-label="Edit photo"
-                            onClick={() => {
-                              setEditingGalleryId(item.id);
-                              setGalleryForm({
-                                category: item.category,
-                                titleBn: item.titleBn,
-                                titleEn: item.titleEn,
-                                locationBn: item.locationBn,
-                                locationEn: item.locationEn,
-                                captionBn: item.captionBn,
-                                captionEn: item.captionEn,
-                                exif: item.exif,
-                                imageUrl: item.imageUrl ?? '',
-                                featured: Boolean(item.featured),
-                                published: item.published,
-                              });
-                            }}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
-                          >
-                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                          <button
-                            type="button"
-                            aria-label="Delete photo"
-                            onClick={() => handleDelete('gallery', item.id)}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-red-600 hover:bg-red-50 dark:border-slate-700 dark:hover:bg-red-950/40"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                        </div>
+                        {renderRowActions('gallery', item.id, item.published, () => {
+                          setEditingGalleryId(item.id);
+                          setGalleryForm({
+                            category: item.category,
+                            titleBn: item.titleBn,
+                            titleEn: item.titleEn,
+                            locationBn: item.locationBn,
+                            locationEn: item.locationEn,
+                            captionBn: item.captionBn,
+                            captionEn: item.captionEn,
+                            exif: item.exif,
+                            imageUrl: item.imageUrl ?? '',
+                            featured: Boolean(item.featured),
+                            published: item.published,
+                          });
+                        })}
                       </div>
                     ))}
                   </div>
@@ -1061,10 +1246,17 @@ export function AdminPanelModal({
 
               {activeTab === 'videos' && (
                 <div className="space-y-6">
-                  <form onSubmit={handleSaveVideo} className="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-[#0D1117]">
-                    <h3 className="text-sm font-bold">
-                      {editingVideoId ? (isEn ? 'Edit Video' : 'ভিডিও এডিট করুন') : (isEn ? 'Add Video' : 'নতুন ভিডিও যোগ করুন')}
-                    </h3>
+                  <form onSubmit={handleSaveVideo} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#11161F]">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-bold">
+                        {editingVideoId ? (isEn ? 'Edit Video' : 'ভিডিও এডিট করুন') : (isEn ? 'Add Video' : 'নতুন ভিডিও যোগ করুন')}
+                      </h3>
+                      {editingVideoId && (
+                        <button type="button" onClick={() => setEditingVideoId(null)} className="text-xs text-slate-500 hover:underline">
+                          {isEn ? 'Cancel' : 'বাতিল'}
+                        </button>
+                      )}
+                    </div>
                     <div className="grid gap-3 sm:grid-cols-2">
                       <input type="text" placeholder="শিরোনাম (বাংলা)" value={videoForm.titleBn} onChange={(e) => setVideoForm((p) => ({ ...p, titleBn: e.target.value }))} className={inputClass} />
                       <input type="text" placeholder="Title (English)" value={videoForm.titleEn} onChange={(e) => setVideoForm((p) => ({ ...p, titleEn: e.target.value }))} className={inputClass} />
@@ -1075,62 +1267,56 @@ export function AdminPanelModal({
                         <option value="tutorial">Tutorial / টিউটোরিয়াল</option>
                         <option value="vlog">Vlog / ভ্লগ</option>
                       </select>
-                      <input type="text" placeholder="Duration (e.g., 10:25)" value={videoForm.duration} onChange={(e) => setVideoForm((p) => ({ ...p, duration: e.target.value }))} className={inputClass} />
-                      <input type="url" placeholder="YouTube URL (optional)" value={videoForm.youtubeUrl} onChange={(e) => setVideoForm((p) => ({ ...p, youtubeUrl: e.target.value }))} className={inputClass} />
-                      <input type="text" placeholder="Thumbnail URL (optional)" value={videoForm.thumbnailUrl} onChange={(e) => setVideoForm((p) => ({ ...p, thumbnailUrl: e.target.value }))} className={inputClass} />
+                      <input type="text" placeholder="Duration (e.g. 08:30)" value={videoForm.duration} onChange={(e) => setVideoForm((p) => ({ ...p, duration: e.target.value }))} className={inputClass} />
+                      <input type="url" placeholder="YouTube URL (optional)" value={videoForm.youtubeUrl} onChange={(e) => setVideoForm((p) => ({ ...p, youtubeUrl: e.target.value }))} className={`${inputClass} sm:col-span-2`} />
                     </div>
+                    <ImageUploadField
+                      label={isEn ? 'Video Thumbnail (16:9 Ratio)' : 'ভিডিও থাম্বনেইল (১৬:৯ অনুপাত)'}
+                      value={videoForm.thumbnailUrl}
+                      onChange={(val) => setVideoForm((p) => ({ ...p, thumbnailUrl: val }))}
+                      defaultAspect="16:9"
+                      defaultWidth={720}
+                      lang={lang}
+                    />
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <label className="inline-flex items-center gap-1.5 text-xs">
+                      <label className="inline-flex items-center gap-2 text-xs font-medium">
                         <input type="checkbox" checked={videoForm.published} onChange={(e) => setVideoForm((p) => ({ ...p, published: e.target.checked }))} />
                         {isEn ? 'Published' : 'প্রকাশিত'}
                       </label>
-                      <button type="submit" disabled={busy} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 dark:bg-blue-500 dark:text-slate-950">
+                      <button type="submit" disabled={busy} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-5 py-2 text-xs font-semibold text-white hover:bg-blue-700 dark:bg-blue-500 dark:text-slate-950">
                         <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                         {editingVideoId ? (isEn ? 'Update Video' : 'আপডেট করুন') : (isEn ? 'Add Video' : 'ভিডিও যোগ করুন')}
                       </button>
                     </div>
                   </form>
 
+                  {renderFilterBar(isEn ? 'Filter videos...' : 'ভিডিও খুঁজুন...')}
+
                   <div className="space-y-2">
-                    {videos.map((vid) => (
-                      <div key={vid.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+                    {filteredVideos.map((video) => (
+                      <div key={video.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#11161F]">
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-semibold">{isEn ? vid.titleEn : vid.titleBn}</p>
-                          <p className="text-xs text-slate-500 dark:text-slate-400">{vid.category} · {vid.duration}</p>
+                          <p className="truncate text-sm font-semibold">{isEn ? video.titleEn : video.titleBn}</p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                            {video.category} · {video.duration}
+                          </p>
                         </div>
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          <button
-                            type="button"
-                            aria-label="Edit video"
-                            onClick={() => {
-                              setEditingVideoId(vid.id);
-                              setVideoForm({
-                                category: vid.category,
-                                titleBn: vid.titleBn,
-                                titleEn: vid.titleEn,
-                                descriptionBn: vid.descriptionBn,
-                                descriptionEn: vid.descriptionEn,
-                                duration: vid.duration,
-                                viewsLabelBn: vid.viewsLabelBn,
-                                viewsLabelEn: vid.viewsLabelEn,
-                                thumbnailUrl: vid.thumbnailUrl ?? '',
-                                youtubeUrl: vid.youtubeUrl ?? '',
-                                published: vid.published,
-                              });
-                            }}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
-                          >
-                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                          <button
-                            type="button"
-                            aria-label="Delete video"
-                            onClick={() => handleDelete('videos', vid.id)}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-red-600 hover:bg-red-50 dark:border-slate-700 dark:hover:bg-red-950/40"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                        </div>
+                        {renderRowActions('videos', video.id, video.published, () => {
+                          setEditingVideoId(video.id);
+                          setVideoForm({
+                            category: video.category,
+                            titleBn: video.titleBn,
+                            titleEn: video.titleEn,
+                            descriptionBn: video.descriptionBn,
+                            descriptionEn: video.descriptionEn,
+                            duration: video.duration,
+                            viewsLabelBn: video.viewsLabelBn,
+                            viewsLabelEn: video.viewsLabelEn,
+                            thumbnailUrl: video.thumbnailUrl ?? '',
+                            youtubeUrl: video.youtubeUrl ?? '',
+                            published: video.published,
+                          });
+                        })}
                       </div>
                     ))}
                   </div>
@@ -1139,76 +1325,79 @@ export function AdminPanelModal({
 
               {activeTab === 'articles' && (
                 <div className="space-y-6">
-                  <form onSubmit={handleSaveArticle} className="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-[#0D1117]">
-                    <h3 className="text-sm font-bold">
-                      {editingArticleId ? (isEn ? 'Edit Article' : 'আর্টিকেল এডিট করুন') : (isEn ? 'Add Article' : 'নতুন আর্টিকেল যোগ করুন')}
-                    </h3>
+                  <form onSubmit={handleSaveArticle} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#11161F]">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-bold">
+                        {editingArticleId ? (isEn ? 'Edit Article' : 'আর্টিকেল এডিট করুন') : (isEn ? 'Add Article' : 'নতুন আর্টিকেল যোগ করুন')}
+                      </h3>
+                      {editingArticleId && (
+                        <button type="button" onClick={() => setEditingArticleId(null)} className="text-xs text-slate-500 hover:underline">
+                          {isEn ? 'Cancel' : 'বাতিল'}
+                        </button>
+                      )}
+                    </div>
                     <div className="grid gap-3 sm:grid-cols-2">
                       <input type="text" placeholder="শিরোনাম (বাংলা)" value={articleForm.titleBn} onChange={(e) => setArticleForm((p) => ({ ...p, titleBn: e.target.value }))} className={inputClass} />
                       <input type="text" placeholder="Title (English)" value={articleForm.titleEn} onChange={(e) => setArticleForm((p) => ({ ...p, titleEn: e.target.value }))} className={inputClass} />
-                      <input type="text" placeholder="উপশিরোনাম (বাংলা)" value={articleForm.subtitleBn} onChange={(e) => setArticleForm((p) => ({ ...p, subtitleBn: e.target.value }))} className={inputClass} />
+                      <input type="text" placeholder="উপ-শিরোনাম (বাংলা)" value={articleForm.subtitleBn} onChange={(e) => setArticleForm((p) => ({ ...p, subtitleBn: e.target.value }))} className={inputClass} />
                       <input type="text" placeholder="Subtitle (English)" value={articleForm.subtitleEn} onChange={(e) => setArticleForm((p) => ({ ...p, subtitleEn: e.target.value }))} className={inputClass} />
                       <textarea rows={4} placeholder="মূল লেখা (বাংলা)" value={articleForm.bodyBn} onChange={(e) => setArticleForm((p) => ({ ...p, bodyBn: e.target.value }))} className={textareaClass} />
-                      <textarea rows={4} placeholder="Body (English)" value={articleForm.bodyEn} onChange={(e) => setArticleForm((p) => ({ ...p, bodyEn: e.target.value }))} className={textareaClass} />
+                      <textarea rows={4} placeholder="Article body (English)" value={articleForm.bodyEn} onChange={(e) => setArticleForm((p) => ({ ...p, bodyEn: e.target.value }))} className={textareaClass} />
+                      <textarea rows={2} placeholder="সারসংক্ষেপ (বাংলা, প্রতি লাইনে একটি)" value={articleForm.takeawaysBn} onChange={(e) => setArticleForm((p) => ({ ...p, takeawaysBn: e.target.value }))} className={textareaClass} />
+                      <textarea rows={2} placeholder="Takeaways (English, one per line)" value={articleForm.takeawaysEn} onChange={(e) => setArticleForm((p) => ({ ...p, takeawaysEn: e.target.value }))} className={textareaClass} />
                       <select value={articleForm.category} onChange={(e) => setArticleForm((p) => ({ ...p, category: e.target.value as Exclude<ArticleCategoryKey, 'all'> }))} className={inputClass}>
                         <option value="dentistry">Dentistry / ডেন্টিস্ট্রি</option>
                         <option value="health">Health / স্বাস্থ্য</option>
                         <option value="thoughts">Thoughts / চিন্তাভাবনা</option>
                       </select>
-                      <input type="text" placeholder="Cover Image URL (optional)" value={articleForm.coverUrl} onChange={(e) => setArticleForm((p) => ({ ...p, coverUrl: e.target.value }))} className={inputClass} />
                     </div>
+                    <ImageUploadField
+                      label={isEn ? 'Article Cover Image (16:9 Ratio)' : 'আর্টিকেল কভার ছবি (১৬:৯ অনুপাত)'}
+                      value={articleForm.coverUrl}
+                      onChange={(val) => setArticleForm((p) => ({ ...p, coverUrl: val }))}
+                      defaultAspect="16:9"
+                      defaultWidth={800}
+                      lang={lang}
+                    />
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <label className="inline-flex items-center gap-1.5 text-xs">
+                      <label className="inline-flex items-center gap-2 text-xs font-medium">
                         <input type="checkbox" checked={articleForm.published} onChange={(e) => setArticleForm((p) => ({ ...p, published: e.target.checked }))} />
                         {isEn ? 'Published' : 'প্রকাশিত'}
                       </label>
-                      <button type="submit" disabled={busy} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 dark:bg-blue-500 dark:text-slate-950">
+                      <button type="submit" disabled={busy} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-5 py-2 text-xs font-semibold text-white hover:bg-blue-700 dark:bg-blue-500 dark:text-slate-950">
                         <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                         {editingArticleId ? (isEn ? 'Update Article' : 'আপডেট করুন') : (isEn ? 'Add Article' : 'আর্টিকেল যোগ করুন')}
                       </button>
                     </div>
                   </form>
 
+                  {renderFilterBar(isEn ? 'Filter articles...' : 'আর্টিকেল খুঁজুন...')}
+
                   <div className="space-y-2">
-                    {articles.map((art) => (
-                      <div key={art.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+                    {filteredArticles.map((article) => (
+                      <div key={article.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#11161F]">
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-semibold">{isEn ? art.titleEn : art.titleBn}</p>
-                          <p className="text-xs text-slate-500 dark:text-slate-400">{art.category}</p>
+                          <p className="truncate text-sm font-semibold">{isEn ? article.titleEn : article.titleBn}</p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                            {article.category} · {formatNumberForLang(article.readMinutes, lang)} {isEn ? 'min' : 'মি.'}
+                          </p>
                         </div>
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          <button
-                            type="button"
-                            aria-label="Edit article"
-                            onClick={() => {
-                              setEditingArticleId(art.id);
-                              setArticleForm({
-                                category: art.category,
-                                titleBn: art.titleBn,
-                                titleEn: art.titleEn,
-                                subtitleBn: art.subtitleBn,
-                                subtitleEn: art.subtitleEn,
-                                bodyBn: art.bodyBn,
-                                bodyEn: art.bodyEn,
-                                takeawaysBn: art.takeawaysBn,
-                                takeawaysEn: art.takeawaysEn,
-                                coverUrl: art.coverUrl ?? '',
-                                published: art.published,
-                              });
-                            }}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
-                          >
-                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                          <button
-                            type="button"
-                            aria-label="Delete article"
-                            onClick={() => handleDelete('articles', art.id)}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-red-600 hover:bg-red-50 dark:border-slate-700 dark:hover:bg-red-950/40"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                        </div>
+                        {renderRowActions('articles', article.id, article.published, () => {
+                          setEditingArticleId(article.id);
+                          setArticleForm({
+                            category: article.category,
+                            titleBn: article.titleBn,
+                            titleEn: article.titleEn,
+                            subtitleBn: article.subtitleBn,
+                            subtitleEn: article.subtitleEn,
+                            bodyBn: article.bodyBn,
+                            bodyEn: article.bodyEn,
+                            takeawaysBn: article.takeawaysBn,
+                            takeawaysEn: article.takeawaysEn,
+                            coverUrl: article.coverUrl ?? '',
+                            published: article.published,
+                          });
+                        })}
                       </div>
                     ))}
                   </div>
@@ -1216,59 +1405,69 @@ export function AdminPanelModal({
               )}
 
               {activeTab === 'messages' && (
-                <div className="space-y-3">
-                  {messages.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-slate-300 p-12 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
+                <div className="space-y-4">
+                  {renderFilterBar(isEn ? 'Filter messages...' : 'বার্তা খুঁজুন...')}
+
+                  {filteredMessages.length === 0 ? (
+                    <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-[#11161F]">
                       {isEn ? 'No contact messages yet.' : 'এখনো কোনো বার্তা আসেনি।'}
                     </div>
                   ) : (
-                    messages.map((msg) => (
-                      <div
-                        key={msg.id}
-                        className={`rounded-xl border p-4 ${
-                          msg.read
-                            ? 'border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0D1117]'
-                            : 'border-blue-300 bg-blue-50/50 dark:border-blue-700/70 dark:bg-blue-950/20'
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-4">
-                          <div>
-                            <h4 className="text-sm font-bold">{msg.subject}</h4>
-                            <p className="text-xs text-slate-600 dark:text-slate-400">
-                              {msg.name} · {msg.email} · {msg.createdAtLabel}
-                            </p>
+                    filteredMessages.map((msg) => {
+                      const confirming = confirmDeleteKey === `messages:${msg.id}`;
+                      return (
+                        <div
+                          key={msg.id}
+                          className={`rounded-2xl border bg-white p-5 dark:bg-[#11161F] ${
+                            msg.read
+                              ? 'border-slate-200 dark:border-slate-800'
+                              : 'border-blue-300 bg-blue-50/40 dark:border-blue-800 dark:bg-blue-950/20'
+                          }`}
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div>
+                              <h4 className="text-sm font-bold">{msg.subject}</h4>
+                              <p className="text-xs text-slate-500 dark:text-slate-400">
+                                {msg.name} ({msg.email}) · {msg.createdAtLabel}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleToggleMsgRead(msg)}
+                                className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-xs hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+                              >
+                                {msg.read ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                                {msg.read ? (isEn ? 'Unread' : 'অপঠিত') : (isEn ? 'Mark Read' : 'পড়া হয়েছে')}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDelete('messages', msg.id)}
+                                aria-label="Delete message"
+                                className={`flex h-8 items-center justify-center gap-1 rounded-lg border px-2 text-xs font-semibold ${
+                                  confirming
+                                    ? 'border-red-600 bg-red-600 text-white'
+                                    : 'border-slate-200 text-red-600 hover:bg-red-50 dark:border-slate-700 dark:hover:bg-red-950/40'
+                                }`}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                {confirming && <span>{isEn ? 'Confirm' : 'নিশ্চিত?'}</span>}
+                              </button>
+                            </div>
                           </div>
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => handleToggleMsgRead(msg)}
-                              aria-label={msg.read ? 'Mark unread' : 'Mark read'}
-                              className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
-                            >
-                              {msg.read ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDelete('messages', msg.id)}
-                              aria-label="Delete message"
-                              className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-red-600 hover:bg-red-50 dark:border-slate-700 dark:hover:bg-red-950/40"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                            </button>
-                          </div>
+                          <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+                            {msg.message}
+                          </p>
                         </div>
-                        <p className="mt-3 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
-                          {msg.message}
-                        </p>
-                      </div>
-                    ))
+                      );
+                    })
                   )}
                 </div>
               )}
             </div>
-          </div>
-        )}
-      </div>
+          </main>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { Bookmark, Heart, Share2 } from 'lucide-react';
 import type { Language, PostCategoryKey, PostItem } from '../types/portfolio';
 import {
   filterByCategoryAndQuery,
@@ -11,23 +10,14 @@ import { SafeImage } from './SafeImage';
 interface PostsSectionProps {
   posts: PostItem[];
   lang: Language;
-  likedPostIds: string[];
-  bookmarkedPostIds: string[];
-  onToggleLike: (id: string) => void;
-  onToggleBookmark: (id: string) => void;
-  onShare: (title: string) => void;
 }
 
 const POST_CATEGORIES: PostCategoryKey[] = ['all', 'dental', 'tech', 'personal'];
+const MAX_VISIBLE_POSTS = 5;
 
 export function PostsSection({
   posts,
   lang,
-  likedPostIds,
-  bookmarkedPostIds,
-  onToggleLike,
-  onToggleBookmark,
-  onShare,
 }: PostsSectionProps) {
   const [activeCategory, setActiveCategory] = useState<PostCategoryKey>('all');
   const copy = getUiCopy(lang).posts;
@@ -39,7 +29,7 @@ export function PostsSection({
         activeCategory,
         '',
         (post) => `${post.titleBn} ${post.titleEn} ${post.contentBn} ${post.contentEn}`
-      ),
+      ).slice(0, MAX_VISIBLE_POSTS),
     [posts, activeCategory]
   );
 
@@ -93,8 +83,6 @@ export function PostsSection({
         ) : (
           <div className="mt-10 grid gap-6 md:grid-cols-2">
             {filteredPosts.map((post) => {
-              const isLiked = likedPostIds.includes(post.id);
-              const isBookmarked = bookmarkedPostIds.includes(post.id);
               const title = pickLocalized(post.titleBn, post.titleEn, lang);
               const content = pickLocalized(post.contentBn, post.contentEn, lang);
               const dateLabel = pickLocalized(post.dateLabelBn, post.dateLabelEn, lang);
@@ -117,70 +105,26 @@ export function PostsSection({
                     </div>
                   )}
 
-                  <div className="flex flex-1 flex-col justify-between gap-5 p-6">
-                    <div className="space-y-3">
-                      <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                        <span className="font-medium text-blue-600 dark:text-blue-400">
-                          {CATEGORY_LABELS.post[post.category][lang]}
-                        </span>
-                        {dateLabel && (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span>{dateLabel}</span>
-                          </>
-                        )}
-                      </div>
-
-                      <h3 className="text-xl font-semibold leading-snug text-slate-900 dark:text-slate-100">
-                        {title}
-                      </h3>
-
-                      <p className="text-sm leading-[1.75] text-slate-600 dark:text-slate-300">
-                        {content}
-                      </p>
+                  <div className="flex flex-1 flex-col gap-3 p-6">
+                    <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                      <span className="font-medium text-blue-600 dark:text-blue-400">
+                        {CATEGORY_LABELS.post[post.category][lang]}
+                      </span>
+                      {dateLabel && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>{dateLabel}</span>
+                        </>
+                      )}
                     </div>
 
-                    <div className="flex items-center justify-between border-t border-slate-100 pt-4 dark:border-slate-800/80">
-                      <button
-                        type="button"
-                        onClick={() => onToggleLike(post.id)}
-                        aria-pressed={isLiked}
-                        aria-label={`${isLiked ? 'Unlike' : 'Like'} ${title}`}
-                        className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
-                          isLiked
-                            ? 'text-rose-600 dark:text-rose-400'
-                            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100'
-                        }`}
-                      >
-                        <Heart className={`h-4 w-4 ${isLiked ? 'fill-current' : ''}`} aria-hidden="true" />
-                        <span>{isLiked ? copy.liked : copy.like}</span>
-                      </button>
+                    <h3 className="text-xl font-semibold leading-snug text-slate-900 dark:text-slate-100">
+                      {title}
+                    </h3>
 
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => onToggleBookmark(post.id)}
-                          aria-pressed={isBookmarked}
-                          aria-label={`${isBookmarked ? copy.saved : copy.save} ${title}`}
-                          className={`inline-flex h-9 w-9 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
-                            isBookmarked
-                              ? 'text-blue-600 dark:text-blue-400'
-                              : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100'
-                          }`}
-                        >
-                          <Bookmark className={`h-4 w-4 ${isBookmarked ? 'fill-current' : ''}`} aria-hidden="true" />
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => onShare(title)}
-                          aria-label={`Share ${title}`}
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
-                        >
-                          <Share2 className="h-4 w-4" aria-hidden="true" />
-                        </button>
-                      </div>
-                    </div>
+                    <p className="text-sm leading-[1.75] text-slate-600 dark:text-slate-300">
+                      {content}
+                    </p>
                   </div>
                 </article>
               );

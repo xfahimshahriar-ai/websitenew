@@ -1,7 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Expand, MapPin, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { X } from 'lucide-react';
 import type { GalleryCategoryKey, GalleryItem, Language } from '../types/portfolio';
-import { filterByCategoryAndQuery, pickLocalized } from '../utils/portfolioLogic';
+import {
+  filterByCategoryAndQuery,
+  formatNumberForLang,
+  pickLocalized,
+} from '../utils/portfolioLogic';
 import { CATEGORY_LABELS, getUiCopy } from '../i18n/copy';
 import { SafeImage } from './SafeImage';
 
@@ -13,6 +17,10 @@ interface GallerySectionProps {
 }
 
 const GALLERY_CATEGORIES: GalleryCategoryKey[] = ['all', 'campus', 'clinical', 'city', 'design'];
+const SWIPE_DISTANCE_RATIO = 0.14;
+const SWIPE_MIN_DISTANCE = 44;
+const SWIPE_VELOCITY_THRESHOLD = 0.36; // px per ms
+const SLIDE_DURATION_MS = 320;
 
 export function GallerySection({
   items,
@@ -22,6 +30,20 @@ export function GallerySection({
 }: GallerySectionProps) {
   const [activeCategory, setActiveCategory] = useState<GalleryCategoryKey>('all');
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [displayIndex, setDisplayIndex] = useState<number | null>(null);
+  const [dragOffsetX, setDragOffsetX] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const [isAnimating, setIsAnimating] = useState(false);
+  const [stageWidth, setStageWidth] = useState(
+    typeof window !== 'undefined' ? window.innerWidth : 1024
+  );
+
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const dragStartXRef = useRef<number | null>(null);
+  const dragStartTimeRef = useRef<number>(0);
+  const isDraggingRef = useRef(false);
+  const isAnimatingRef = useRef(false);
+  const animTimerRef = useRef<number | null>(null);
   const copy = getUiCopy(lang).gallery;
 
   const filteredItems = useMemo(
@@ -35,12 +57,35 @@ export function GallerySection({
     [items, activeCategory]
   );
 
+  const total = filteredItems.length;
+
+  const measureStage = useCallback(() => {
+    const nextWidth = stageRef.current?.clientWidth || window.innerWidth || 1024;
+    setStageWidth(Math.max(320, nextWidth));
+    return Math.max(320, nextWidth);
+  }, []);
+
+  useEffect(() => {
+    if (selectedIndex === null) return;
+    measureStage();
+    const onResize = () => measureStage();
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [selectedIndex, measureStage]);
+
+  useEffect(() => {
+    return () => {
+      if (animTimerRef.current) window.clearTimeout(animTimerRef.current);
+    };
+  }, []);
+
   useEffect(() => {
     if (!focusedId) return;
     setActiveCategory('all');
     const idx = items.findIndex((i) => i.id === focusedId);
     if (idx !== -1) {
       setSelectedIndex(idx);
+      setDisplayIndex(idx);
     }
     onClearFocus?.();
   }, [focusedId, items, onClearFocus]);
@@ -48,26 +93,168 @@ export function GallerySection({
   const activeItem =
     selectedIndex !== null ? filteredItems[selectedIndex] ?? null : null;
 
+  const prevIndex =
+    selectedIndex !== null && total > 1 ? (selectedIndex - 1 + total) % total : null;
+  const nextIndex =
+    selectedIndex !== null && total > 1 ? (selectedIndex + 1) % total : null;
+
+  const closeLightbox = useCallback(() => {
+    if (animTimerRef.current) window.clearTimeout(animTimerRef.current);
+    isDraggingRef.current = false;
+    isAnimatingRef.current = false;
+    dragStartXRef.current = null;
+    setDragOffsetX(0);
+    setIsDragging(false);
+    setIsAnimating(false);
+    setSelectedIndex(null);
+    setDisplayIndex(null);
+  }, []);
+
+  const commitSlide = useCallback(
+    (direction: -1 | 1) => {
+      if (selectedIndex === null || total <= 1 || isAnimatingRef.current) return;
+      if (animTimerRef.current) window.clearTimeout(animTimerRef.current);
+
+      const width = measureStage();
+      const targetIndex =
+        direction === 1
+          ? (selectedIndex + 1) % total
+          : (selectedIndex - 1 + total) % total;
+
+      isDraggingRef.current = false;
+      isAnimatingRef.current = true;
+      setIsDragging(false);
+      setIsAnimating(true);
+      setDisplayIndex(targetIndex);
+      // direction = 1 means moving to next (slide left -> negative offset)
+      // direction = -1 means moving to previous (slide right -> positive offset)
+      setDragOffsetX(direction === 1 ? -width : width);
+
+      animTimerRef.current = window.setTimeout(() => {
+        isAnimatingRef.current = false;
+        setIsAnimating(false);
+        setSelectedIndex(targetIndex);
+        setDragOffsetX(0);
+      }, SLIDE_DURATION_MS);
+    },
+    [selectedIndex, total, measureStage]
+  );
+
+  const snapBack = useCallback(() => {
+    if (animTimerRef.current) window.clearTimeout(animTimerRef.current);
+    isDraggingRef.current = false;
+    isAnimatingRef.current = true;
+    setIsDragging(false);
+    setIsAnimating(true);
+    setDisplayIndex(selectedIndex);
+    setDragOffsetX(0);
+    animTimerRef.current = window.setTimeout(() => {
+      isAnimatingRef.current = false;
+      setIsAnimating(false);
+    }, SLIDE_DURATION_MS);
+  }, [selectedIndex]);
+
   useEffect(() => {
     if (selectedIndex === null) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setSelectedIndex(null);
-      } else if (event.key === 'ArrowRight') {
-        setSelectedIndex((prev) =>
-          prev === null ? null : (prev + 1) % filteredItems.length
-        );
-      } else if (event.key === 'ArrowLeft') {
-        setSelectedIndex((prev) =>
-          prev === null
-            ? null
-            : (prev - 1 + filteredItems.length) % filteredItems.length
-        );
+        closeLightbox();
+      } else if (event.key === 'ArrowRight' && total > 1) {
+        commitSlide(1);
+      } else if (event.key === 'ArrowLeft' && total > 1) {
+        commitSlide(-1);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedIndex, filteredItems.length]);
+  }, [selectedIndex, total, commitSlide, closeLightbox]);
+
+  const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (total <= 1 || isAnimatingRef.current) return;
+    measureStage();
+    dragStartXRef.current = e.clientX;
+    dragStartTimeRef.current = performance.now();
+    isDraggingRef.current = true;
+    setIsDragging(true);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore synthetic events without pointer capture support
+    }
+  };
+
+  const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (dragStartXRef.current === null || !isDraggingRef.current) return;
+    const delta = e.clientX - dragStartXRef.current;
+    setDragOffsetX(delta);
+  };
+
+  const handlePointerEnd = (e: PointerEvent<HTMLDivElement>) => {
+    if (dragStartXRef.current === null) return;
+    const delta = e.clientX - dragStartXRef.current;
+    const elapsed = Math.max(1, performance.now() - dragStartTimeRef.current);
+    const velocity = Math.abs(delta) / elapsed;
+    dragStartXRef.current = null;
+    isDraggingRef.current = false;
+
+    const width = Math.max(320, stageRef.current?.clientWidth || stageWidth);
+    const threshold = Math.max(SWIPE_MIN_DISTANCE, width * SWIPE_DISTANCE_RATIO);
+    const shouldAdvance =
+      total > 1 &&
+      (Math.abs(delta) >= threshold ||
+        (velocity >= SWIPE_VELOCITY_THRESHOLD && Math.abs(delta) > 20));
+
+    if (shouldAdvance) {
+      // Dragged left (delta < 0) -> slide left to next image (+1)
+      // Dragged right (delta > 0) -> slide right to previous image (-1)
+      commitSlide(delta < 0 ? 1 : -1);
+    } else {
+      snapBack();
+    }
+  };
+
+  const width = Math.max(320, stageWidth);
+  const progress = Math.min(1, Math.abs(dragOffsetX) / width);
+  const activeScale = 1 - progress * 0.04;
+  const activeOpacity = 1 - progress * 0.22;
+  const sideScale = 0.96 + progress * 0.04;
+  const sideOpacity = 0.78 + progress * 0.22;
+
+  const trackTranslatePx = total > 1 ? -width + dragOffsetX : 0;
+  const counterIndex = (displayIndex ?? selectedIndex ?? 0) + 1;
+  const counterText = `${formatNumberForLang(counterIndex, lang)} / ${formatNumberForLang(total, lang)}`;
+
+  const slideTransition = isAnimating
+    ? `transform ${SLIDE_DURATION_MS}ms cubic-bezier(0.22, 1, 0.36, 1), opacity ${SLIDE_DURATION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`
+    : 'none';
+
+  const renderSlide = (item: GalleryItem, scale: number, opacity: number) => {
+    const title = pickLocalized(item.titleBn, item.titleEn, lang);
+    return (
+      <div
+        style={{ width: `${width}px` }}
+        className="flex h-full shrink-0 items-center justify-center p-4 sm:p-8"
+      >
+        <div
+          style={{
+            transform: `scale(${scale})`,
+            opacity,
+            transition: slideTransition,
+          }}
+          className="flex max-h-full max-w-full items-center justify-center will-change-transform"
+        >
+          <SafeImage
+            src={item.imageUrl}
+            alt={title}
+            fallbackTitle={title}
+            fallbackVariant={item.artworkVariant ?? 'monolith'}
+            loading="eager"
+            className="pointer-events-none max-h-[88vh] max-w-[96vw] select-none object-contain"
+          />
+        </div>
+      </div>
+    );
+  };
 
   return (
     <section
@@ -100,7 +287,7 @@ export function GallerySection({
                   aria-selected={isActive}
                   onClick={() => {
                     setActiveCategory(category);
-                    setSelectedIndex(null);
+                    closeLightbox();
                   }}
                   className={`whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
                     isActive
@@ -115,23 +302,20 @@ export function GallerySection({
           </div>
         </div>
 
-        <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:auto-rows-[240px]">
+        <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-4">
           {filteredItems.map((item, idx) => {
-            const isFeatured = activeCategory === 'all' && item.featured && idx === 0;
             const title = pickLocalized(item.titleBn, item.titleEn, lang);
-            const dateLabel = pickLocalized(item.dateLabelBn, item.dateLabelEn, lang);
-
             return (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setSelectedIndex(idx)}
-                aria-label={`${title}`}
-                className={`group relative overflow-hidden rounded-xl border border-slate-200 bg-slate-100 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:border-slate-800 dark:bg-slate-900 dark:focus-visible:ring-offset-[#0D1117] ${
-                  isFeatured
-                    ? 'aspect-[4/3] sm:col-span-2 lg:aspect-auto lg:row-span-2'
-                    : 'aspect-[4/3] lg:aspect-auto'
-                }`}
+                onClick={() => {
+                  setStageWidth(Math.max(320, window.innerWidth));
+                  setSelectedIndex(idx);
+                  setDisplayIndex(idx);
+                }}
+                aria-label={title}
+                className="group relative aspect-square w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:border-slate-800 dark:bg-slate-900 dark:focus-visible:ring-offset-[#0D1117]"
               >
                 <SafeImage
                   src={item.imageUrl}
@@ -140,18 +324,6 @@ export function GallerySection({
                   fallbackVariant={item.artworkVariant ?? 'monolith'}
                   className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent opacity-90 transition-opacity group-hover:opacity-100" />
-                <div className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-lg bg-black/50 text-white opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100">
-                  <Expand className="h-4 w-4" aria-hidden="true" />
-                </div>
-                <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
-                  <p className="text-xs text-slate-200/90">
-                    {CATEGORY_LABELS.gallery[item.category][lang]} · {dateLabel}
-                  </p>
-                  <h3 className="mt-1 text-base font-semibold text-white sm:text-lg">
-                    {title}
-                  </h3>
-                </div>
               </button>
             );
           })}
@@ -163,84 +335,64 @@ export function GallerySection({
           role="dialog"
           aria-modal="true"
           aria-label={pickLocalized(activeItem.titleBn, activeItem.titleEn, lang)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm sm:p-6"
-          onClick={() => setSelectedIndex(null)}
+          className="animate-modal-in fixed inset-0 z-[60] flex items-center justify-center overflow-hidden bg-black select-none"
+          onClick={closeLightbox}
         >
-          <div
-            className="animate-modal-in relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-[#0F141C] text-slate-100 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              closeLightbox();
+            }}
+            aria-label={copy.close}
+            className="fixed right-4 top-4 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-md transition-colors hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:right-6 sm:top-6"
           >
-            <div className="flex items-center justify-between border-b border-slate-800 px-5 py-3.5">
-              <div className="min-w-0">
-                <h3 className="truncate text-base font-semibold text-white sm:text-lg">
-                  {pickLocalized(activeItem.titleBn, activeItem.titleEn, lang)}
-                </h3>
-                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
-                  <span>{CATEGORY_LABELS.gallery[activeItem.category][lang]}</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin className="h-3 w-3" aria-hidden="true" />
-                    {pickLocalized(activeItem.locationBn, activeItem.locationEn, lang)}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span>{pickLocalized(activeItem.dateLabelBn, activeItem.dateLabelEn, lang)}</span>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedIndex(null)}
-                aria-label={copy.close}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-700 text-slate-300 transition-colors hover:bg-slate-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-              >
-                <X className="h-5 w-5" aria-hidden="true" />
-              </button>
-            </div>
+            <X className="h-6 w-6" aria-hidden="true" />
+          </button>
 
-            <div className="relative flex flex-1 items-center justify-center bg-black/60">
-              <SafeImage
-                src={activeItem.imageUrl}
-                alt={pickLocalized(activeItem.titleBn, activeItem.titleEn, lang)}
-                fallbackTitle={pickLocalized(activeItem.titleBn, activeItem.titleEn, lang)}
-                fallbackVariant={activeItem.artworkVariant ?? 'monolith'}
-                className="max-h-[65vh] w-full object-contain"
-              />
-
-              {filteredItems.length > 1 && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setSelectedIndex(
-                        (selectedIndex - 1 + filteredItems.length) % filteredItems.length
-                      )
-                    }
-                    aria-label={copy.prev}
-                    className="absolute left-3 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/60 text-white transition-colors hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
-                  >
-                    <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setSelectedIndex((selectedIndex + 1) % filteredItems.length)
-                    }
-                    aria-label={copy.next}
-                    className="absolute right-3 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/60 text-white transition-colors hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
-                  >
-                    <ChevronRight className="h-5 w-5" aria-hidden="true" />
-                  </button>
-                </>
-              )}
+          <div
+            ref={stageRef}
+            onClick={(e) => e.stopPropagation()}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerEnd}
+            onPointerCancel={handlePointerEnd}
+            onContextMenu={(e) => e.preventDefault()}
+            className="flex h-full w-full cursor-grab items-center overflow-hidden touch-pan-y active:cursor-grabbing"
+          >
+            <div
+              style={{
+                width: `${total > 1 ? width * 3 : width}px`,
+                transform: `translate3d(${trackTranslatePx}px, 0, 0)`,
+                transition: isAnimating
+                  ? `transform ${SLIDE_DURATION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`
+                  : 'none',
+              }}
+              className="flex h-full shrink-0 items-center will-change-transform"
+            >
+              {total > 1 &&
+                prevIndex !== null &&
+                renderSlide(
+                  filteredItems[prevIndex],
+                  dragOffsetX > 0 ? sideScale : 0.96,
+                  dragOffsetX > 0 ? sideOpacity : 0.78
+                )}
+              {renderSlide(activeItem, activeScale, activeOpacity)}
+              {total > 1 &&
+                nextIndex !== null &&
+                renderSlide(
+                  filteredItems[nextIndex],
+                  dragOffsetX < 0 ? sideScale : 0.96,
+                  dragOffsetX < 0 ? sideOpacity : 0.78
+                )}
             </div>
+          </div>
 
-            <div className="flex flex-col gap-2 border-t border-slate-800 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm text-slate-300">
-                {pickLocalized(activeItem.captionBn, activeItem.captionEn, lang)}
-              </p>
-              <p className="shrink-0 font-mono text-xs text-slate-400 tabular-nums">
-                {activeItem.exif}
-              </p>
-            </div>
+          <div
+            aria-live="polite"
+            className="pointer-events-none fixed bottom-5 left-1/2 z-20 -translate-x-1/2 rounded-full bg-white/12 px-4 py-1.5 text-sm font-medium tracking-wider text-white/95 backdrop-blur-md tabular-nums"
+          >
+            {counterText}
           </div>
         </div>
       )}

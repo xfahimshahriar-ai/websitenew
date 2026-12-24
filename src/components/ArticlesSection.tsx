@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Bookmark, Search, Share2, X } from 'lucide-react';
+import { ArrowRight, Search, X } from 'lucide-react';
 import type { ArticleCategoryKey, ArticleItem, Language } from '../types/portfolio';
 import {
   filterByCategoryAndQuery,
@@ -13,21 +13,16 @@ import { SafeImage } from './SafeImage';
 interface ArticlesSectionProps {
   articles: ArticleItem[];
   lang: Language;
-  bookmarkedArticleIds: string[];
-  onToggleBookmark: (id: string) => void;
-  onShare: (title: string) => void;
   focusedId?: string | null;
   onClearFocus?: () => void;
 }
 
 const ARTICLE_CATEGORIES: ArticleCategoryKey[] = ['all', 'dentistry', 'health', 'thoughts'];
+const MAX_VISIBLE_ARTICLES = 5;
 
 export function ArticlesSection({
   articles,
   lang,
-  bookmarkedArticleIds,
-  onToggleBookmark,
-  onShare,
   focusedId,
   onClearFocus,
 }: ArticlesSectionProps) {
@@ -35,7 +30,6 @@ export function ArticlesSection({
   const [query, setQuery] = useState('');
   const [selectedArticle, setSelectedArticle] = useState<ArticleItem | null>(null);
   const copy = getUiCopy(lang).articles;
-  const postsCopy = getUiCopy(lang).posts;
 
   const filteredArticles = useMemo(
     () =>
@@ -44,7 +38,7 @@ export function ArticlesSection({
         activeCategory,
         query,
         (a) => `${a.titleBn} ${a.titleEn} ${a.subtitleBn} ${a.subtitleEn} ${a.bodyBn} ${a.bodyEn}`
-      ),
+      ).slice(0, MAX_VISIBLE_ARTICLES),
     [articles, activeCategory, query]
   );
 
@@ -94,7 +88,7 @@ export function ArticlesSection({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={copy.searchPlaceholder}
-              className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 dark:border-slate-800 dark:bg-[#11161F] dark:text-slate-100 dark:focus:border-blue-500"
+              className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 dark:border-slate-800 dark:bg-[#11161F] dark:text-slate-100 dark:focus:border-blue-500 [&::-webkit-search-cancel-button]:hidden"
             />
           </div>
         </div>
@@ -132,7 +126,6 @@ export function ArticlesSection({
         ) : (
           <div className="mt-4 divide-y divide-slate-200 dark:divide-slate-800">
             {filteredArticles.map((article) => {
-              const isBookmarked = bookmarkedArticleIds.includes(article.id);
               const title = pickLocalized(article.titleBn, article.titleEn, lang);
               const subtitle = pickLocalized(article.subtitleBn, article.subtitleEn, lang);
               const dateLabel = pickLocalized(article.dateLabelBn, article.dateLabelEn, lang);
@@ -181,7 +174,7 @@ export function ArticlesSection({
                       {subtitle}
                     </p>
 
-                    <div className="mt-2 flex flex-wrap items-center gap-4">
+                    <div className="mt-2">
                       <button
                         type="button"
                         onClick={() => setSelectedArticle(article)}
@@ -189,20 +182,6 @@ export function ArticlesSection({
                       >
                         {copy.readMore}
                         <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => onToggleBookmark(article.id)}
-                        aria-pressed={isBookmarked}
-                        className={`inline-flex min-h-[36px] items-center gap-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
-                          isBookmarked
-                            ? 'text-blue-600 dark:text-blue-400'
-                            : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
-                        }`}
-                      >
-                        <Bookmark className={`h-3.5 w-3.5 ${isBookmarked ? 'fill-current' : ''}`} aria-hidden="true" />
-                        {isBookmarked ? postsCopy.saved : postsCopy.save}
                       </button>
                     </div>
                   </div>
@@ -238,43 +217,14 @@ export function ArticlesSection({
                 </span>
               </div>
 
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => onToggleBookmark(selectedArticle.id)}
-                  aria-label="Bookmark article"
-                  className={`flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800 ${
-                    bookmarkedArticleIds.includes(selectedArticle.id)
-                      ? 'text-blue-600 dark:text-blue-400'
-                      : 'text-slate-600 dark:text-slate-300'
-                  }`}
-                >
-                  <Bookmark
-                    className={`h-4 w-4 ${
-                      bookmarkedArticleIds.includes(selectedArticle.id) ? 'fill-current' : ''
-                    }`}
-                    aria-hidden="true"
-                  />
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    onShare(pickLocalized(selectedArticle.titleBn, selectedArticle.titleEn, lang))
-                  }
-                  aria-label="Share article"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-                >
-                  <Share2 className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedArticle(null)}
-                  aria-label="Close article"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-                >
-                  <X className="h-5 w-5" aria-hidden="true" />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedArticle(null)}
+                aria-label="Close article"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
             </div>
 
             <div className="overflow-y-auto px-6 py-8 sm:px-10">

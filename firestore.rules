@@ -52,6 +52,23 @@ service cloud.firestore {
       return url is string && url.size() <= maxLen && (url.size() == 0 || url.matches('^(https?://|/).*'));
     }
 
+    function isValidImageUrl(url) {
+      return url is string
+        && url.size() <= 250000
+        && (
+          url.size() == 0
+          || (url.size() <= 600 && url.matches('^(https?://|/).*'))
+          || (url.size() >= 23 && (
+            url[0:23] == 'data:image/webp;base64,'
+            || url[0:23] == 'data:image/jpeg;base64,'
+          ))
+          || (url.size() >= 22 && (
+            url[0:22] == 'data:image/png;base64,'
+            || url[0:22] == 'data:image/gif;base64,'
+          ))
+        );
+    }
+
     function isValidSiteProfile(data) {
       return data.keys().hasAll([
           'nameBn', 'nameEn', 'roleBn', 'roleEn', 'shortBioBn', 'shortBioEn',
@@ -77,7 +94,7 @@ service cloud.firestore {
         && isOptString(data, 'availabilityBn', 200)
         && isOptString(data, 'availabilityEn', 200)
         && isValidEmail(data.email)
-        && isValidUrl(data.avatarUrl, 600)
+        && isValidImageUrl(data.avatarUrl)
         && (!( 'facebookUrl' in data ) || isValidUrl(data.facebookUrl, 300))
         && (!( 'instagramUrl' in data ) || isValidUrl(data.instagramUrl, 300))
         && (!( 'linkedinUrl' in data ) || isValidUrl(data.linkedinUrl, 300))
@@ -107,7 +124,7 @@ service cloud.firestore {
         && data.contentEn is string && data.contentEn.size() >= 1 && data.contentEn.size() <= 4000
         && isOptString(data, 'dateLabelBn', 80)
         && isOptString(data, 'dateLabelEn', 80)
-        && (!( 'imageUrl' in data ) || isValidUrl(data.imageUrl, 600))
+        && (!( 'imageUrl' in data ) || isValidImageUrl(data.imageUrl))
         && data.likes is int && data.likes >= 0 && data.likes <= 10000000
         && data.published is bool
         && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
@@ -136,7 +153,7 @@ service cloud.firestore {
         && isOptString(data, 'dateLabelBn', 80)
         && isOptString(data, 'dateLabelEn', 80)
         && isOptString(data, 'exif', 200)
-        && (!( 'imageUrl' in data ) || isValidUrl(data.imageUrl, 600))
+        && (!( 'imageUrl' in data ) || isValidImageUrl(data.imageUrl))
         && isOptBool(data, 'featured')
         && data.published is bool
         && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
@@ -165,7 +182,7 @@ service cloud.firestore {
         && isOptString(data, 'dateLabelEn', 80)
         && isOptString(data, 'viewsLabelBn', 80)
         && isOptString(data, 'viewsLabelEn', 80)
-        && (!( 'thumbnailUrl' in data ) || isValidUrl(data.thumbnailUrl, 600))
+        && (!( 'thumbnailUrl' in data ) || isValidImageUrl(data.thumbnailUrl))
         && (!( 'youtubeUrl' in data ) || isValidUrl(data.youtubeUrl, 400))
         && data.published is bool
         && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
@@ -196,7 +213,7 @@ service cloud.firestore {
         && isOptString(data, 'dateLabelBn', 80)
         && isOptString(data, 'dateLabelEn', 80)
         && data.readMinutes is int && data.readMinutes >= 1 && data.readMinutes <= 180
-        && (!( 'coverUrl' in data ) || isValidUrl(data.coverUrl, 600))
+        && (!( 'coverUrl' in data ) || isValidImageUrl(data.coverUrl))
         && data.published is bool
         && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
         && data.createdAt is timestamp

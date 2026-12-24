@@ -3,11 +3,16 @@ import assert from 'node:assert/strict';
 import {
   buildMessagingLinks,
   buildSocialLinks,
+  computeCropRect,
+  estimateDataUrlBytes,
   estimateReadingMinutes,
   extractYouTubeId,
   filterByCategoryAndQuery,
+  formatBytesLabel,
   formatNumberForLang,
+  isEncodedImageDataUrl,
   isSafeHttpUrl,
+  isValidImageSource,
   pickLocalized,
   searchDatabaseRecords,
   splitParagraphs,
@@ -115,3 +120,31 @@ test('extractYouTubeId, isSafeHttpUrl, splitParagraphs, and formatting helpers w
     true
   );
 });
+
+test('image validation, base64 byte estimation, formatting, and crop rect helpers work accurately', () => {
+  const tinyWebp = 'data:image/webp;base64,UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=';
+  const svgData = 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=';
+
+  assert.equal(isEncodedImageDataUrl(tinyWebp), true);
+  assert.equal(isEncodedImageDataUrl(svgData), false);
+  assert.equal(isValidImageSource(tinyWebp), true);
+  assert.equal(isValidImageSource(svgData), false);
+  assert.equal(isValidImageSource('javascript:alert(1)'), false);
+  assert.equal(isValidImageSource('https://example.com/photo.jpg'), true);
+
+  assert.equal(estimateDataUrlBytes('data:image/png;base64,AAAA'), 3);
+  assert.equal(estimateDataUrlBytes('data:image/png;base64,AA=='), 1);
+  assert.equal(estimateDataUrlBytes('https://example.com/img.png'), 0);
+
+  assert.equal(formatBytesLabel(0), '0 B');
+  assert.equal(formatBytesLabel(512), '512 B');
+  assert.equal(formatBytesLabel(42 * 1024), '42 KB');
+  assert.equal(formatBytesLabel(1.5 * 1024 * 1024), '1.50 MB');
+
+  const squareCrop = computeCropRect(1200, 800, 1, 1, 0, 0);
+  assert.deepEqual(squareCrop, { sx: 200, sy: 0, sw: 800, sh: 800 });
+
+  const zoomedCrop = computeCropRect(1000, 1000, 1, 2, 1, -1);
+  assert.deepEqual(zoomedCrop, { sx: 500, sy: 0, sw: 500, sh: 500 });
+});
+

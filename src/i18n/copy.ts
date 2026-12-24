@@ -59,7 +59,7 @@ export function getUiCopy(lang: Language) {
     },
     hero: {
       primaryCta: isEn ? 'Get in Touch' : 'যোগাযোগ করুন',
-      searchCta: isEn ? 'Search Database' : 'ডাটাবেসে খুঁজুন',
+      searchCta: isEn ? 'Search Content' : 'খুঁজে দেখুন',
       socialsLabel: isEn ? 'Connect on Social Media' : 'সোশ্যাল মিডিয়ায় যুক্ত হোন',
       institutionLabel: isEn ? 'Institution' : 'প্রতিষ্ঠান',
       institutionValue: isEn ? 'CMC Dental Unit' : 'চমেক ডেন্টাল ইউনিট',
@@ -100,8 +100,8 @@ export function getUiCopy(lang: Language) {
     gallery: {
       title: isEn ? 'Photo Gallery' : 'ফটো গ্যালারি',
       subtitle: isEn
-        ? 'Moments from campus, study space, Chattogram, and visual studies. Click any photo to expand.'
-        : 'ক্যাম্পাস, স্টাডি ডেস্ক, চট্টগ্রাম শহর ও ভিজ্যুয়াল স্টাডির নির্বাচিত আলোকচিত্র। বড় করে দেখতে ক্লিক করুন।',
+        ? 'Tap any photo for full-screen preview and swipe to browse.'
+        : 'যেকোনো ছবিতে ক্লিক করে ফুল-স্ক্রিন প্রিভিউ ও সোয়াইপ করে দেখুন।',
       close: isEn ? 'Close lightbox' : 'লাইটবক্স বন্ধ করুন',
       prev: isEn ? 'Previous photo' : 'আগের ছবি',
       next: isEn ? 'Next photo' : 'পরের ছবি',
@@ -133,8 +133,8 @@ export function getUiCopy(lang: Language) {
     contact: {
       title: isEn ? 'Contact Me' : 'যোগাযোগ করুন',
       subtitle: isEn
-        ? 'Questions about oral health, collaborations, or speaking invitations? Messages are saved directly to the database for my review.'
-        : 'দাঁতের স্বাস্থ্য বিষয়ক প্রশ্ন, প্রোজেক্ট সহযোগিতা বা যেকোনো আলোচনার জন্য বার্তা পাঠান। আপনার বার্তা সরাসরি ডাটাবেসে সংরক্ষিত হবে।',
+        ? 'Questions about oral health, collaborations, or speaking invitations? Send me a message below and I will get back to you.'
+        : 'দাঁতের স্বাস্থ্য বিষয়ক প্রশ্ন, প্রোজেক্ট সহযোগিতা বা যেকোনো আলোচনার জন্য নিচে বার্তা পাঠান।',
       email: isEn ? 'Email' : 'ইমেইল',
       location: isEn ? 'Location' : 'অবস্থান',
       responseTime: isEn ? 'Response Time' : 'উত্তরের সময়',
@@ -151,8 +151,8 @@ export function getUiCopy(lang: Language) {
       submit: isEn ? 'Send Message' : 'বার্তা পাঠান',
       sending: isEn ? 'Sending...' : 'পাঠানো হচ্ছে...',
       successTitle: isEn
-        ? 'Your message has been saved!'
-        : 'আপনার বার্তা সফলভাবে ডাটাবেসে সংরক্ষিত হয়েছে!',
+        ? 'Your message has been sent!'
+        : 'আপনার বার্তা সফলভাবে পাঠানো হয়েছে!',
       successDesc: isEn
         ? 'Thank you for reaching out. I will respond as soon as possible.'
         : 'যোগাযোগ করার জন্য ধন্যবাদ। খুব শীঘ্রই আমি আপনার সাথে যোগাযোগ করব।',
@@ -161,21 +161,27 @@ export function getUiCopy(lang: Language) {
         : 'এই মুহূর্তে বার্তা পাঠানো যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।',
     },
     searchModal: {
-      title: isEn ? 'Search Database' : 'ডাটাবেস সার্চ',
+      title: isEn ? 'Search' : 'সার্চ',
       placeholder: isEn
         ? 'Search posts, gallery, videos, and articles...'
         : 'পোস্ট, গ্যালারি, ভিডিও ও আর্টিকেল খুঁজুন...',
-      searching: isEn ? 'Searching Firestore database...' : 'ডাটাবেসে খোঁজা হচ্ছে...',
+      searching: isEn ? 'Searching...' : 'খোঁজা হচ্ছে...',
       prompt: isEn
-        ? 'Type a keyword in Bangla or English to search across the live database.'
-        : 'বাংলা বা ইংরেজিতে যেকোনো শব্দ লিখে সরাসরি ডাটাবেসে অনুসন্ধান করুন।',
+        ? 'Search posts, photos, videos, and articles in Bangla or English.'
+        : 'বাংলা বা ইংরেজিতে যেকোনো শব্দ লিখে পোস্ট, গ্যালারি, ভিডিও বা আর্টিকেল খুঁজুন।',
       noResults: isEn
-        ? 'No matching records found in the database.'
-        : 'ডাটাবেসে এই শব্দের সাথে মিলে এমন কিছু পাওয়া যায়নি।',
-      liveDbBadge: isEn ? 'Live Firestore Search' : 'লাইভ ডাটাবেস সার্চ',
-      fallbackNote: isEn
-        ? 'Database has no published items yet; showing sample preview results.'
-        : 'ডাটাবেসে এখনো ডেটা সেভ করা হয়নি; নমুনা ফলাফল দেখানো হচ্ছে।',
+        ? 'No matching content found. Try a different keyword.'
+        : 'এই শব্দের সাথে মিলে এমন কিছু পাওয়া যায়নি। অন্য শব্দ দিয়ে চেষ্টা করুন।',
+      allLabel: isEn ? 'All' : 'সব',
+      clearQuery: isEn ? 'Clear search' : 'সার্চ মুছে ফেলুন',
+      suggestionsLabel: isEn ? 'Popular Topics' : 'জনপ্রিয় বিষয়',
+      suggestions: isEn
+        ? ['Dental', 'CMC', 'Brushing', 'Photography', 'Study']
+        : ['ডেন্টাল', 'চট্টগ্রাম', 'ব্রাশিং', 'ফটোগ্রাফি', 'ক্লিনিক্যাল'],
+      resultsCount: (count: string) =>
+        isEn ? `${count} results found` : `${count}টি ফলাফল পাওয়া গেছে`,
+      navigateHint: isEn ? 'Navigate' : 'নেভিগেট',
+      selectHint: isEn ? 'Open' : 'খুলুন',
       typeLabels: {
         post: isEn ? 'Post' : 'পোস্ট',
         gallery: isEn ? 'Gallery' : 'গ্যালারি',
@@ -193,7 +199,7 @@ export function getUiCopy(lang: Language) {
       unsavedPost: isEn ? 'Bookmark removed.' : 'বুকমার্ক সরানো হয়েছে।',
       savedArticle: isEn ? 'Article saved.' : 'আর্টিকেল সংরক্ষণ করা হয়েছে।',
       unsavedArticle: isEn ? 'Bookmark removed.' : 'আর্টিকেল বুকমার্ক সরানো হয়েছে।',
-      messageSent: isEn ? 'Message sent to database.' : 'বার্তা ডাটাবেসে সংরক্ষিত হয়েছে।',
+      messageSent: isEn ? 'Message sent successfully.' : 'বার্তা সফলভাবে পাঠানো হয়েছে।',
       messagingNotSet: (platform: string) =>
         isEn
           ? `${platform} link can be added from the Admin Panel.`

@@ -117,6 +117,91 @@ export function isSafeHttpUrl(url: string): boolean {
   }
 }
 
+export const MAX_ENCODED_IMAGE_CHARS = 250000;
+
+export function isEncodedImageDataUrl(url: string): boolean {
+  const trimmed = url.trim();
+  return (
+    trimmed.startsWith('data:image/webp;base64,') ||
+    trimmed.startsWith('data:image/jpeg;base64,') ||
+    trimmed.startsWith('data:image/png;base64,') ||
+    trimmed.startsWith('data:image/gif;base64,')
+  );
+}
+
+export function isValidImageSource(url: string): boolean {
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith('data:')) {
+    return isEncodedImageDataUrl(trimmed) && trimmed.length <= MAX_ENCODED_IMAGE_CHARS;
+  }
+  if (trimmed.startsWith('/')) return trimmed.length <= 600;
+  try {
+    const parsed = new URL(trimmed);
+    return (parsed.protocol === 'https:' || parsed.protocol === 'http:') && trimmed.length <= 600;
+  } catch {
+    return false;
+  }
+}
+
+export function estimateDataUrlBytes(dataUrl: string): number {
+  const trimmed = dataUrl.trim();
+  const commaIdx = trimmed.indexOf(',');
+  if (!trimmed.startsWith('data:') || commaIdx === -1) return 0;
+  const payload = trimmed.slice(commaIdx + 1);
+  if (!payload) return 0;
+  let padding = 0;
+  if (payload.endsWith('==')) padding = 2;
+  else if (payload.endsWith('=')) padding = 1;
+  return Math.max(0, Math.floor((payload.length * 3) / 4) - padding);
+}
+
+export function formatBytesLabel(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+  if (bytes < 1024) return `${Math.round(bytes)} B`;
+  const kb = bytes / 1024;
+  if (kb < 1024) return `${Math.round(kb)} KB`;
+  return `${(kb / 1024).toFixed(2)} MB`;
+}
+
+export function computeCropRect(
+  imgW: number,
+  imgH: number,
+  aspectRatio: number | null,
+  zoom: number,
+  offsetX = 0,
+  offsetY = 0
+): { sx: number; sy: number; sw: number; sh: number } {
+  const safeW = Math.max(1, imgW);
+  const safeH = Math.max(1, imgH);
+  const safeZoom = Math.max(1, Math.min(4, zoom));
+  const targetRatio = aspectRatio && aspectRatio > 0 ? aspectRatio : safeW / safeH;
+
+  let baseW = safeW;
+  let baseH = safeW / targetRatio;
+  if (baseH > safeH) {
+    baseH = safeH;
+    baseW = safeH * targetRatio;
+  }
+
+  const sw = Math.max(1, baseW / safeZoom);
+  const sh = Math.max(1, baseH / safeZoom);
+  const maxShiftX = Math.max(0, (safeW - sw) / 2);
+  const maxShiftY = Math.max(0, (safeH - sh) / 2);
+  const clampedX = Math.max(-1, Math.min(1, offsetX));
+  const clampedY = Math.max(-1, Math.min(1, offsetY));
+
+  const sx = Math.max(0, Math.min(safeW - sw, (safeW - sw) / 2 + clampedX * maxShiftX));
+  const sy = Math.max(0, Math.min(safeH - sh, (safeH - sh) / 2 + clampedY * maxShiftY));
+
+  return {
+    sx: Math.round(sx),
+    sy: Math.round(sy),
+    sw: Math.round(sw),
+    sh: Math.round(sh),
+  };
+}
+
 export function buildSocialLinks(profile: SiteProfile): SocialLink[] {
   const list: SocialLink[] = [
     { id: 'facebook', platform: 'facebook', label: 'Facebook', url: profile.facebookUrl },

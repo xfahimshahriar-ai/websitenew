@@ -80,36 +80,15 @@ export function Header({
             <Search className="h-4 w-4" aria-hidden="true" />
           </button>
 
-          <div
-            role="group"
-            aria-label={lang === 'en' ? 'Language selector' : 'ভাষা নির্বাচন'}
-            className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 sm:h-10 dark:border-slate-800 dark:bg-slate-900"
+          <button
+            type="button"
+            onClick={() => onSetLang(lang === 'bn' ? 'en' : 'bn')}
+            aria-label={copy.langAria}
+            title={copy.langAria}
+            className="inline-flex h-9 min-w-[44px] shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-bold tracking-wide text-slate-800 transition-colors hover:border-slate-300 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 sm:h-10 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-slate-700 dark:hover:bg-slate-800"
           >
-            <button
-              type="button"
-              onClick={() => onSetLang('bn')}
-              aria-pressed={lang === 'bn'}
-              className={`h-full whitespace-nowrap rounded-md px-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 sm:px-2.5 ${
-                lang === 'bn'
-                  ? 'bg-slate-900 text-white dark:bg-blue-500 dark:text-slate-950'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
-              }`}
-            >
-              BN
-            </button>
-            <button
-              type="button"
-              onClick={() => onSetLang('en')}
-              aria-pressed={lang === 'en'}
-              className={`h-full whitespace-nowrap rounded-md px-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 sm:px-2.5 ${
-                lang === 'en'
-                  ? 'bg-slate-900 text-white dark:bg-blue-500 dark:text-slate-950'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
-              }`}
-            >
-              EN
-            </button>
-          </div>
+            {lang === 'bn' ? 'BN' : 'EN'}
+          </button>
 
           <button
             type="button"

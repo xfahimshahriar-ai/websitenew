@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ImageOff } from 'lucide-react';
 
 interface SafeImageProps {
@@ -34,6 +34,10 @@ export function SafeImage({
   loading = 'lazy',
 }: SafeImageProps) {
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
 
   if (!src || failed) {
     const gradient = VARIANT_STYLES[fallbackVariant] ?? VARIANT_STYLES.monolith;

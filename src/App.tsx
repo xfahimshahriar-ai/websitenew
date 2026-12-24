@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { Check } from 'lucide-react';
 import {
@@ -21,9 +21,6 @@ import type {
 } from './types/portfolio';
 import {
   pickLocalized,
-  safeLoadJson,
-  safeSaveJson,
-  toggleIdInList,
 } from './utils/portfolioLogic';
 import { auth } from './lib/firebase';
 import { loadPublicSiteData, submitContactMessageToDb } from './lib/firestoreService';
@@ -38,14 +35,10 @@ import { ContactSection } from './components/ContactSection';
 import { Footer } from './components/Footer';
 import { DatabaseSearchModal } from './components/DatabaseSearchModal';
 import { AdminPanelModal } from './components/AdminPanelModal';
-import { InstantMessagingWidget } from './components/InstantMessagingWidget';
 
 const STORAGE_KEYS = {
   theme: 'fs_portfolio_theme',
   lang: 'fs_portfolio_lang',
-  likedPosts: 'fs_portfolio_liked_posts_v2',
-  bookmarkedPosts: 'fs_portfolio_bookmarked_posts_v2',
-  bookmarkedArticles: 'fs_portfolio_bookmarked_articles_v2',
 };
 
 function getInitialTheme(): ThemeMode {
@@ -70,8 +63,6 @@ function getInitialLang(): Language {
 }
 
 export default function App() {
-  const storage = typeof window !== 'undefined' ? window.localStorage : null;
-
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
   const [lang, setLang] = useState<Language>(getInitialLang);
 
@@ -84,16 +75,6 @@ export default function App() {
   const [videos, setVideos] = useState<VideoItem[]>(INITIAL_VIDEOS);
   const [articles, setArticles] = useState<ArticleItem[]>(INITIAL_ARTICLES);
 
-  const [likedPostIds, setLikedPostIds] = useState<string[]>(() =>
-    safeLoadJson(storage, STORAGE_KEYS.likedPosts, [])
-  );
-  const [bookmarkedPostIds, setBookmarkedPostIds] = useState<string[]>(() =>
-    safeLoadJson(storage, STORAGE_KEYS.bookmarkedPosts, [])
-  );
-  const [bookmarkedArticleIds, setBookmarkedArticleIds] = useState<string[]>(() =>
-    safeLoadJson(storage, STORAGE_KEYS.bookmarkedArticles, [])
-  );
-
   const [searchOpen, setSearchOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   const [focusedGalleryId, setFocusedGalleryId] = useState<string | null>(null);
@@ -104,6 +85,10 @@ export default function App() {
   const copy = getUiCopy(lang);
 
   useEffect(() => {
+    if (!auth) {
+      setAuthReady(true);
+      return;
+    }
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
       setAuthReady(true);
@@ -152,22 +137,40 @@ export default function App() {
   }, [lang]);
 
   useEffect(() => {
-    safeSaveJson(storage, STORAGE_KEYS.likedPosts, likedPostIds);
-  }, [storage, likedPostIds]);
-
-  useEffect(() => {
-    safeSaveJson(storage, STORAGE_KEYS.bookmarkedPosts, bookmarkedPostIds);
-  }, [storage, bookmarkedPostIds]);
-
-  useEffect(() => {
-    safeSaveJson(storage, STORAGE_KEYS.bookmarkedArticles, bookmarkedArticleIds);
-  }, [storage, bookmarkedArticleIds]);
+    const checkAdminRoute = () => {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (window.location.hash === '#admin' || params.get('admin') === '1') {
+          setAdminOpen(true);
+        }
+      } catch {
+        // ignore URL parse errors
+      }
+    };
+    checkAdminRoute();
+    window.addEventListener('hashchange', checkAdminRoute);
+    return () => window.removeEventListener('hashchange', checkAdminRoute);
+  }, []);
 
   useEffect(() => {
     const onShortcut = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      const mod = e.metaKey || e.ctrlKey;
+      if (!mod) return;
+      const key = e.key.toLowerCase();
+
+      if (key === 'k' && !e.shiftKey) {
         e.preventDefault();
         setSearchOpen(true);
+      } else if (e.shiftKey && key === 'a') {
+        e.preventDefault();
+        setSearchOpen(false);
+        setAdminOpen((prev) => !prev);
+      } else if (e.shiftKey && key === 'l') {
+        e.preventDefault();
+        setLang((prev) => (prev === 'bn' ? 'en' : 'bn'));
+      } else if (e.shiftKey && key === 'd') {
+        e.preventDefault();
+        setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
       }
     };
     window.addEventListener('keydown', onShortcut);
@@ -195,18 +198,6 @@ export default function App() {
     document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const handleShare = async (title: string) => {
-    const ownerName = pickLocalized(profile.nameBn, profile.nameEn, lang);
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(`${title} — ${ownerName}\n${window.location.href}`);
-      }
-      showToast(copy.toasts.copied);
-    } catch {
-      showToast(copy.toasts.copied);
-    }
-  };
-
   const handleSendMessage = async (input: ContactFormInput) => {
     await submitContactMessageToDb(input);
     showToast(copy.toasts.messageSent);
@@ -232,6 +223,11 @@ export default function App() {
     }
   };
 
+  const searchFallbackData = useMemo(
+    () => ({ posts, gallery, videos, articles }),
+    [posts, gallery, videos, articles]
+  );
+
   const displayName = pickLocalized(profile.nameBn, profile.nameEn, lang);
 
   return (
@@ -251,21 +247,11 @@ export default function App() {
           profile={profile}
           lang={lang}
           onOpenSearch={() => setSearchOpen(true)}
-          onUnconfiguredMessagingClick={handleUnconfiguredMessagingClick}
         />
 
         <PostsSection
           posts={posts}
           lang={lang}
-          likedPostIds={likedPostIds}
-          bookmarkedPostIds={bookmarkedPostIds}
-          onToggleLike={(id) => setLikedPostIds((prev) => toggleIdInList(prev, id))}
-          onToggleBookmark={(id) => {
-            const exists = bookmarkedPostIds.includes(id);
-            setBookmarkedPostIds((prev) => toggleIdInList(prev, id));
-            showToast(exists ? copy.toasts.unsavedPost : copy.toasts.savedPost);
-          }}
-          onShare={handleShare}
         />
 
         <GallerySection
@@ -285,13 +271,6 @@ export default function App() {
         <ArticlesSection
           articles={articles}
           lang={lang}
-          bookmarkedArticleIds={bookmarkedArticleIds}
-          onToggleBookmark={(id) => {
-            const exists = bookmarkedArticleIds.includes(id);
-            setBookmarkedArticleIds((prev) => toggleIdInList(prev, id));
-            showToast(exists ? copy.toasts.unsavedArticle : copy.toasts.savedArticle);
-          }}
-          onShare={handleShare}
           focusedId={focusedArticleId}
           onClearFocus={() => setFocusedArticleId(null)}
         />
@@ -306,22 +285,14 @@ export default function App() {
 
       <Footer
         profile={profile}
-        theme={theme}
         lang={lang}
-        onToggleTheme={handleToggleTheme}
         onOpenAdmin={() => setAdminOpen(true)}
-      />
-
-      <InstantMessagingWidget
-        profile={profile}
-        lang={lang}
-        onUnconfiguredClick={handleUnconfiguredMessagingClick}
       />
 
       <DatabaseSearchModal
         isOpen={searchOpen}
         lang={lang}
-        fallbackData={{ posts, gallery, videos, articles }}
+        fallbackData={searchFallbackData}
         onClose={() => setSearchOpen(false)}
         onSelectResult={handleSelectSearchResult}
       />
@@ -329,10 +300,22 @@ export default function App() {
       <AdminPanelModal
         isOpen={adminOpen}
         lang={lang}
+        theme={theme}
         user={user}
         authReady={authReady}
         currentProfile={profile}
-        onClose={() => setAdminOpen(false)}
+        onToggleTheme={handleToggleTheme}
+        onSetLang={handleSetLang}
+        onClose={() => {
+          setAdminOpen(false);
+          try {
+            if (window.location.hash === '#admin') {
+              window.history.replaceState(null, '', window.location.pathname + window.location.search);
+            }
+          } catch {
+            // ignore history errors
+          }
+        }}
         onDataChanged={refreshFromDatabase}
         onToast={showToast}
       />

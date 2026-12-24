@@ -42,6 +42,39 @@ export interface PublicSiteData {
   hasDatabaseContent: boolean;
 }
 
+const MAX_IMAGE_FIELD_LENGTH = 250000;
+
+function sanitizeImageField(raw: string | undefined): string {
+  const trimmed = (raw ?? '').trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('data:image/')) {
+    return trimmed.length <= MAX_IMAGE_FIELD_LENGTH ? trimmed : '';
+  }
+  return trimmed.slice(0, 600);
+}
+
+function requireDb() {
+  if (!db) {
+    throw new Error('Firebase database is not configured. Add VITE_FIREBASE_* environment variables.');
+  }
+  return db;
+}
+
+export async function setItemPublishedInDb(
+  colName: 'posts' | 'gallery' | 'videos' | 'articles',
+  id: string,
+  published: boolean
+): Promise<void> {
+  try {
+    await updateDoc(doc(requireDb(), colName, id), {
+      published,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `${colName}/${id}`);
+  }
+}
+
 function formatCreatedAt(raw: unknown): string {
   if (raw && typeof raw === 'object' && 'toDate' in raw && typeof (raw as { toDate: () => Date }).toDate === 'function') {
     const d = (raw as { toDate: () => Date }).toDate();
@@ -51,6 +84,7 @@ function formatCreatedAt(raw: unknown): string {
 }
 
 export async function fetchPublicProfile(): Promise<SiteProfile | null> {
+  if (!db) return null;
   const path = 'site_profile/main';
   try {
     const snap = await getDoc(doc(db, 'site_profile', 'main'));
@@ -90,6 +124,7 @@ export async function fetchCollection<T>(
   name: 'posts' | 'gallery' | 'videos' | 'articles',
   includeDrafts = false
 ): Promise<T[]> {
+  if (!db) return [];
   try {
     const ref = collection(db, name);
     const q = includeDrafts
@@ -103,13 +138,29 @@ export async function fetchCollection<T>(
 }
 
 export async function loadPublicSiteData(): Promise<PublicSiteData> {
-  const [profile, posts, gallery, videos, articles] = await Promise.all([
+  if (!db) {
+    return {
+      profile: null,
+      posts: [],
+      gallery: [],
+      videos: [],
+      articles: [],
+      hasDatabaseContent: false,
+    };
+  }
+  const [profileRes, postsRes, galleryRes, videosRes, articlesRes] = await Promise.allSettled([
     fetchPublicProfile(),
     fetchCollection<PostItem>('posts', false),
     fetchCollection<GalleryItem>('gallery', false),
     fetchCollection<VideoItem>('videos', false),
     fetchCollection<ArticleItem>('articles', false),
   ]);
+
+  const profile = profileRes.status === 'fulfilled' ? profileRes.value : null;
+  const posts = postsRes.status === 'fulfilled' ? postsRes.value : [];
+  const gallery = galleryRes.status === 'fulfilled' ? galleryRes.value : [];
+  const videos = videosRes.status === 'fulfilled' ? videosRes.value : [];
+  const articles = articlesRes.status === 'fulfilled' ? articlesRes.value : [];
 
   const hasDatabaseContent = Boolean(
     profile || posts.length > 0 || gallery.length > 0 || videos.length > 0 || articles.length > 0
@@ -126,12 +177,24 @@ export async function loadPublicSiteData(): Promise<PublicSiteData> {
 }
 
 export async function searchFirestoreDatabase(queryText: string, lang: Language) {
-  const [posts, gallery, videos, articles] = await Promise.all([
+  if (!db) {
+    return {
+      results: [],
+      source: 'empty' as const,
+      counts: { posts: 0, gallery: 0, videos: 0, articles: 0 },
+    };
+  }
+  const [postsRes, galleryRes, videosRes, articlesRes] = await Promise.allSettled([
     fetchCollection<PostItem>('posts', false),
     fetchCollection<GalleryItem>('gallery', false),
     fetchCollection<VideoItem>('videos', false),
     fetchCollection<ArticleItem>('articles', false),
   ]);
+
+  const posts = postsRes.status === 'fulfilled' ? postsRes.value : [];
+  const gallery = galleryRes.status === 'fulfilled' ? galleryRes.value : [];
+  const videos = videosRes.status === 'fulfilled' ? videosRes.value : [];
+  const articles = articlesRes.status === 'fulfilled' ? articlesRes.value : [];
 
   const hasAny =
     posts.length > 0 || gallery.length > 0 || videos.length > 0 || articles.length > 0;
@@ -156,7 +219,7 @@ export async function searchFirestoreDatabase(queryText: string, lang: Language)
 export async function saveSiteProfileToDb(profile: SiteProfile): Promise<void> {
   const path = 'site_profile/main';
   try {
-    await setDoc(doc(db, 'site_profile', 'main'), {
+    await setDoc(doc(requireDb(), 'site_profile', 'main'), {
       nameBn: profile.nameBn.trim().slice(0, 120),
       nameEn: profile.nameEn.trim().slice(0, 120),
       roleBn: profile.roleBn.trim().slice(0, 200),
@@ -170,7 +233,7 @@ export async function saveSiteProfileToDb(profile: SiteProfile): Promise<void> {
       availabilityBn: profile.availabilityBn.trim().slice(0, 200),
       availabilityEn: profile.availabilityEn.trim().slice(0, 200),
       email: profile.email.trim().slice(0, 160),
-      avatarUrl: profile.avatarUrl.trim().slice(0, 600),
+      avatarUrl: sanitizeImageField(profile.avatarUrl),
       facebookUrl: profile.facebookUrl.trim().slice(0, 300),
       instagramUrl: profile.instagramUrl.trim().slice(0, 300),
       linkedinUrl: profile.linkedinUrl.trim().slice(0, 300),
@@ -200,7 +263,7 @@ export async function savePostToDb(
     contentEn: post.contentEn.trim().slice(0, 4000),
     dateLabelBn: post.dateLabelBn.trim().slice(0, 80),
     dateLabelEn: post.dateLabelEn.trim().slice(0, 80),
-    imageUrl: (post.imageUrl ?? '').trim().slice(0, 600),
+    imageUrl: sanitizeImageField(post.imageUrl),
     likes: Math.max(0, Math.floor(post.likes || 0)),
     published: Boolean(post.published),
     updatedAt: serverTimestamp(),
@@ -208,10 +271,10 @@ export async function savePostToDb(
 
   try {
     if (existingId) {
-      await updateDoc(doc(db, 'posts', existingId), payload);
+      await updateDoc(doc(requireDb(), 'posts', existingId), payload);
       return existingId;
     }
-    const created = await addDoc(collection(db, 'posts'), {
+    const created = await addDoc(collection(requireDb(), 'posts'), {
       ...payload,
       authorUid,
       createdAt: serverTimestamp(),
@@ -238,7 +301,7 @@ export async function saveGalleryToDb(
     dateLabelBn: item.dateLabelBn.trim().slice(0, 80),
     dateLabelEn: item.dateLabelEn.trim().slice(0, 80),
     exif: item.exif.trim().slice(0, 200),
-    imageUrl: (item.imageUrl ?? '').trim().slice(0, 600),
+    imageUrl: sanitizeImageField(item.imageUrl),
     featured: Boolean(item.featured),
     published: Boolean(item.published),
     updatedAt: serverTimestamp(),
@@ -246,10 +309,10 @@ export async function saveGalleryToDb(
 
   try {
     if (existingId) {
-      await updateDoc(doc(db, 'gallery', existingId), payload);
+      await updateDoc(doc(requireDb(), 'gallery', existingId), payload);
       return existingId;
     }
-    const created = await addDoc(collection(db, 'gallery'), {
+    const created = await addDoc(collection(requireDb(), 'gallery'), {
       ...payload,
       authorUid,
       createdAt: serverTimestamp(),
@@ -276,7 +339,7 @@ export async function saveVideoToDb(
     dateLabelEn: video.dateLabelEn.trim().slice(0, 80),
     viewsLabelBn: video.viewsLabelBn.trim().slice(0, 80),
     viewsLabelEn: video.viewsLabelEn.trim().slice(0, 80),
-    thumbnailUrl: (video.thumbnailUrl ?? '').trim().slice(0, 600),
+    thumbnailUrl: sanitizeImageField(video.thumbnailUrl),
     youtubeUrl: (video.youtubeUrl ?? '').trim().slice(0, 400),
     published: Boolean(video.published),
     updatedAt: serverTimestamp(),
@@ -284,10 +347,10 @@ export async function saveVideoToDb(
 
   try {
     if (existingId) {
-      await updateDoc(doc(db, 'videos', existingId), payload);
+      await updateDoc(doc(requireDb(), 'videos', existingId), payload);
       return existingId;
     }
-    const created = await addDoc(collection(db, 'videos'), {
+    const created = await addDoc(collection(requireDb(), 'videos'), {
       ...payload,
       authorUid,
       createdAt: serverTimestamp(),
@@ -316,17 +379,17 @@ export async function saveArticleToDb(
     dateLabelBn: article.dateLabelBn.trim().slice(0, 80),
     dateLabelEn: article.dateLabelEn.trim().slice(0, 80),
     readMinutes: Math.max(1, Math.min(180, Math.floor(article.readMinutes || 4))),
-    coverUrl: (article.coverUrl ?? '').trim().slice(0, 600),
+    coverUrl: sanitizeImageField(article.coverUrl),
     published: Boolean(article.published),
     updatedAt: serverTimestamp(),
   };
 
   try {
     if (existingId) {
-      await updateDoc(doc(db, 'articles', existingId), payload);
+      await updateDoc(doc(requireDb(), 'articles', existingId), payload);
       return existingId;
     }
-    const created = await addDoc(collection(db, 'articles'), {
+    const created = await addDoc(collection(requireDb(), 'articles'), {
       ...payload,
       authorUid,
       createdAt: serverTimestamp(),
@@ -342,7 +405,7 @@ export async function deleteDocumentFromDb(
   id: string
 ): Promise<void> {
   try {
-    await deleteDoc(doc(db, colName, id));
+    await deleteDoc(doc(requireDb(), colName, id));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `${colName}/${id}`);
   }
@@ -350,7 +413,7 @@ export async function deleteDocumentFromDb(
 
 export async function submitContactMessageToDb(input: ContactFormInput): Promise<string> {
   try {
-    const created = await addDoc(collection(db, 'messages'), {
+    const created = await addDoc(collection(requireDb(), 'messages'), {
       name: input.name.trim().slice(0, 120),
       email: input.email.trim().slice(0, 160),
       subject: input.subject.trim().slice(0, 200),
@@ -366,7 +429,7 @@ export async function submitContactMessageToDb(input: ContactFormInput): Promise
 
 export async function fetchMessagesForAdmin(): Promise<ContactMessage[]> {
   try {
-    const q = query(collection(db, 'messages'), limit(50));
+    const q = query(collection(requireDb(), 'messages'), limit(50));
     const snap = await getDocs(q);
     return snap.docs.map((d) => {
       const data = d.data() as Record<string, unknown>;
@@ -387,7 +450,7 @@ export async function fetchMessagesForAdmin(): Promise<ContactMessage[]> {
 
 export async function toggleMessageReadInDb(id: string, read: boolean): Promise<void> {
   try {
-    await updateDoc(doc(db, 'messages', id), { read });
+    await updateDoc(doc(requireDb(), 'messages', id), { read });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `messages/${id}`);
   }
@@ -395,15 +458,15 @@ export async function toggleMessageReadInDb(id: string, read: boolean): Promise<
 
 export async function seedInitialContentToDb(authorUid: string): Promise<void> {
   try {
-    const batch = writeBatch(db);
+    const batch = writeBatch(requireDb());
 
-    batch.set(doc(db, 'site_profile', 'main'), {
+    batch.set(doc(requireDb(), 'site_profile', 'main'), {
       ...DEFAULT_PROFILE,
       updatedAt: serverTimestamp(),
     });
 
     for (const post of INITIAL_POSTS) {
-      batch.set(doc(db, 'posts', post.id), {
+      batch.set(doc(requireDb(), 'posts', post.id), {
         category: post.category,
         titleBn: post.titleBn,
         titleEn: post.titleEn,
@@ -421,7 +484,7 @@ export async function seedInitialContentToDb(authorUid: string): Promise<void> {
     }
 
     for (const item of INITIAL_GALLERY) {
-      batch.set(doc(db, 'gallery', item.id), {
+      batch.set(doc(requireDb(), 'gallery', item.id), {
         category: item.category,
         titleBn: item.titleBn,
         titleEn: item.titleEn,
@@ -442,7 +505,7 @@ export async function seedInitialContentToDb(authorUid: string): Promise<void> {
     }
 
     for (const video of INITIAL_VIDEOS) {
-      batch.set(doc(db, 'videos', video.id), {
+      batch.set(doc(requireDb(), 'videos', video.id), {
         category: video.category,
         titleBn: video.titleBn,
         titleEn: video.titleEn,
@@ -463,7 +526,7 @@ export async function seedInitialContentToDb(authorUid: string): Promise<void> {
     }
 
     for (const article of INITIAL_ARTICLES) {
-      batch.set(doc(db, 'articles', article.id), {
+      batch.set(doc(requireDb(), 'articles', article.id), {
         category: article.category,
         titleBn: article.titleBn,
         titleEn: article.titleEn,
