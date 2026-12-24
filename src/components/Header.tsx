@@ -3,7 +3,7 @@ import { Menu, Moon, Search, Sun, X } from 'lucide-react';
 import type { Language, ThemeMode } from '../types/portfolio';
 import type { SiteTextsDoc } from '../data/siteTexts';
 import { getUiCopy } from '../i18n/copy';
-import { SafeImage } from './SafeImage';
+import { optimizeCloudinaryUrl, SafeImage } from './SafeImage';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface HeaderProps {
@@ -111,7 +111,7 @@ export function Header({
         >
           <span className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-[#DDD7CB] bg-gradient-to-br from-[#FAF8F3] to-blue-50/70 dark:border-slate-700 dark:from-slate-800 dark:to-slate-900">
             <SafeImage
-              src={avatarUrl}
+              src={optimizeCloudinaryUrl(avatarUrl, 96, true)}
               alt={name}
               fallbackTitle={name}
               fallbackVariant="monolith"

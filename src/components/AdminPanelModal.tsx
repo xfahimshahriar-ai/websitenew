@@ -70,25 +70,21 @@ import {
   type SiteTextsDoc,
 } from '../data/siteTexts';
 import type {
-  ArticleCategoryKey,
   ArticleItem,
   CareGuideItem,
   ContactMessage,
   FaqItem,
-  GalleryCategoryKey,
   GalleryItem,
   GuideUrgency,
   Language,
   MilestoneCategory,
   MilestoneItem,
-  PostCategoryKey,
   PostItem,
   ResourceSubjectKey,
   ResourceTypeKey,
   SiteProfile,
   StudyResourceItem,
   ThemeMode,
-  VideoCategoryKey,
   VideoItem,
 } from '../types/portfolio';
 import {

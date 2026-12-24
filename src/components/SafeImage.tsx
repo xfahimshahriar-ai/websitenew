@@ -1,5 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { ImageOff } from 'lucide-react';
+
+export function optimizeCloudinaryUrl(src: string | undefined, size: number, faceCrop = false): string {
+  const raw = (src ?? '').trim();
+  if (!raw || !raw.includes('res.cloudinary.com/') || !raw.includes('/upload/')) {
+    return raw;
+  }
+  if (/\/upload\/[^/]*(w_|c_fill|f_auto|q_auto)/.test(raw)) {
+    return raw;
+  }
+  const transform = faceCrop
+    ? `f_auto,q_auto,c_fill,g_face,w_${size},h_${size}`
+    : `f_auto,q_auto,w_${size}`;
+  return raw.replace('/upload/', `/upload/${transform}/`);
+}
 
 interface SafeImageProps {
   src?: string;
@@ -37,6 +51,7 @@ export function SafeImage({
 }: SafeImageProps) {
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(() => Boolean(src && src.startsWith('data:')));
+  const patternId = `grid-${fallbackVariant}-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const imgRef = useRef<HTMLImageElement | null>(null);
 
   useEffect(() => {
@@ -72,7 +87,7 @@ export function SafeImage({
           preserveAspectRatio="xMidYMid slice"
         >
           <defs>
-            <pattern id={`grid-${fallbackVariant}`} width="32" height="32" patternUnits="userSpaceOnUse">
+            <pattern id={patternId} width="32" height="32" patternUnits="userSpaceOnUse">
               <path
                 d="M 32 0 L 0 0 0 32"
                 fill="none"
@@ -81,7 +96,7 @@ export function SafeImage({
               />
             </pattern>
           </defs>
-          <rect width="320" height="200" fill={`url(#grid-${fallbackVariant})`} />
+          <rect width="320" height="200" fill={`url(#${patternId})`} />
           <circle
             cx="230"
             cy="88"

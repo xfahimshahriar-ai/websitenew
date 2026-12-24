@@ -3,7 +3,7 @@ import type { Language, SiteProfile } from '../types/portfolio';
 import type { SiteTextsDoc } from '../data/siteTexts';
 import { buildSocialLinks, pickLocalized } from '../utils/portfolioLogic';
 import { getUiCopy } from '../i18n/copy';
-import { SafeImage } from './SafeImage';
+import { optimizeCloudinaryUrl, SafeImage } from './SafeImage';
 import { SocialIcon } from './SocialIcon';
 import { RichText } from './RichText';
 
@@ -37,7 +37,7 @@ export function HeroSection({
         <div className="flex flex-col items-center">
           <div className="relative mb-5 aspect-square w-36 overflow-hidden rounded-full border-4 border-[#FAF8F3] bg-gradient-to-br from-[#FAF8F3] via-blue-50/60 to-[#E8E3D8] shadow-lg ring-1 ring-[#DDD7CB] sm:w-44 md:w-52 dark:border-slate-800 dark:from-slate-800 dark:via-slate-900 dark:to-blue-950/60 dark:ring-slate-700">
             <SafeImage
-              src={profile.avatarUrl}
+              src={optimizeCloudinaryUrl(profile.avatarUrl, 520, true)}
               alt={name}
               fallbackTitle={name}
               fallbackVariant="monolith"

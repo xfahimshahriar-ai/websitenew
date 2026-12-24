@@ -40,7 +40,6 @@ export function GallerySection({
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [displayIndex, setDisplayIndex] = useState<number | null>(null);
   const [dragOffsetX, setDragOffsetX] = useState(0);
-  const [isDragging, setIsDragging] = useState(false);
   const [isAnimating, setIsAnimating] = useState(false);
   const [stageWidth, setStageWidth] = useState(
     typeof window !== 'undefined' ? window.innerWidth : 1024
@@ -138,7 +137,6 @@ export function GallerySection({
     dragStartXRef.current = null;
     lastClosedAtRef.current = performance.now();
     setDragOffsetX(0);
-    setIsDragging(false);
     setIsAnimating(false);
     setSelectedIndex(null);
     setDisplayIndex(null);
@@ -165,7 +163,6 @@ export function GallerySection({
 
       isDraggingRef.current = false;
       isAnimatingRef.current = true;
-      setIsDragging(false);
       setIsAnimating(true);
       setDisplayIndex(targetIndex);
       // direction = 1 means moving to next (slide left -> negative offset)
@@ -186,7 +183,6 @@ export function GallerySection({
     if (animTimerRef.current) window.clearTimeout(animTimerRef.current);
     isDraggingRef.current = false;
     isAnimatingRef.current = true;
-    setIsDragging(false);
     setIsAnimating(true);
     setDisplayIndex(selectedIndex);
     setDragOffsetX(0);
@@ -219,7 +215,6 @@ export function GallerySection({
     dragStartXRef.current = e.clientX;
     dragStartTimeRef.current = performance.now();
     isDraggingRef.current = true;
-    setIsDragging(true);
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
@@ -247,7 +242,6 @@ export function GallerySection({
     const velocity = Math.abs(delta) / elapsed;
     dragStartXRef.current = null;
     isDraggingRef.current = false;
-    setIsDragging(false);
 
     const width = Math.max(320, stageRef.current?.clientWidth || stageWidth);
     const threshold = Math.max(SWIPE_MIN_DISTANCE, width * SWIPE_DISTANCE_RATIO);
@@ -269,7 +263,6 @@ export function GallerySection({
     if (dragStartXRef.current === null && !isDraggingRef.current) return;
     dragStartXRef.current = null;
     isDraggingRef.current = false;
-    setIsDragging(false);
     if (!isAnimatingRef.current) {
       snapBack();
     }

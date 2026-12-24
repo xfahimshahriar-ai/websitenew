@@ -215,6 +215,27 @@ export function parseCustomTagMap(siteTexts?: SiteTextsDoc): CustomTagAssignment
   }
 }
 
+let cachedConfigRaw: string | undefined;
+let cachedConfigVal: CustomCategoriesConfig = createEmptyCustomCategoriesConfig();
+let cachedTagMapRaw: string | undefined;
+let cachedTagMapVal: CustomTagAssignments = {};
+
+function getCachedConfig(siteTexts?: SiteTextsDoc): CustomCategoriesConfig {
+  const raw = siteTexts?.bn?.customCategoriesJson ?? siteTexts?.en?.customCategoriesJson;
+  if (raw === cachedConfigRaw) return cachedConfigVal;
+  cachedConfigRaw = raw;
+  cachedConfigVal = parseCustomCategoriesConfig(siteTexts);
+  return cachedConfigVal;
+}
+
+function getCachedTagMap(siteTexts?: SiteTextsDoc): CustomTagAssignments {
+  const raw = siteTexts?.bn?.customTagMapJson ?? siteTexts?.en?.customTagMapJson;
+  if (raw === cachedTagMapRaw) return cachedTagMapVal;
+  cachedTagMapRaw = raw;
+  cachedTagMapVal = parseCustomTagMap(siteTexts);
+  return cachedTagMapVal;
+}
+
 export function serializeCustomTagMap(map: CustomTagAssignments): string {
   const cleaned: CustomTagAssignments = {};
   for (const sec of CUSTOMIZABLE_SECTIONS) {
@@ -294,7 +315,7 @@ export function getAllCategoryLabel(
   siteTexts: SiteTextsDoc | undefined,
   lang: Language
 ): string {
-  const config = parseCustomCategoriesConfig(siteTexts);
+  const config = getCachedConfig(siteTexts);
   const renamed = config.renamed[section]?.all;
   const defaults = getDefaultLabel(section, 'all');
   if (lang === 'en') {
@@ -307,7 +328,7 @@ export function getAllCategoryLabelsRaw(
   section: CustomizableSection,
   siteTexts?: SiteTextsDoc
 ): { bn: string; en: string; isRenamed: boolean } {
-  const config = parseCustomCategoriesConfig(siteTexts);
+  const config = getCachedConfig(siteTexts);
   const renamed = config.renamed[section]?.all;
   const defaults = getDefaultLabel(section, 'all');
   return {
@@ -323,7 +344,7 @@ export function getSectionCategoryOptions(
   lang: Language,
   options?: { includeHidden?: boolean }
 ): ResolvedCategoryOption[] {
-  const config = parseCustomCategoriesConfig(siteTexts);
+  const config = getCachedConfig(siteTexts);
   const renamedMap = config.renamed[section] ?? {};
   const hiddenSet = new Set(config.hidden[section] ?? []);
   const customList = config.custom[section] ?? [];
@@ -371,10 +392,10 @@ export function resolveItemCategoryId(
   fallbackCategory: string,
   siteTexts?: SiteTextsDoc
 ): string {
-  const tagMap = parseCustomTagMap(siteTexts);
+  const tagMap = getCachedTagMap(siteTexts);
   const assigned = tagMap[section]?.[itemId];
   if (!assigned) return fallbackCategory;
-  const config = parseCustomCategoriesConfig(siteTexts);
+  const config = getCachedConfig(siteTexts);
   const defaultKeys = new Set<string>(DEFAULT_SECTION_CATEGORIES[section]);
   if (defaultKeys.has(assigned)) return assigned;
   const customMatch = (config.custom[section] ?? []).some((c) => c.id === assigned);

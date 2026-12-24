@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { ArrowUp, Check } from 'lucide-react';
 import {
@@ -47,9 +47,19 @@ import { ArticlesSection } from './components/ArticlesSection';
 import { FaqSection } from './components/FaqSection';
 import { ContactSection } from './components/ContactSection';
 import { Footer } from './components/Footer';
-import { DatabaseSearchModal } from './components/DatabaseSearchModal';
-import { AdminPanelModal } from './components/AdminPanelModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
+
+const DatabaseSearchModal = lazy(() =>
+  import('./components/DatabaseSearchModal').then((m) => ({
+    default: m.DatabaseSearchModal,
+  }))
+);
+
+const AdminPanelModal = lazy(() =>
+  import('./components/AdminPanelModal').then((m) => ({
+    default: m.AdminPanelModal,
+  }))
+);
 
 const STORAGE_KEYS = {
   theme: 'fs_portfolio_theme',
@@ -103,7 +113,7 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
   const [showScrollTop, setShowScrollTop] = useState(false);
 
-  const copy = getUiCopy(lang, siteTexts);
+  const copy = useMemo(() => getUiCopy(lang, siteTexts), [lang, siteTexts]);
 
   useEffect(() => {
     if (!auth) {
@@ -203,6 +213,7 @@ export default function App() {
   }, [profile.avatarUrl]);
 
   useEffect(() => {
+    const timers: number[] = [];
     const checkRouteParams = () => {
       try {
         const params = new URLSearchParams(window.location.search);
@@ -212,17 +223,21 @@ export default function App() {
         const deepArticle = params.get('article');
         if (deepArticle) {
           setFocusedArticleId(deepArticle);
-          window.setTimeout(() => {
-            document.getElementById('articles')?.scrollIntoView({ behavior: 'smooth' });
-          }, 150);
+          timers.push(
+            window.setTimeout(() => {
+              document.getElementById('articles')?.scrollIntoView({ behavior: 'smooth' });
+            }, 150)
+          );
         }
         const deepPost = params.get('post');
         if (deepPost) {
-          window.setTimeout(() => {
-            document
-              .getElementById(`item-post-${deepPost}`)
-              ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }, 250);
+          timers.push(
+            window.setTimeout(() => {
+              document
+                .getElementById(`item-post-${deepPost}`)
+                ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 250)
+          );
         }
       } catch {
         // ignore URL parse errors
@@ -230,7 +245,10 @@ export default function App() {
     };
     checkRouteParams();
     window.addEventListener('hashchange', checkRouteParams);
-    return () => window.removeEventListener('hashchange', checkRouteParams);
+    return () => {
+      timers.forEach((id) => window.clearTimeout(id));
+      window.removeEventListener('hashchange', checkRouteParams);
+    };
   }, []);
 
   useEffect(() => {
@@ -264,37 +282,60 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  const showToast = (message: string) => setToast(message);
+  const showToast = useCallback((message: string) => setToast(message), []);
 
-  const handleToggleTheme = () => {
+  const handleToggleTheme = useCallback(() => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  };
+  }, []);
 
-  const handleSetLang = (nextLang: Language) => {
+  const handleSetLang = useCallback((nextLang: Language) => {
     setLang(nextLang);
-  };
+  }, []);
 
-  const handleUnconfiguredMessagingClick = (platformLabel: string) => {
-    showToast(copy.toasts.messagingNotSet(platformLabel));
-    document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  const handleSendMessage = async (input: ContactFormInput) => {
-    const dbPromise = submitContactMessageToDb(input);
-    const emailPromise = sendContactEmailToGmail(input).then((res) => {
-      if (!res.sent && !res.needsActivation) {
-        throw new Error(res.message || 'Email delivery failed.');
+  const handleOpenSearch = useCallback(() => setSearchOpen(true), []);
+  const handleCloseSearch = useCallback(() => setSearchOpen(false), []);
+  const handleOpenAdmin = useCallback(() => setAdminOpen(true), []);
+  const handleCloseAdmin = useCallback(() => {
+    setAdminOpen(false);
+    try {
+      if (window.location.hash === '#admin') {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
       }
-      return res;
-    });
+    } catch {
+      // ignore history errors
+    }
+  }, []);
+  const handleClearGalleryFocus = useCallback(() => setFocusedGalleryId(null), []);
+  const handleClearVideoFocus = useCallback(() => setFocusedVideoId(null), []);
+  const handleClearArticleFocus = useCallback(() => setFocusedArticleId(null), []);
 
-    // Keep background rejections handled safely once either succeeds
-    dbPromise.catch(() => undefined);
-    emailPromise.catch(() => undefined);
+  const handleUnconfiguredMessagingClick = useCallback(
+    (platformLabel: string) => {
+      showToast(copy.toasts.messagingNotSet(platformLabel));
+      document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
+    },
+    [copy.toasts, showToast]
+  );
 
-    await Promise.any([dbPromise, emailPromise]);
-    showToast(copy.toasts.messageSent);
-  };
+  const handleSendMessage = useCallback(
+    async (input: ContactFormInput) => {
+      const dbPromise = submitContactMessageToDb(input);
+      const emailPromise = sendContactEmailToGmail(input).then((res) => {
+        if (!res.sent && !res.needsActivation) {
+          throw new Error(res.message || 'Email delivery failed.');
+        }
+        return res;
+      });
+
+      // Keep background rejections handled safely once either succeeds
+      dbPromise.catch(() => undefined);
+      emailPromise.catch(() => undefined);
+
+      await Promise.any([dbPromise, emailPromise]);
+      showToast(copy.toasts.messageSent);
+    },
+    [copy.toasts.messageSent, showToast]
+  );
 
   const handleSelectSearchResult = (result: SearchResultItem) => {
     if (result.type === 'post') {
@@ -351,7 +392,7 @@ export default function App() {
         siteTexts={siteTexts}
         onToggleTheme={handleToggleTheme}
         onSetLang={handleSetLang}
-        onOpenSearch={() => setSearchOpen(true)}
+        onOpenSearch={handleOpenSearch}
       />
 
       <main>
@@ -359,7 +400,7 @@ export default function App() {
           profile={profile}
           lang={lang}
           siteTexts={siteTexts}
-          onOpenSearch={() => setSearchOpen(true)}
+          onOpenSearch={handleOpenSearch}
         />
 
         <PostsSection
@@ -374,7 +415,7 @@ export default function App() {
           lang={lang}
           siteTexts={siteTexts}
           focusedId={focusedGalleryId}
-          onClearFocus={() => setFocusedGalleryId(null)}
+          onClearFocus={handleClearGalleryFocus}
         />
 
         <VideosSection
@@ -382,7 +423,7 @@ export default function App() {
           lang={lang}
           siteTexts={siteTexts}
           focusedId={focusedVideoId}
-          onClearFocus={() => setFocusedVideoId(null)}
+          onClearFocus={handleClearVideoFocus}
         />
 
         <ArticlesSection
@@ -390,7 +431,7 @@ export default function App() {
           lang={lang}
           siteTexts={siteTexts}
           focusedId={focusedArticleId}
-          onClearFocus={() => setFocusedArticleId(null)}
+          onClearFocus={handleClearArticleFocus}
           onToast={showToast}
         />
 
@@ -431,41 +472,40 @@ export default function App() {
         profile={profile}
         lang={lang}
         siteTexts={siteTexts}
-        onOpenAdmin={() => setAdminOpen(true)}
+        onOpenAdmin={handleOpenAdmin}
       />
 
-      <DatabaseSearchModal
-        isOpen={searchOpen}
-        lang={lang}
-        siteTexts={siteTexts}
-        fallbackData={searchFallbackData}
-        onClose={() => setSearchOpen(false)}
-        onSelectResult={handleSelectSearchResult}
-      />
+      {searchOpen && (
+        <Suspense fallback={null}>
+          <DatabaseSearchModal
+            isOpen={searchOpen}
+            lang={lang}
+            siteTexts={siteTexts}
+            fallbackData={searchFallbackData}
+            onClose={handleCloseSearch}
+            onSelectResult={handleSelectSearchResult}
+          />
+        </Suspense>
+      )}
 
-      <AdminPanelModal
-        isOpen={adminOpen}
-        lang={lang}
-        theme={theme}
-        user={user}
-        authReady={authReady}
-        currentProfile={profile}
-        currentSiteTexts={siteTexts}
-        onToggleTheme={handleToggleTheme}
-        onSetLang={handleSetLang}
-        onClose={() => {
-          setAdminOpen(false);
-          try {
-            if (window.location.hash === '#admin') {
-              window.history.replaceState(null, '', window.location.pathname + window.location.search);
-            }
-          } catch {
-            // ignore history errors
-          }
-        }}
-        onDataChanged={refreshFromDatabase}
-        onToast={showToast}
-      />
+      {adminOpen && (
+        <Suspense fallback={null}>
+          <AdminPanelModal
+            isOpen={adminOpen}
+            lang={lang}
+            theme={theme}
+            user={user}
+            authReady={authReady}
+            currentProfile={profile}
+            currentSiteTexts={siteTexts}
+            onToggleTheme={handleToggleTheme}
+            onSetLang={handleSetLang}
+            onClose={handleCloseAdmin}
+            onDataChanged={refreshFromDatabase}
+            onToast={showToast}
+          />
+        </Suspense>
+      )}
 
       {showScrollTop && (
         <button
