@@ -1,13 +1,18 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Share2 } from 'lucide-react';
-import type { Language, PostCategoryKey, PostItem } from '../types/portfolio';
+import type { Language, PostItem } from '../types/portfolio';
 import type { SiteTextsDoc } from '../data/siteTexts';
 import {
   buildShareUrl,
-  filterByCategoryAndQuery,
   pickLocalized,
 } from '../utils/portfolioLogic';
-import { CATEGORY_LABELS, getUiCopy } from '../i18n/copy';
+import {
+  getAllCategoryLabel,
+  getSectionCategoryOptions,
+  resolveItemCategoryId,
+  resolveItemCategoryLabel,
+} from '../utils/customCategories';
+import { getUiCopy } from '../i18n/copy';
 import { SafeImage } from './SafeImage';
 import { RichText } from './RichText';
 
@@ -18,7 +23,6 @@ interface PostsSectionProps {
   onToast?: (message: string) => void;
 }
 
-const POST_CATEGORIES: PostCategoryKey[] = ['all', 'dental', 'tech', 'personal'];
 const MAX_VISIBLE_POSTS = 5;
 
 export function PostsSection({
@@ -27,11 +31,29 @@ export function PostsSection({
   siteTexts,
   onToast,
 }: PostsSectionProps) {
-  const [activeCategory, setActiveCategory] = useState<PostCategoryKey>('all');
+  const [activeCategory, setActiveCategory] = useState<string>('all');
   const [expanded, setExpanded] = useState(false);
   const [expandedPostIds, setExpandedPostIds] = useState<Record<string, boolean>>({});
   const ui = getUiCopy(lang, siteTexts);
   const copy = ui.posts;
+
+  const categoryOptions = useMemo(
+    () => getSectionCategoryOptions('post', siteTexts, lang),
+    [siteTexts, lang]
+  );
+  const allTabLabel = useMemo(
+    () => getAllCategoryLabel('post', siteTexts, lang),
+    [siteTexts, lang]
+  );
+
+  useEffect(() => {
+    if (
+      activeCategory !== 'all' &&
+      !categoryOptions.some((opt) => opt.id === activeCategory)
+    ) {
+      setActiveCategory('all');
+    }
+  }, [activeCategory, categoryOptions]);
 
   const togglePostExpand = (id: string) => {
     setExpandedPostIds((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -64,13 +86,14 @@ export function PostsSection({
 
   const filteredPosts = useMemo(
     () =>
-      filterByCategoryAndQuery(
-        posts,
-        activeCategory,
-        '',
-        (post) => `${post.titleBn} ${post.titleEn} ${post.contentBn} ${post.contentEn}`
-      ),
-    [posts, activeCategory]
+      activeCategory === 'all'
+        ? posts
+        : posts.filter(
+            (post) =>
+              resolveItemCategoryId('post', post.id, post.category, siteTexts) ===
+              activeCategory
+          ),
+    [posts, activeCategory, siteTexts]
   );
 
   const visiblePosts = expanded ? filteredPosts : filteredPosts.slice(0, MAX_VISIBLE_POSTS);
@@ -97,23 +120,23 @@ export function PostsSection({
             aria-label={lang === 'en' ? 'Post category filter' : 'পোস্ট ক্যাটাগরি ফিল্টার'}
             className="glass-tablist flex flex-wrap items-center justify-center gap-1 rounded-xl p-1"
           >
-            {POST_CATEGORIES.map((category) => {
-              const isActive = activeCategory === category;
+            {[{ id: 'all', label: allTabLabel }, ...categoryOptions].map((category) => {
+              const isActive = activeCategory === category.id;
               return (
                 <button
-                  key={category}
+                  key={category.id}
                   type="button"
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => {
-                    setActiveCategory(category);
+                    setActiveCategory(category.id);
                     setExpanded(false);
                   }}
                   className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium ${
                     isActive ? 'btn-glass-tab-active' : 'btn-glass-tab'
                   }`}
                 >
-                  {CATEGORY_LABELS.post[category][lang]}
+                  {category.label}
                 </button>
               );
             })}
@@ -156,7 +179,7 @@ export function PostsSection({
                       <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
                         <div className="flex items-center gap-2">
                           <span className="font-medium text-blue-600 dark:text-blue-400">
-                            {CATEGORY_LABELS.post[post.category][lang]}
+                            {resolveItemCategoryLabel('post', post.id, post.category, siteTexts, lang)}
                           </span>
                           {dateLabel && (
                             <>

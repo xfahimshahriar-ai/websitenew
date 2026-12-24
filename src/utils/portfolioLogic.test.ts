@@ -35,6 +35,19 @@ import {
   INITIAL_VIDEOS,
 } from '../data/seedData';
 import { EMPTY_SITE_TEXTS, resolveSiteText, sanitizeSiteTextMap } from '../data/siteTexts';
+import {
+  addCustomCategory,
+  applyCustomTagAssignment,
+  deleteCustomCategory,
+  getAllCategoryLabel,
+  getSectionCategoryOptions,
+  preserveCustomCategoryKeys,
+  renameDefaultCategory,
+  resolveItemCategoryId,
+  resolveItemCategoryLabel,
+  toSafeFirestoreCategory,
+  toggleHideDefaultCategory,
+} from './customCategories';
 
 test('validateContactForm validates both Bangla and English error messages', () => {
   const bnInvalid = validateContactForm(
@@ -291,3 +304,54 @@ test('sanitizeLinkUrl and parseInlineRichText support safe hyperlinks, auto-URLs
   assert.deepEqual(unsafe, [{ type: 'text', text: 'Click', bold: false }]);
 });
 
+test('customCategories supports renaming defaults, adding/deleting custom tags, hiding, safe Firestore fallback, and sanitization', () => {
+  let state = EMPTY_SITE_TEXTS;
+
+  // Rename default 'dental' and 'all' tabs for posts
+  state = renameDefaultCategory(state, 'post', 'dental', 'ক্লিনিক্যাল টিপস', 'Clinical Tips');
+  state = renameDefaultCategory(state, 'post', 'all', 'সব পোস্ট', 'All Posts');
+  assert.equal(getAllCategoryLabel('post', state, 'bn'), 'সব পোস্ট');
+  assert.equal(getAllCategoryLabel('post', state, 'en'), 'All Posts');
+  assert.equal(resolveItemCategoryLabel('post', 'p1', 'dental', state, 'bn'), 'ক্লিনিক্যাল টিপস');
+  assert.equal(resolveItemCategoryLabel('post', 'p1', 'dental', state, 'en'), 'Clinical Tips');
+
+  // Add a custom tag (including Bangla-only label)
+  const added = addCustomCategory(state, 'post', 'কেস স্টাডি', 'Case Study');
+  assert.ok(added);
+  state = added.nextSiteTexts;
+  const tagId = added.created.id;
+  assert.ok(tagId.startsWith('custom-'));
+
+  // Assign custom tag to post p2 and verify safe Firestore base category
+  const assigned = applyCustomTagAssignment(state, 'post', 'p2', tagId);
+  assert.equal(assigned.changed, true);
+  state = assigned.nextSiteTexts;
+  assert.equal(toSafeFirestoreCategory('post', tagId), 'dental');
+  assert.equal(toSafeFirestoreCategory('post', 'personal'), 'personal');
+  assert.equal(resolveItemCategoryId('post', 'p2', 'dental', state), tagId);
+  assert.equal(resolveItemCategoryLabel('post', 'p2', 'dental', state, 'bn'), 'কেস স্টাডি');
+
+  // Hide a default category and confirm it's excluded unless includeHidden is true
+  state = toggleHideDefaultCategory(state, 'post', 'tech');
+  assert.equal(getSectionCategoryOptions('post', state, 'en').some((o) => o.id === 'tech'), false);
+  assert.equal(
+    getSectionCategoryOptions('post', state, 'en', { includeHidden: true }).some((o) => o.id === 'tech'),
+    true
+  );
+
+  // Sanitization round-trip preserves extended JSON keys
+  const sanitized = {
+    bn: sanitizeSiteTextMap(state.bn),
+    en: sanitizeSiteTextMap(state.en),
+  };
+  assert.equal(resolveItemCategoryLabel('post', 'p2', 'dental', sanitized, 'en'), 'Case Study');
+
+  // Resetting plain site texts preserves custom category config & assignments
+  const preserved = preserveCustomCategoryKeys(sanitized, EMPTY_SITE_TEXTS);
+  assert.equal(resolveItemCategoryLabel('post', 'p2', 'dental', preserved, 'bn'), 'কেস স্টাডি');
+
+  // Deleting custom tag cleans up item assignment and falls back to base category
+  state = deleteCustomCategory(state, 'post', tagId);
+  assert.equal(resolveItemCategoryId('post', 'p2', 'dental', state), 'dental');
+  assert.equal(resolveItemCategoryLabel('post', 'p2', 'dental', state, 'bn'), 'ক্লিনিক্যাল টিপস');
+});

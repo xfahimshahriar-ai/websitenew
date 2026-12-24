@@ -104,7 +104,9 @@ export type SiteTextKey =
   | 'scrollToTop'
   | 'footerRights'
   | 'toastCopied'
-  | 'toastMessageSent';
+  | 'toastMessageSent'
+  | 'customCategoriesJson'
+  | 'customTagMapJson';
 
 export type SiteTextOverrides = Partial<Record<SiteTextKey, string>>;
 
@@ -265,13 +267,27 @@ export function resolveSiteText(
   return lang === 'en' ? field.defaultEn : field.defaultBn;
 }
 
+export const EXTENDED_SITE_TEXT_KEYS: ReadonlySet<SiteTextKey> = new Set<SiteTextKey>([
+  'customCategoriesJson',
+  'customTagMapJson',
+]);
+
+const EXTENDED_SITE_TEXT_MAX_LEN = 20000;
+const DEFAULT_SITE_TEXT_MAX_LEN = 600;
+
 export function sanitizeSiteTextMap(raw: unknown): SiteTextOverrides {
   const out: SiteTextOverrides = {};
   if (!raw || typeof raw !== 'object') return out;
-  const validKeys = new Set<string>(SITE_TEXT_FIELDS.map((f) => f.key));
+  const validKeys = new Set<string>([
+    ...SITE_TEXT_FIELDS.map((f) => f.key),
+    ...EXTENDED_SITE_TEXT_KEYS,
+  ]);
   for (const [key, val] of Object.entries(raw as Record<string, unknown>)) {
     if (validKeys.has(key) && typeof val === 'string') {
-      const trimmed = val.trim().slice(0, 600);
+      const maxLen = EXTENDED_SITE_TEXT_KEYS.has(key as SiteTextKey)
+        ? EXTENDED_SITE_TEXT_MAX_LEN
+        : DEFAULT_SITE_TEXT_MAX_LEN;
+      const trimmed = val.trim().slice(0, maxLen);
       if (trimmed) out[key as SiteTextKey] = trimmed;
     }
   }

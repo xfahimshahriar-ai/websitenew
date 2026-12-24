@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
-import type { GalleryCategoryKey, GalleryItem, Language } from '../types/portfolio';
+import type { GalleryItem, Language } from '../types/portfolio';
 import type { SiteTextsDoc } from '../data/siteTexts';
 import {
-  filterByCategoryAndQuery,
   formatNumberForLang,
   pickLocalized,
 } from '../utils/portfolioLogic';
-import { CATEGORY_LABELS, getUiCopy } from '../i18n/copy';
+import {
+  getAllCategoryLabel,
+  getSectionCategoryOptions,
+  resolveItemCategoryId,
+} from '../utils/customCategories';
+import { getUiCopy } from '../i18n/copy';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { SafeImage } from './SafeImage';
 
@@ -20,7 +24,6 @@ interface GallerySectionProps {
   onClearFocus?: () => void;
 }
 
-const GALLERY_CATEGORIES: GalleryCategoryKey[] = ['all', 'campus', 'clinical', 'city', 'design'];
 const SWIPE_DISTANCE_RATIO = 0.14;
 const SWIPE_MIN_DISTANCE = 44;
 const SWIPE_VELOCITY_THRESHOLD = 0.36; // px per ms
@@ -33,7 +36,7 @@ export function GallerySection({
   focusedId,
   onClearFocus,
 }: GallerySectionProps) {
-  const [activeCategory, setActiveCategory] = useState<GalleryCategoryKey>('all');
+  const [activeCategory, setActiveCategory] = useState<string>('all');
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [displayIndex, setDisplayIndex] = useState<number | null>(null);
   const [dragOffsetX, setDragOffsetX] = useState(0);
@@ -53,15 +56,34 @@ export function GallerySection({
   const copy = getUiCopy(lang, siteTexts).gallery;
   useBodyScrollLock(selectedIndex !== null);
 
+  const categoryOptions = useMemo(
+    () => getSectionCategoryOptions('gallery', siteTexts, lang),
+    [siteTexts, lang]
+  );
+  const allTabLabel = useMemo(
+    () => getAllCategoryLabel('gallery', siteTexts, lang),
+    [siteTexts, lang]
+  );
+
+  useEffect(() => {
+    if (
+      activeCategory !== 'all' &&
+      !categoryOptions.some((opt) => opt.id === activeCategory)
+    ) {
+      setActiveCategory('all');
+    }
+  }, [activeCategory, categoryOptions]);
+
   const filteredItems = useMemo(
     () =>
-      filterByCategoryAndQuery(
-        items,
-        activeCategory,
-        '',
-        (item) => `${item.titleBn} ${item.titleEn} ${item.locationBn} ${item.locationEn}`
-      ),
-    [items, activeCategory]
+      activeCategory === 'all'
+        ? items
+        : items.filter(
+            (item) =>
+              resolveItemCategoryId('gallery', item.id, item.category, siteTexts) ===
+              activeCategory
+          ),
+    [items, activeCategory, siteTexts]
   );
 
   const total = filteredItems.length;
@@ -341,23 +363,23 @@ export function GallerySection({
             aria-label={lang === 'en' ? 'Gallery category filter' : 'গ্যালারি ক্যাটাগরি ফিল্টার'}
             className="glass-tablist flex flex-wrap items-center justify-center gap-1 rounded-xl p-1"
           >
-            {GALLERY_CATEGORIES.map((category) => {
-              const isActive = activeCategory === category;
+            {[{ id: 'all', label: allTabLabel }, ...categoryOptions].map((category) => {
+              const isActive = activeCategory === category.id;
               return (
                 <button
-                  key={category}
+                  key={category.id}
                   type="button"
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => {
-                    setActiveCategory(category);
+                    setActiveCategory(category.id);
                     closeLightbox();
                   }}
                   className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium ${
                     isActive ? 'btn-glass-tab-active' : 'btn-glass-tab'
                   }`}
                 >
-                  {CATEGORY_LABELS.gallery[category][lang]}
+                  {category.label}
                 </button>
               );
             })}

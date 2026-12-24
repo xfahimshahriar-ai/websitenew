@@ -31,6 +31,7 @@ import {
   Search,
   ShieldCheck,
   Sun,
+  Tag,
   Trash2,
   Type,
   Upload,
@@ -96,13 +97,26 @@ import {
   formatNumberForLang,
   isValidImageSource,
 } from '../utils/portfolioLogic';
+import {
+  addCustomCategory,
+  applyCustomTagAssignment,
+  preserveCustomCategoryKeys,
+  removeItemTagAssignment,
+  resolveItemCategoryId,
+  resolveItemCategoryLabel,
+  toSafeFirestoreCategory,
+  type CustomizableSection,
+} from '../utils/customCategories';
 import { CATEGORY_LABELS } from '../i18n/copy';
+import { AdminCategoriesTab } from './AdminCategoriesTab';
+import { CategoryTagField } from './CategoryTagField';
 import { ImageUploadField } from './ImageUploadField';
 
 type AdminTab =
   | 'overview'
   | 'profile'
   | 'texts'
+  | 'categories'
   | 'posts'
   | 'gallery'
   | 'videos'
@@ -200,6 +214,7 @@ export function AdminPanelModal({
   );
 
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
+  const [categorySection, setCategorySection] = useState<CustomizableSection>('post');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [statusNote, setStatusNote] = useState('');
@@ -349,7 +364,7 @@ export function AdminPanelModal({
 
   const [editingPostId, setEditingPostId] = useState<string | null>(null);
   const [postForm, setPostForm] = useState({
-    category: 'dental' as Exclude<PostCategoryKey, 'all'>,
+    category: 'dental' as string,
     titleBn: '',
     titleEn: '',
     contentBn: '',
@@ -360,7 +375,7 @@ export function AdminPanelModal({
 
   const [editingGalleryId, setEditingGalleryId] = useState<string | null>(null);
   const [galleryForm, setGalleryForm] = useState({
-    category: 'campus' as Exclude<GalleryCategoryKey, 'all'>,
+    category: 'campus' as string,
     titleBn: '',
     titleEn: '',
     locationBn: '',
@@ -375,7 +390,7 @@ export function AdminPanelModal({
 
   const [editingVideoId, setEditingVideoId] = useState<string | null>(null);
   const [videoForm, setVideoForm] = useState({
-    category: 'dental' as Exclude<VideoCategoryKey, 'all'>,
+    category: 'dental' as string,
     titleBn: '',
     titleEn: '',
     descriptionBn: '',
@@ -388,7 +403,7 @@ export function AdminPanelModal({
 
   const [editingArticleId, setEditingArticleId] = useState<string | null>(null);
   const [articleForm, setArticleForm] = useState({
-    category: 'dentistry' as Exclude<ArticleCategoryKey, 'all'>,
+    category: 'dentistry' as string,
     titleBn: '',
     titleEn: '',
     subtitleBn: '',
@@ -611,12 +626,69 @@ export function AdminPanelModal({
   };
 
   const handleResetSiteTexts = () => {
-    setSiteTextsDraft(EMPTY_SITE_TEXTS);
+    setSiteTextsDraft((prev) => preserveCustomCategoryKeys(prev, EMPTY_SITE_TEXTS));
     setStatusNote(
       isEn
-        ? 'Fields cleared to defaults. Click Save All Texts to publish.'
-        : 'ডিফল্ট লেখায় রিসেট করা হয়েছে। লাইভ করতে সংরক্ষণ বাটনে ক্লিক করুন।'
+        ? 'Fields cleared to defaults (custom tags preserved). Click Save All Texts to publish.'
+        : 'ডিফল্ট লেখায় রিসেট করা হয়েছে (কাস্টম ট্যাগ অক্ষুণ্ণ থাকবে)। লাইভ করতে সংরক্ষণ বাটনে ক্লিক করুন।'
     );
+  };
+
+  const handleSaveCategories = async (nextTexts: SiteTextsDoc) => {
+    if (!user) return;
+    setBusy(true);
+    setError('');
+    try {
+      await saveSiteTextsToDb(nextTexts);
+      setSiteTextsDraft(nextTexts);
+      await onDataChanged();
+      const note = isEn
+        ? 'Categories & tags saved live!'
+        : 'সকল ক্যাটাগরি ও ট্যাগ সফলভাবে সংরক্ষিত হয়েছে!';
+      setStatusNote(note);
+      onToast(note);
+    } catch (err) {
+      setError(formatAdminError(err, isEn, 'Failed to save categories.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleQuickAddTag = async (
+    section: CustomizableSection,
+    labelBn: string,
+    labelEn: string
+  ): Promise<string | null> => {
+    if (!user) return null;
+    const created = addCustomCategory(siteTextsDraft, section, labelBn, labelEn);
+    if (!created) {
+      setError(
+        isEn
+          ? 'Could not add tag. Maximum limit reached or invalid name.'
+          : 'ট্যাগ যোগ করা যায়নি। সঠিক নাম দিন।'
+      );
+      return null;
+    }
+    setError('');
+    try {
+      await saveSiteTextsToDb(created.nextSiteTexts);
+      setSiteTextsDraft(created.nextSiteTexts);
+      await onDataChanged();
+      onToast(
+        isEn
+          ? `Added tag "${created.created.en}"`
+          : `"${created.created.bn}" ট্যাগটি যোগ হয়েছে!`
+      );
+      return created.created.id;
+    } catch (err) {
+      setError(formatAdminError(err, isEn, 'Failed to add custom tag.'));
+      return null;
+    }
+  };
+
+  const handleManageTagsForSection = (section: CustomizableSection) => {
+    setCategorySection(section);
+    setActiveTab('categories');
   };
 
   const handleSavePost = async (e: FormEvent) => {
@@ -637,10 +709,10 @@ export function AdminPanelModal({
       const titleEn = postForm.titleEn.trim() || postForm.titleBn.trim();
       const contentBn = postForm.contentBn.trim() || postForm.contentEn.trim();
       const contentEn = postForm.contentEn.trim() || postForm.contentBn.trim();
-      await savePostToDb(
+      const savedId = await savePostToDb(
         user.uid,
         {
-          category: postForm.category,
+          category: toSafeFirestoreCategory('post', postForm.category),
           titleBn,
           titleEn,
           contentBn,
@@ -652,6 +724,11 @@ export function AdminPanelModal({
         },
         editingPostId ?? undefined
       );
+      const tagUpdate = applyCustomTagAssignment(siteTextsDraft, 'post', savedId, postForm.category);
+      if (tagUpdate.changed) {
+        await saveSiteTextsToDb(tagUpdate.nextSiteTexts);
+        setSiteTextsDraft(tagUpdate.nextSiteTexts);
+      }
       setEditingPostId(null);
       setPostForm({
         category: 'dental',
@@ -686,10 +763,10 @@ export function AdminPanelModal({
     setBusy(true);
     setError('');
     try {
-      await saveGalleryToDb(
+      const savedId = await saveGalleryToDb(
         user.uid,
         {
-          category: galleryForm.category,
+          category: toSafeFirestoreCategory('gallery', galleryForm.category),
           titleBn: galleryForm.titleBn.trim() || galleryForm.titleEn.trim(),
           titleEn: galleryForm.titleEn.trim() || galleryForm.titleBn.trim(),
           locationBn: galleryForm.locationBn.trim() || galleryForm.locationEn.trim(),
@@ -705,6 +782,16 @@ export function AdminPanelModal({
         },
         editingGalleryId ?? undefined
       );
+      const tagUpdate = applyCustomTagAssignment(
+        siteTextsDraft,
+        'gallery',
+        savedId,
+        galleryForm.category
+      );
+      if (tagUpdate.changed) {
+        await saveSiteTextsToDb(tagUpdate.nextSiteTexts);
+        setSiteTextsDraft(tagUpdate.nextSiteTexts);
+      }
       setEditingGalleryId(null);
       setGalleryForm({
         category: 'campus',
@@ -743,10 +830,10 @@ export function AdminPanelModal({
     setBusy(true);
     setError('');
     try {
-      await saveVideoToDb(
+      const savedId = await saveVideoToDb(
         user.uid,
         {
-          category: videoForm.category,
+          category: toSafeFirestoreCategory('video', videoForm.category),
           titleBn: videoForm.titleBn.trim() || videoForm.titleEn.trim(),
           titleEn: videoForm.titleEn.trim() || videoForm.titleBn.trim(),
           descriptionBn: videoForm.descriptionBn.trim() || videoForm.descriptionEn.trim(),
@@ -760,6 +847,16 @@ export function AdminPanelModal({
         },
         editingVideoId ?? undefined
       );
+      const tagUpdate = applyCustomTagAssignment(
+        siteTextsDraft,
+        'video',
+        savedId,
+        videoForm.category
+      );
+      if (tagUpdate.changed) {
+        await saveSiteTextsToDb(tagUpdate.nextSiteTexts);
+        setSiteTextsDraft(tagUpdate.nextSiteTexts);
+      }
       setEditingVideoId(null);
       setVideoForm({
         category: 'dental',
@@ -798,10 +895,10 @@ export function AdminPanelModal({
     try {
       const bodyBn = articleForm.bodyBn.trim() || articleForm.bodyEn.trim();
       const bodyEn = articleForm.bodyEn.trim() || articleForm.bodyBn.trim();
-      await saveArticleToDb(
+      const savedId = await saveArticleToDb(
         user.uid,
         {
-          category: articleForm.category,
+          category: toSafeFirestoreCategory('article', articleForm.category),
           titleBn: articleForm.titleBn.trim() || articleForm.titleEn.trim(),
           titleEn: articleForm.titleEn.trim() || articleForm.titleBn.trim(),
           subtitleBn: articleForm.subtitleBn.trim() || articleForm.subtitleEn.trim(),
@@ -818,6 +915,16 @@ export function AdminPanelModal({
         },
         editingArticleId ?? undefined
       );
+      const tagUpdate = applyCustomTagAssignment(
+        siteTextsDraft,
+        'article',
+        savedId,
+        articleForm.category
+      );
+      if (tagUpdate.changed) {
+        await saveSiteTextsToDb(tagUpdate.nextSiteTexts);
+        setSiteTextsDraft(tagUpdate.nextSiteTexts);
+      }
       setEditingArticleId(null);
       setArticleForm({
         category: 'dentistry',
@@ -1130,6 +1237,20 @@ export function AdminPanelModal({
     setError('');
     try {
       await deleteDocumentFromDb(col, id);
+      const sectionByCol: Partial<Record<ContentCollectionName | 'messages', CustomizableSection>> = {
+        posts: 'post',
+        gallery: 'gallery',
+        videos: 'video',
+        articles: 'article',
+      };
+      const tagSection = sectionByCol[col];
+      if (tagSection) {
+        const cleaned = removeItemTagAssignment(siteTextsDraft, tagSection, id);
+        if (cleaned.changed) {
+          await saveSiteTextsToDb(cleaned.nextSiteTexts);
+          setSiteTextsDraft(cleaned.nextSiteTexts);
+        }
+      }
       await loadAdminRecords();
       await onDataChanged();
       onToast(isEn ? 'Deleted from database.' : 'ডাটাবেস থেকে মুছে ফেলা হয়েছে।');
@@ -1155,34 +1276,34 @@ export function AdminPanelModal({
   };
 
   const normalizedFilter = filterQuery.trim().toLowerCase();
-  const filteredPosts = posts.filter((p) =>
-    !normalizedFilter
-      ? true
-      : `${p.titleBn} ${p.titleEn} ${p.contentBn} ${p.contentEn} ${p.category}`
-          .toLowerCase()
-          .includes(normalizedFilter)
-  );
-  const filteredGallery = gallery.filter((g) =>
-    !normalizedFilter
-      ? true
-      : `${g.titleBn} ${g.titleEn} ${g.locationBn} ${g.locationEn} ${g.category}`
-          .toLowerCase()
-          .includes(normalizedFilter)
-  );
-  const filteredVideos = videos.filter((v) =>
-    !normalizedFilter
-      ? true
-      : `${v.titleBn} ${v.titleEn} ${v.descriptionBn} ${v.descriptionEn} ${v.category}`
-          .toLowerCase()
-          .includes(normalizedFilter)
-  );
-  const filteredArticles = articles.filter((a) =>
-    !normalizedFilter
-      ? true
-      : `${a.titleBn} ${a.titleEn} ${a.subtitleBn} ${a.subtitleEn} ${a.category}`
-          .toLowerCase()
-          .includes(normalizedFilter)
-  );
+  const filteredPosts = posts.filter((p) => {
+    if (!normalizedFilter) return true;
+    const tagLabel = resolveItemCategoryLabel('post', p.id, p.category, siteTextsDraft, lang);
+    return `${p.titleBn} ${p.titleEn} ${p.contentBn} ${p.contentEn} ${p.category} ${tagLabel}`
+      .toLowerCase()
+      .includes(normalizedFilter);
+  });
+  const filteredGallery = gallery.filter((g) => {
+    if (!normalizedFilter) return true;
+    const tagLabel = resolveItemCategoryLabel('gallery', g.id, g.category, siteTextsDraft, lang);
+    return `${g.titleBn} ${g.titleEn} ${g.locationBn} ${g.locationEn} ${g.category} ${tagLabel}`
+      .toLowerCase()
+      .includes(normalizedFilter);
+  });
+  const filteredVideos = videos.filter((v) => {
+    if (!normalizedFilter) return true;
+    const tagLabel = resolveItemCategoryLabel('video', v.id, v.category, siteTextsDraft, lang);
+    return `${v.titleBn} ${v.titleEn} ${v.descriptionBn} ${v.descriptionEn} ${v.category} ${tagLabel}`
+      .toLowerCase()
+      .includes(normalizedFilter);
+  });
+  const filteredArticles = articles.filter((a) => {
+    if (!normalizedFilter) return true;
+    const tagLabel = resolveItemCategoryLabel('article', a.id, a.category, siteTextsDraft, lang);
+    return `${a.titleBn} ${a.titleEn} ${a.subtitleBn} ${a.subtitleEn} ${a.category} ${tagLabel}`
+      .toLowerCase()
+      .includes(normalizedFilter);
+  });
   const filteredMessages = messages.filter((m) =>
     !normalizedFilter
       ? true
@@ -1224,6 +1345,7 @@ export function AdminPanelModal({
     { id: 'overview', label: isEn ? 'Overview' : 'সারাংশ', icon: Database },
     { id: 'profile', label: isEn ? 'Profile & Socials' : 'প্রোফাইল ও সোশ্যাল', icon: UserIcon },
     { id: 'texts', label: isEn ? 'Site Texts' : 'ওয়েবসাইটের লেখা', icon: Type },
+    { id: 'categories', label: isEn ? 'Categories & Tags' : 'ক্যাটাগরি ও ট্যাগ', icon: Tag },
     { id: 'posts', label: isEn ? 'Posts' : 'পোস্ট', icon: MessageSquareText, count: posts.length },
     { id: 'gallery', label: isEn ? 'Gallery' : 'গ্যালারি', icon: ImageIcon, count: gallery.length },
     { id: 'videos', label: isEn ? 'Videos' : 'ভিডিও', icon: Play, count: videos.length },
@@ -1876,6 +1998,18 @@ export function AdminPanelModal({
                 </form>
               )}
 
+              {activeTab === 'categories' && (
+                <AdminCategoriesTab
+                  siteTextsDraft={siteTextsDraft}
+                  lang={lang}
+                  busy={busy}
+                  activeSection={categorySection}
+                  onChangeSection={setCategorySection}
+                  onUpdateSiteTexts={setSiteTextsDraft}
+                  onSaveSiteTexts={handleSaveCategories}
+                />
+              )}
+
               {activeTab === 'posts' && (
                 <div className="space-y-6">
                   <form onSubmit={handleSavePost} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#11161F]">
@@ -1904,11 +2038,16 @@ export function AdminPanelModal({
                       <input type="text" placeholder="Title (English)" value={postForm.titleEn} onChange={(e) => setPostForm((p) => ({ ...p, titleEn: e.target.value }))} className={inputClass} />
                       <textarea rows={3} placeholder="বিস্তারিত (বাংলা)" value={postForm.contentBn} onChange={(e) => setPostForm((p) => ({ ...p, contentBn: e.target.value }))} className={textareaClass} />
                       <textarea rows={3} placeholder="Content (English)" value={postForm.contentEn} onChange={(e) => setPostForm((p) => ({ ...p, contentEn: e.target.value }))} className={textareaClass} />
-                      <select value={postForm.category} onChange={(e) => setPostForm((p) => ({ ...p, category: e.target.value as Exclude<PostCategoryKey, 'all'> }))} className={inputClass}>
-                        <option value="dental">Dental / ডেন্টাল</option>
-                        <option value="tech">Tech / প্রযুক্তি</option>
-                        <option value="personal">Personal / ব্যক্তিগত</option>
-                      </select>
+                      <CategoryTagField
+                        section="post"
+                        value={postForm.category}
+                        onChange={(nextTagId) => setPostForm((p) => ({ ...p, category: nextTagId }))}
+                        siteTexts={siteTextsDraft}
+                        lang={lang}
+                        disabled={busy}
+                        onQuickAddTag={handleQuickAddTag}
+                        onManageTags={handleManageTagsForSection}
+                      />
                     </div>
                     <ImageUploadField
                       label={isEn ? 'Post Image (optional)' : 'পোস্টের ছবি (ঐচ্ছিক)'}
@@ -1937,12 +2076,14 @@ export function AdminPanelModal({
                       <div key={post.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#11161F]">
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold">{isEn ? post.titleEn : post.titleBn}</p>
-                          <p className="text-xs text-slate-500 dark:text-slate-400">{post.category}</p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                            {resolveItemCategoryLabel('post', post.id, post.category, siteTextsDraft, lang)}
+                          </p>
                         </div>
                         {renderRowActions('posts', post.id, post.published, () => {
                           setEditingPostId(post.id);
                           setPostForm({
-                            category: post.category,
+                            category: resolveItemCategoryId('post', post.id, post.category, siteTextsDraft),
                             titleBn: post.titleBn,
                             titleEn: post.titleEn,
                             contentBn: post.contentBn,
@@ -1977,13 +2118,17 @@ export function AdminPanelModal({
                       <input type="text" placeholder="Location (English)" value={galleryForm.locationEn} onChange={(e) => setGalleryForm((p) => ({ ...p, locationEn: e.target.value }))} className={inputClass} />
                       <input type="text" placeholder="ক্যাপশন (বাংলা)" value={galleryForm.captionBn} onChange={(e) => setGalleryForm((p) => ({ ...p, captionBn: e.target.value }))} className={inputClass} />
                       <input type="text" placeholder="Caption (English)" value={galleryForm.captionEn} onChange={(e) => setGalleryForm((p) => ({ ...p, captionEn: e.target.value }))} className={inputClass} />
-                      <select value={galleryForm.category} onChange={(e) => setGalleryForm((p) => ({ ...p, category: e.target.value as Exclude<GalleryCategoryKey, 'all'> }))} className={inputClass}>
-                        <option value="campus">Campus / ক্যাম্পাস</option>
-                        <option value="clinical">Clinical / ক্লিনিক্যাল</option>
-                        <option value="city">City / শহর</option>
-                        <option value="design">Design / ডিজাইন</option>
-                      </select>
-                      <input type="text" placeholder="EXIF / Camera note" value={galleryForm.exif} onChange={(e) => setGalleryForm((p) => ({ ...p, exif: e.target.value }))} className={inputClass} />
+                      <input type="text" placeholder="EXIF / Camera note" value={galleryForm.exif} onChange={(e) => setGalleryForm((p) => ({ ...p, exif: e.target.value }))} className={`${inputClass} sm:col-span-2`} />
+                      <CategoryTagField
+                        section="gallery"
+                        value={galleryForm.category}
+                        onChange={(nextTagId) => setGalleryForm((p) => ({ ...p, category: nextTagId }))}
+                        siteTexts={siteTextsDraft}
+                        lang={lang}
+                        disabled={busy}
+                        onQuickAddTag={handleQuickAddTag}
+                        onManageTags={handleManageTagsForSection}
+                      />
                     </div>
                     <ImageUploadField
                       label={isEn ? 'Gallery Photo (4:3 Ratio recommended)' : 'গ্যালারির ছবি (৪:৩ অনুপাত)'}
@@ -2018,12 +2163,14 @@ export function AdminPanelModal({
                       <div key={item.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#11161F]">
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold">{isEn ? item.titleEn : item.titleBn}</p>
-                          <p className="text-xs text-slate-500 dark:text-slate-400">{item.category}</p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                            {resolveItemCategoryLabel('gallery', item.id, item.category, siteTextsDraft, lang)}
+                          </p>
                         </div>
                         {renderRowActions('gallery', item.id, item.published, () => {
                           setEditingGalleryId(item.id);
                           setGalleryForm({
-                            category: item.category,
+                            category: resolveItemCategoryId('gallery', item.id, item.category, siteTextsDraft),
                             titleBn: item.titleBn,
                             titleEn: item.titleEn,
                             locationBn: item.locationBn,
@@ -2060,13 +2207,18 @@ export function AdminPanelModal({
                       <input type="text" placeholder="Title (English)" value={videoForm.titleEn} onChange={(e) => setVideoForm((p) => ({ ...p, titleEn: e.target.value }))} className={inputClass} />
                       <textarea rows={2} placeholder="বিবরণ (বাংলা)" value={videoForm.descriptionBn} onChange={(e) => setVideoForm((p) => ({ ...p, descriptionBn: e.target.value }))} className={textareaClass} />
                       <textarea rows={2} placeholder="Description (English)" value={videoForm.descriptionEn} onChange={(e) => setVideoForm((p) => ({ ...p, descriptionEn: e.target.value }))} className={textareaClass} />
-                      <select value={videoForm.category} onChange={(e) => setVideoForm((p) => ({ ...p, category: e.target.value as Exclude<VideoCategoryKey, 'all'> }))} className={inputClass}>
-                        <option value="dental">Dental / ডেন্টাল</option>
-                        <option value="tutorial">Tutorial / টিউটোরিয়াল</option>
-                        <option value="vlog">Vlog / ভ্লগ</option>
-                      </select>
                       <input type="text" placeholder="Duration (e.g. 08:30)" value={videoForm.duration} onChange={(e) => setVideoForm((p) => ({ ...p, duration: e.target.value }))} className={inputClass} />
-                      <input type="text" inputMode="url" placeholder="YouTube URL (optional)" value={videoForm.youtubeUrl} onChange={(e) => setVideoForm((p) => ({ ...p, youtubeUrl: e.target.value }))} className={`${inputClass} sm:col-span-2`} />
+                      <input type="text" inputMode="url" placeholder="YouTube URL (optional)" value={videoForm.youtubeUrl} onChange={(e) => setVideoForm((p) => ({ ...p, youtubeUrl: e.target.value }))} className={inputClass} />
+                      <CategoryTagField
+                        section="video"
+                        value={videoForm.category}
+                        onChange={(nextTagId) => setVideoForm((p) => ({ ...p, category: nextTagId }))}
+                        siteTexts={siteTextsDraft}
+                        lang={lang}
+                        disabled={busy}
+                        onQuickAddTag={handleQuickAddTag}
+                        onManageTags={handleManageTagsForSection}
+                      />
                     </div>
                     <ImageUploadField
                       label={isEn ? 'Video Thumbnail (16:9 Ratio)' : 'ভিডিও থাম্বনেইল (১৬:৯ অনুপাত)'}
@@ -2096,13 +2248,13 @@ export function AdminPanelModal({
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold">{isEn ? video.titleEn : video.titleBn}</p>
                           <p className="text-xs text-slate-500 dark:text-slate-400">
-                            {video.category} · {video.duration}
+                            {resolveItemCategoryLabel('video', video.id, video.category, siteTextsDraft, lang)} · {video.duration}
                           </p>
                         </div>
                         {renderRowActions('videos', video.id, video.published, () => {
                           setEditingVideoId(video.id);
                           setVideoForm({
-                            category: video.category,
+                            category: resolveItemCategoryId('video', video.id, video.category, siteTextsDraft),
                             titleBn: video.titleBn,
                             titleEn: video.titleEn,
                             descriptionBn: video.descriptionBn,
@@ -2146,11 +2298,16 @@ export function AdminPanelModal({
                       <textarea rows={4} placeholder="Article body (English)" value={articleForm.bodyEn} onChange={(e) => setArticleForm((p) => ({ ...p, bodyEn: e.target.value }))} className={textareaClass} />
                       <textarea rows={2} placeholder="সারসংক্ষেপ (বাংলা, প্রতি লাইনে একটি)" value={articleForm.takeawaysBn} onChange={(e) => setArticleForm((p) => ({ ...p, takeawaysBn: e.target.value }))} className={textareaClass} />
                       <textarea rows={2} placeholder="Takeaways (English, one per line)" value={articleForm.takeawaysEn} onChange={(e) => setArticleForm((p) => ({ ...p, takeawaysEn: e.target.value }))} className={textareaClass} />
-                      <select value={articleForm.category} onChange={(e) => setArticleForm((p) => ({ ...p, category: e.target.value as Exclude<ArticleCategoryKey, 'all'> }))} className={inputClass}>
-                        <option value="dentistry">Dentistry / ডেন্টিস্ট্রি</option>
-                        <option value="health">Health / স্বাস্থ্য</option>
-                        <option value="thoughts">Thoughts / চিন্তাভাবনা</option>
-                      </select>
+                      <CategoryTagField
+                        section="article"
+                        value={articleForm.category}
+                        onChange={(nextTagId) => setArticleForm((p) => ({ ...p, category: nextTagId }))}
+                        siteTexts={siteTextsDraft}
+                        lang={lang}
+                        disabled={busy}
+                        onQuickAddTag={handleQuickAddTag}
+                        onManageTags={handleManageTagsForSection}
+                      />
                     </div>
                     <ImageUploadField
                       label={isEn ? 'Article Cover Image (16:9 Ratio)' : 'আর্টিকেল কভার ছবি (১৬:৯ অনুপাত)'}
@@ -2180,13 +2337,13 @@ export function AdminPanelModal({
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold">{isEn ? article.titleEn : article.titleBn}</p>
                           <p className="text-xs text-slate-500 dark:text-slate-400">
-                            {article.category} · {formatNumberForLang(article.readMinutes, lang)} {isEn ? 'min' : 'মি.'}
+                            {resolveItemCategoryLabel('article', article.id, article.category, siteTextsDraft, lang)} · {formatNumberForLang(article.readMinutes, lang)} {isEn ? 'min' : 'মি.'}
                           </p>
                         </div>
                         {renderRowActions('articles', article.id, article.published, () => {
                           setEditingArticleId(article.id);
                           setArticleForm({
-                            category: article.category,
+                            category: resolveItemCategoryId('article', article.id, article.category, siteTextsDraft),
                             titleBn: article.titleBn,
                             titleEn: article.titleEn,
                             subtitleBn: article.subtitleBn,

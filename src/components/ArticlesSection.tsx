@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Bookmark, Info, Search, Share2, X } from 'lucide-react';
-import type { ArticleCategoryKey, ArticleItem, Language } from '../types/portfolio';
+import type { ArticleItem, Language } from '../types/portfolio';
 import type { SiteTextsDoc } from '../data/siteTexts';
 import {
   buildShareUrl,
-  filterByCategoryAndQuery,
   formatNumberForLang,
   parseRichBlocks,
   pickLocalized,
@@ -13,7 +12,13 @@ import {
   splitParagraphs,
   toggleIdInList,
 } from '../utils/portfolioLogic';
-import { CATEGORY_LABELS, getUiCopy } from '../i18n/copy';
+import {
+  getAllCategoryLabel,
+  getSectionCategoryOptions,
+  resolveItemCategoryId,
+  resolveItemCategoryLabel,
+} from '../utils/customCategories';
+import { getUiCopy } from '../i18n/copy';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { SafeImage } from './SafeImage';
 import { RichText } from './RichText';
@@ -27,9 +32,8 @@ interface ArticlesSectionProps {
   onToast?: (message: string) => void;
 }
 
-type ArticleFilterKey = ArticleCategoryKey | 'saved';
+type ArticleFilterKey = string;
 
-const ARTICLE_CATEGORIES: ArticleCategoryKey[] = ['all', 'dentistry', 'health', 'thoughts'];
 const BOOKMARKS_KEY = 'fs_portfolio_bookmarks';
 const MAX_VISIBLE_ARTICLES = 5;
 
@@ -58,6 +62,25 @@ export function ArticlesSection({
   const readerScrollRef = useRef<HTMLDivElement | null>(null);
   const ui = getUiCopy(lang, siteTexts);
   const copy = ui.articles;
+
+  const categoryOptions = useMemo(
+    () => getSectionCategoryOptions('article', siteTexts, lang),
+    [siteTexts, lang]
+  );
+  const allTabLabel = useMemo(
+    () => getAllCategoryLabel('article', siteTexts, lang),
+    [siteTexts, lang]
+  );
+
+  useEffect(() => {
+    if (
+      activeCategory !== 'all' &&
+      activeCategory !== 'saved' &&
+      !categoryOptions.some((opt) => opt.id === activeCategory)
+    ) {
+      setActiveCategory('all');
+    }
+  }, [activeCategory, categoryOptions]);
 
   useBodyScrollLock(Boolean(selectedArticle));
 
@@ -97,18 +120,24 @@ export function ArticlesSection({
   };
 
   const filteredArticles = useMemo(() => {
+    const normalizedQuery = query.trim().toLowerCase();
     const base =
       activeCategory === 'saved'
         ? articles.filter((a) => bookmarks.includes(a.id))
-        : articles;
-    const catKey = activeCategory === 'saved' ? 'all' : activeCategory;
-    return filterByCategoryAndQuery(
-      base,
-      catKey,
-      query,
-      (a) => `${a.titleBn} ${a.titleEn} ${a.subtitleBn} ${a.subtitleEn} ${a.bodyBn} ${a.bodyEn}`
+        : activeCategory === 'all'
+          ? articles
+          : articles.filter(
+              (a) =>
+                resolveItemCategoryId('article', a.id, a.category, siteTexts) ===
+                activeCategory
+            );
+    if (!normalizedQuery) return base;
+    return base.filter((a) =>
+      `${a.titleBn} ${a.titleEn} ${a.subtitleBn} ${a.subtitleEn} ${a.bodyBn} ${a.bodyEn}`
+        .toLowerCase()
+        .includes(normalizedQuery)
     );
-  }, [articles, activeCategory, query, bookmarks]);
+  }, [articles, activeCategory, query, bookmarks, siteTexts]);
 
   const visibleArticles =
     expanded || query.trim()
@@ -202,23 +231,23 @@ export function ArticlesSection({
           aria-label={lang === 'en' ? 'Article category filter' : 'আর্টিকেল ক্যাটাগরি ফিল্টার'}
           className="mt-6 flex flex-wrap items-center justify-center gap-1.5 border-b border-[#E2DDD2] pb-3.5 dark:border-slate-800"
         >
-          {ARTICLE_CATEGORIES.map((category) => {
-            const isActive = activeCategory === category;
+          {[{ id: 'all', label: allTabLabel }, ...categoryOptions].map((category) => {
+            const isActive = activeCategory === category.id;
             return (
               <button
-                key={category}
+                key={category.id}
                 type="button"
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => {
-                  setActiveCategory(category);
+                  setActiveCategory(category.id);
                   setExpanded(false);
                 }}
                 className={`whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-medium ${
                   isActive ? 'btn-glass-tab-active' : 'btn-glass-tab'
                 }`}
               >
-                {CATEGORY_LABELS.article[category][lang]}
+                {category.label}
               </button>
             );
           })}
@@ -276,7 +305,7 @@ export function ArticlesSection({
                     <div className="flex flex-col gap-3 md:col-span-8">
                       <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                         <span className="font-medium text-blue-600 dark:text-blue-400">
-                          {CATEGORY_LABELS.article[article.category][lang]}
+                          {resolveItemCategoryLabel('article', article.id, article.category, siteTexts, lang)}
                         </span>
                         <span aria-hidden="true">·</span>
                         <span>{dateLabel}</span>

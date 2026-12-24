@@ -1,13 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Play, X } from 'lucide-react';
-import type { Language, VideoCategoryKey, VideoItem } from '../types/portfolio';
+import type { Language, VideoItem } from '../types/portfolio';
 import type { SiteTextsDoc } from '../data/siteTexts';
 import {
   extractYouTubeId,
-  filterByCategoryAndQuery,
   pickLocalized,
 } from '../utils/portfolioLogic';
-import { CATEGORY_LABELS, getUiCopy } from '../i18n/copy';
+import {
+  getAllCategoryLabel,
+  getSectionCategoryOptions,
+  resolveItemCategoryId,
+  resolveItemCategoryLabel,
+} from '../utils/customCategories';
+import { getUiCopy } from '../i18n/copy';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { SafeImage } from './SafeImage';
 import { RichText } from './RichText';
@@ -20,8 +25,6 @@ interface VideosSectionProps {
   onClearFocus?: () => void;
 }
 
-const VIDEO_CATEGORIES: VideoCategoryKey[] = ['all', 'dental', 'tutorial', 'vlog'];
-
 export function VideosSection({
   videos,
   lang,
@@ -29,22 +32,41 @@ export function VideosSection({
   focusedId,
   onClearFocus,
 }: VideosSectionProps) {
-  const [activeCategory, setActiveCategory] = useState<VideoCategoryKey>('all');
+  const [activeCategory, setActiveCategory] = useState<string>('all');
   const [activeVideo, setActiveVideo] = useState<VideoItem | null>(null);
   const [descExpanded, setDescExpanded] = useState(false);
   const ui = getUiCopy(lang, siteTexts);
   const copy = ui.videos;
   useBodyScrollLock(Boolean(activeVideo));
 
+  const categoryOptions = useMemo(
+    () => getSectionCategoryOptions('video', siteTexts, lang),
+    [siteTexts, lang]
+  );
+  const allTabLabel = useMemo(
+    () => getAllCategoryLabel('video', siteTexts, lang),
+    [siteTexts, lang]
+  );
+
+  useEffect(() => {
+    if (
+      activeCategory !== 'all' &&
+      !categoryOptions.some((opt) => opt.id === activeCategory)
+    ) {
+      setActiveCategory('all');
+    }
+  }, [activeCategory, categoryOptions]);
+
   const filteredVideos = useMemo(
     () =>
-      filterByCategoryAndQuery(
-        videos,
-        activeCategory,
-        '',
-        (video) => `${video.titleBn} ${video.titleEn} ${video.descriptionBn} ${video.descriptionEn}`
-      ),
-    [videos, activeCategory]
+      activeCategory === 'all'
+        ? videos
+        : videos.filter(
+            (video) =>
+              resolveItemCategoryId('video', video.id, video.category, siteTexts) ===
+              activeCategory
+          ),
+    [videos, activeCategory, siteTexts]
   );
 
   useEffect(() => {
@@ -89,20 +111,20 @@ export function VideosSection({
             aria-label={lang === 'en' ? 'Video category filter' : 'ভিডিও ক্যাটাগরি ফিল্টার'}
             className="glass-tablist flex flex-wrap items-center justify-center gap-1 rounded-xl p-1"
           >
-            {VIDEO_CATEGORIES.map((category) => {
-              const isActive = activeCategory === category;
+            {[{ id: 'all', label: allTabLabel }, ...categoryOptions].map((category) => {
+              const isActive = activeCategory === category.id;
               return (
                 <button
-                  key={category}
+                  key={category.id}
                   type="button"
                   role="tab"
                   aria-selected={isActive}
-                  onClick={() => setActiveCategory(category)}
+                  onClick={() => setActiveCategory(category.id)}
                   className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium ${
                     isActive ? 'btn-glass-tab-active' : 'btn-glass-tab'
                   }`}
                 >
-                  {CATEGORY_LABELS.video[category][lang]}
+                  {category.label}
                 </button>
               );
             })}
@@ -149,7 +171,7 @@ export function VideosSection({
                 <div className="flex flex-1 flex-col gap-2.5 p-5">
                   <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                     <span className="font-medium text-blue-600 dark:text-blue-400">
-                      {CATEGORY_LABELS.video[video.category][lang]}
+                      {resolveItemCategoryLabel('video', video.id, video.category, siteTexts, lang)}
                     </span>
                     <span aria-hidden="true">·</span>
                     <span>{dateLabel}</span>
@@ -184,7 +206,7 @@ export function VideosSection({
             <div className="flex items-start justify-between gap-4 border-b border-slate-800 px-5 py-4">
               <div>
                 <p className="text-xs text-blue-400">
-                  {CATEGORY_LABELS.video[activeVideo.category][lang]} ·{' '}
+                  {resolveItemCategoryLabel('video', activeVideo.id, activeVideo.category, siteTexts, lang)} ·{' '}
                   {pickLocalized(activeVideo.dateLabelBn, activeVideo.dateLabelEn, lang)} ·{' '}
                   {activeVideo.duration}
                 </p>
