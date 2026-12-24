@@ -28,14 +28,9 @@ export type SiteTextKey =
   | 'navResources'
   | 'navContact'
   | 'navSearch'
-  | 'navAdmin'
   | 'heroPrimaryCta'
   | 'heroSearchCta'
   | 'heroSocialsLabel'
-  | 'heroInstitutionLabel'
-  | 'heroInstitutionValue'
-  | 'heroLocationLabel'
-  | 'heroLocationValue'
   | 'postsTitle'
   | 'postsSubtitle'
   | 'postsEmpty'
@@ -81,7 +76,6 @@ export type SiteTextKey =
   | 'contactNameLabel'
   | 'contactNamePlaceholder'
   | 'contactEmailLabel'
-  | 'contactTopicLabel'
   | 'contactSubjectLabel'
   | 'contactSubjectPlaceholder'
   | 'contactMessageLabel'
@@ -142,16 +136,11 @@ export const SITE_TEXT_FIELDS: SiteTextFieldMeta[] = [
   { key: 'navResources', group: 'nav', labelBn: 'মেনু: রিসোর্স', labelEn: 'Menu: Resources', defaultBn: 'রিসোর্স', defaultEn: 'Resources' },
   { key: 'navContact', group: 'nav', labelBn: 'মেনু: যোগাযোগ', labelEn: 'Menu: Contact', defaultBn: 'যোগাযোগ', defaultEn: 'Contact' },
   { key: 'navSearch', group: 'nav', labelBn: 'সার্চ লেবেল', labelEn: 'Search Label', defaultBn: 'সার্চ', defaultEn: 'Search' },
-  { key: 'navAdmin', group: 'nav', labelBn: 'এডমিন প্যানেল লেবেল', labelEn: 'Admin Panel Label', defaultBn: 'এডমিন প্যানেল', defaultEn: 'Admin Panel' },
 
   // Hero
   { key: 'heroPrimaryCta', group: 'hero', labelBn: 'প্রধান বাটন', labelEn: 'Primary Button', defaultBn: 'যোগাযোগ করুন', defaultEn: 'Get in Touch' },
   { key: 'heroSearchCta', group: 'hero', labelBn: 'সার্চ বাটন', labelEn: 'Search Button', defaultBn: 'খুঁজে দেখুন', defaultEn: 'Search Content' },
   { key: 'heroSocialsLabel', group: 'hero', labelBn: 'সোশ্যাল মিডিয়া শিরোনাম', labelEn: 'Socials Label', defaultBn: 'সোশ্যাল মিডিয়ায় যুক্ত হোন', defaultEn: 'Connect on Social Media' },
-  { key: 'heroInstitutionLabel', group: 'hero', labelBn: 'প্রতিষ্ঠান লেবেল', labelEn: 'Institution Label', defaultBn: 'প্রতিষ্ঠান', defaultEn: 'Institution' },
-  { key: 'heroInstitutionValue', group: 'hero', labelBn: 'প্রতিষ্ঠান নাম', labelEn: 'Institution Name', defaultBn: 'চমেক ডেন্টাল ইউনিট', defaultEn: 'CMC Dental Unit' },
-  { key: 'heroLocationLabel', group: 'hero', labelBn: 'অবস্থান লেবেল', labelEn: 'Location Label', defaultBn: 'অবস্থান', defaultEn: 'Location' },
-  { key: 'heroLocationValue', group: 'hero', labelBn: 'অবস্থান মান', labelEn: 'Location Value', defaultBn: 'চট্টগ্রাম, বাংলাদেশ', defaultEn: 'Chattogram, BD' },
 
   // Sections
   { key: 'postsTitle', group: 'sections', labelBn: 'পোস্ট শিরোনাম', labelEn: 'Posts Title', defaultBn: 'সাম্প্রতিক পোস্ট', defaultEn: 'Latest Posts' },
@@ -220,7 +209,6 @@ export const SITE_TEXT_FIELDS: SiteTextFieldMeta[] = [
   { key: 'contactNameLabel', group: 'contact', labelBn: 'ফর্ম: নাম লেবেল', labelEn: 'Form: Name Label', defaultBn: 'আপনার নাম', defaultEn: 'Your Name' },
   { key: 'contactNamePlaceholder', group: 'contact', labelBn: 'ফর্ম: নাম প্লেসহোল্ডার', labelEn: 'Form: Name Placeholder', defaultBn: 'যেমন: তানভীর হাসান', defaultEn: 'e.g., Tanvir Hasan' },
   { key: 'contactEmailLabel', group: 'contact', labelBn: 'ফর্ম: ইমেইল লেবেল', labelEn: 'Form: Email Label', defaultBn: 'ইমেইল ঠিকানা', defaultEn: 'Email Address' },
-  { key: 'contactTopicLabel', group: 'contact', labelBn: 'ফর্ম: আলোচনার ধরন লেবেল', labelEn: 'Form: Topic Label', defaultBn: 'আলোচনার ধরন', defaultEn: 'Topic' },
   { key: 'contactSubjectLabel', group: 'contact', labelBn: 'ফর্ম: বিষয় লেবেল', labelEn: 'Form: Subject Label', defaultBn: 'বিষয়', defaultEn: 'Subject' },
   { key: 'contactSubjectPlaceholder', group: 'contact', labelBn: 'ফর্ম: বিষয় প্লেসহোল্ডার', labelEn: 'Form: Subject Placeholder', defaultBn: 'যেমন: দাঁতের যত্ন বিষয়ক প্রশ্ন', defaultEn: 'e.g., Dental care question' },
   { key: 'contactMessageLabel', group: 'contact', labelBn: 'ফর্ম: বার্তা লেবেল', labelEn: 'Form: Message Label', defaultBn: 'আপনার বার্তা', defaultEn: 'Message' },

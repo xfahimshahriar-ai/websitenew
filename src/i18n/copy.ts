@@ -98,7 +98,6 @@ export function getUiCopy(lang: Language, siteTexts?: SiteTextsDoc) {
       resources: t('navResources'),
       contact: t('navContact'),
       search: t('navSearch'),
-      admin: t('navAdmin'),
       openMenu: isEn ? 'Open menu' : 'মেনু খুলুন',
       closeMenu: isEn ? 'Close menu' : 'মেনু বন্ধ করুন',
       toDark: isEn ? 'Switch to dark mode' : 'ডার্ক মোড চালু করুন',
@@ -110,10 +109,6 @@ export function getUiCopy(lang: Language, siteTexts?: SiteTextsDoc) {
       primaryCta: t('heroPrimaryCta'),
       searchCta: t('heroSearchCta'),
       socialsLabel: t('heroSocialsLabel'),
-      institutionLabel: t('heroInstitutionLabel'),
-      institutionValue: t('heroInstitutionValue'),
-      locationLabel: t('heroLocationLabel'),
-      locationValue: t('heroLocationValue'),
     },
     posts: {
       title: t('postsTitle'),
@@ -185,7 +180,6 @@ export function getUiCopy(lang: Language, siteTexts?: SiteTextsDoc) {
       nameLabel: t('contactNameLabel'),
       namePlaceholder: t('contactNamePlaceholder'),
       emailLabel: t('contactEmailLabel'),
-      topicLabel: t('contactTopicLabel'),
       subjectLabel: t('contactSubjectLabel'),
       subjectPlaceholder: t('contactSubjectPlaceholder'),
       messageLabel: t('contactMessageLabel'),
@@ -228,7 +222,6 @@ export function getUiCopy(lang: Language, siteTexts?: SiteTextsDoc) {
     },
     footer: {
       rights: t('footerRights'),
-      adminLink: t('navAdmin'),
     },
     toasts: {
       copied: t('toastCopied'),

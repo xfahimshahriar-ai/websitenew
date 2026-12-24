@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import type { Language, SiteProfile } from '../types/portfolio';
 import type { SiteTextsDoc } from '../data/siteTexts';
 import { getUiCopy } from '../i18n/copy';
@@ -21,6 +21,14 @@ export function Footer({
 
   const tapCountRef = useRef(0);
   const tapTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (tapTimerRef.current) {
+        window.clearTimeout(tapTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleCopyrightTap = () => {
     tapCountRef.current += 1;

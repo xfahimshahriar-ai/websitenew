@@ -116,6 +116,25 @@ export function DatabaseSearchModal({
       return;
     }
 
+    const fb = fallbackRef.current;
+    const hasLoadedData =
+      fb.posts.length > 0 ||
+      fb.gallery.length > 0 ||
+      fb.videos.length > 0 ||
+      fb.articles.length > 0 ||
+      (fb.guides?.length ?? 0) > 0 ||
+      (fb.resources?.length ?? 0) > 0 ||
+      (fb.milestones?.length ?? 0) > 0 ||
+      (fb.faqs?.length ?? 0) > 0;
+
+    if (hasLoadedData) {
+      const localResults = searchDatabaseRecords(trimmed, lang, fb);
+      setResults(localResults);
+      setHighlightedIndex(0);
+      setLoading(false);
+      return;
+    }
+
     let cancelled = false;
     setLoading(true);
 
@@ -137,7 +156,7 @@ export function DatabaseSearchModal({
           setHighlightedIndex(0);
         }
       }
-    }, 220);
+    }, 180);
 
     return () => {
       cancelled = true;

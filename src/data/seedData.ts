@@ -433,9 +433,9 @@ export const INITIAL_FAQS: FaqItem[] = [
     questionBn: 'আপনার সাথে সরাসরি যোগাযোগ বা সহযোগিতার জন্য কীভাবে মেসেজ পাঠাব?',
     questionEn: 'How can I reach you for questions or collaborations?',
     answerBn:
-      'ওয়েবসাইটের নিচের যোগাযোগ ফর্মের মাধ্যমে বার্তা পাঠাতে পারেন অথবা একই সেকশনে থাকা WhatsApp, Telegram ও Messenger আইকনে ক্লিক করে সরাসরি যোগাযোগ করতে পারেন। সাধারণত ২৪ ঘণ্টার মধ্যে উত্তর দেওয়ার চেষ্টা করি।',
+      'ওয়েবসাইটের নিচের যোগাযোগ ফর্মের মাধ্যমে বার্তা পাঠাতে পারেন অথবা একই সেকশনে থাকা WhatsApp, Telegram ও Messenger আইকনে ক্লিক করে সরাসরি যোগাযোগ করতে পারেন। সাধারণত ১–২ ঘণ্টার মধ্যে উত্তর দেওয়ার চেষ্টা করি।',
     answerEn:
-      'You can send a message through the contact form below, or tap the WhatsApp, Telegram, or Messenger icons in the Contact section for a direct chat. I typically respond within 24 hours.',
+      'You can send a message through the contact form below, or tap the WhatsApp, Telegram, or Messenger icons in the Contact section for a direct chat. I typically respond within 1–2 hours.',
     sortOrder: 5,
     published: true,
   },

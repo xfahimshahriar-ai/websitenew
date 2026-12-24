@@ -20,6 +20,8 @@ interface PostsSectionProps {
   posts: PostItem[];
   lang: Language;
   siteTexts?: SiteTextsDoc;
+  focusedId?: string | null;
+  onClearFocus?: () => void;
   onToast?: (message: string) => void;
 }
 
@@ -29,6 +31,8 @@ export function PostsSection({
   posts,
   lang,
   siteTexts,
+  focusedId,
+  onClearFocus,
   onToast,
 }: PostsSectionProps) {
   const [activeCategory, setActiveCategory] = useState<string>('all');
@@ -54,6 +58,24 @@ export function PostsSection({
       setActiveCategory('all');
     }
   }, [activeCategory, categoryOptions]);
+
+  useEffect(() => {
+    if (!focusedId) return;
+    if (!posts.some((p) => p.id === focusedId)) {
+      onClearFocus?.();
+      return;
+    }
+    setActiveCategory('all');
+    setExpanded(true);
+    setExpandedPostIds((prev) => ({ ...prev, [focusedId]: true }));
+    const timer = window.setTimeout(() => {
+      document
+        .getElementById(`item-post-${focusedId}`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      onClearFocus?.();
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [focusedId, posts, onClearFocus]);
 
   const togglePostExpand = (id: string) => {
     setExpandedPostIds((prev) => ({ ...prev, [id]: !prev[id] }));

@@ -107,6 +107,7 @@ export default function App() {
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
+  const [focusedPostId, setFocusedPostId] = useState<string | null>(null);
   const [focusedGalleryId, setFocusedGalleryId] = useState<string | null>(null);
   const [focusedVideoId, setFocusedVideoId] = useState<string | null>(null);
   const [focusedArticleId, setFocusedArticleId] = useState<string | null>(null);
@@ -231,13 +232,7 @@ export default function App() {
         }
         const deepPost = params.get('post');
         if (deepPost) {
-          timers.push(
-            window.setTimeout(() => {
-              document
-                .getElementById(`item-post-${deepPost}`)
-                ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }, 250)
-          );
+          setFocusedPostId(deepPost);
         }
       } catch {
         // ignore URL parse errors
@@ -305,6 +300,7 @@ export default function App() {
       // ignore history errors
     }
   }, []);
+  const handleClearPostFocus = useCallback(() => setFocusedPostId(null), []);
   const handleClearGalleryFocus = useCallback(() => setFocusedGalleryId(null), []);
   const handleClearVideoFocus = useCallback(() => setFocusedVideoId(null), []);
   const handleClearArticleFocus = useCallback(() => setFocusedArticleId(null), []);
@@ -340,11 +336,7 @@ export default function App() {
   const handleSelectSearchResult = (result: SearchResultItem) => {
     if (result.type === 'post') {
       document.getElementById('posts')?.scrollIntoView({ behavior: 'smooth' });
-      window.setTimeout(() => {
-        document
-          .getElementById(`item-post-${result.id}`)
-          ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 250);
+      setFocusedPostId(result.id);
     } else if (result.type === 'gallery') {
       document.getElementById('gallery')?.scrollIntoView({ behavior: 'smooth' });
       setFocusedGalleryId(result.id);
@@ -407,6 +399,8 @@ export default function App() {
           posts={posts}
           lang={lang}
           siteTexts={siteTexts}
+          focusedId={focusedPostId}
+          onClearFocus={handleClearPostFocus}
           onToast={showToast}
         />
 

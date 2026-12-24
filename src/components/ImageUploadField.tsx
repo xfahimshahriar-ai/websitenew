@@ -1,4 +1,4 @@
-import { useRef, useState, type DragEvent } from 'react';
+import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { Check, Code2, Copy, Crop, Trash2, Upload } from 'lucide-react';
 import type { Language } from '../types/portfolio';
 import {
@@ -62,12 +62,23 @@ export function ImageUploadField({
     openFileInResizer(e.dataTransfer.files?.[0]);
   };
 
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
   const handleCopyCode = async () => {
     if (!value.trim()) return;
     try {
       await navigator.clipboard.writeText(value);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopied(false), 1800);
     } catch {
       // ignore clipboard errors
     }

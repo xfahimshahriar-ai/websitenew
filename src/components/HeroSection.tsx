@@ -47,7 +47,7 @@ export function HeroSection({
             />
           </div>
 
-          <h1 className="text-[clamp(2.1rem,4.4vw,3.4rem)] font-semibold leading-[1.15] tracking-tight text-slate-900 dark:text-slate-50">
+          <h1 className="text-[clamp(2.1rem,4.4vw,3.4rem)] font-semibold leading-[1.24] tracking-tight text-slate-900 dark:text-slate-50">
             {name}
           </h1>
 

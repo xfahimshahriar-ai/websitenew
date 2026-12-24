@@ -206,6 +206,16 @@ export function ImageResizeModal({
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [isOpen, onClose]);
 
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
   if (!isOpen) return null;
 
   const encodedBytes = estimateDataUrlBytes(encodedUrl);
@@ -289,7 +299,8 @@ export function ImageResizeModal({
     try {
       await navigator.clipboard.writeText(encodedUrl);
       setCopiedCode(true);
-      window.setTimeout(() => setCopiedCode(false), 1800);
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopiedCode(false), 1800);
     } catch {
       // ignore clipboard errors
     }
