@@ -53,6 +53,7 @@ export function GallerySection({
   const isDraggingRef = useRef(false);
   const isAnimatingRef = useRef(false);
   const animTimerRef = useRef<number | null>(null);
+  const lastClosedAtRef = useRef<number>(0);
   const copy = getUiCopy(lang, siteTexts).gallery;
   useBodyScrollLock(selectedIndex !== null);
 
@@ -127,57 +128,29 @@ export function GallerySection({
   const nextIndex =
     selectedIndex !== null && total > 1 ? (selectedIndex + 1) % total : null;
 
-  const exitNativeFullscreen = useCallback(() => {
-    try {
-      if (typeof document !== 'undefined' && document.fullscreenElement) {
-        const result = document.exitFullscreen?.();
-        if (result && typeof result.catch === 'function') {
-          result.catch(() => undefined);
-        }
-      }
-    } catch {
-      // ignore fullscreen exit errors
-    }
-  }, []);
-
-  const enterNativeFullscreen = useCallback(() => {
-    try {
-      const target = document.documentElement as HTMLElement & {
-        requestFullscreen?: () => Promise<void>;
-      };
-      if (target && typeof target.requestFullscreen === 'function' && !document.fullscreenElement) {
-        const result = target.requestFullscreen();
-        if (result && typeof result.catch === 'function') {
-          result.catch(() => undefined);
-        }
-      }
-    } catch {
-      // ignore fullscreen API rejections (e.g. iframe or iOS Safari)
-    }
-  }, []);
-
   const closeLightbox = useCallback(() => {
-    if (animTimerRef.current) window.clearTimeout(animTimerRef.current);
+    if (animTimerRef.current) {
+      window.clearTimeout(animTimerRef.current);
+      animTimerRef.current = null;
+    }
     isDraggingRef.current = false;
     isAnimatingRef.current = false;
     dragStartXRef.current = null;
+    lastClosedAtRef.current = performance.now();
     setDragOffsetX(0);
     setIsDragging(false);
     setIsAnimating(false);
     setSelectedIndex(null);
     setDisplayIndex(null);
-    exitNativeFullscreen();
-  }, [exitNativeFullscreen]);
+  }, []);
 
-  const openLightboxAt = useCallback(
-    (idx: number) => {
-      setStageWidth(Math.max(320, window.innerWidth));
-      setSelectedIndex(idx);
-      setDisplayIndex(idx);
-      enterNativeFullscreen();
-    },
-    [enterNativeFullscreen]
-  );
+  const openLightboxAt = useCallback((idx: number) => {
+    // Prevent mobile tap-through immediately after closing the lightbox
+    if (performance.now() - lastClosedAtRef.current < 300) return;
+    setStageWidth(Math.max(320, window.innerWidth));
+    setSelectedIndex(idx);
+    setDisplayIndex(idx);
+  }, []);
 
   const commitSlide = useCallback(
     (direction: -1 | 1) => {
@@ -234,24 +207,9 @@ export function GallerySection({
         commitSlide(-1);
       }
     };
-    const onFullscreenChange = () => {
-      if (!document.fullscreenElement) {
-        if (animTimerRef.current) window.clearTimeout(animTimerRef.current);
-        isDraggingRef.current = false;
-        isAnimatingRef.current = false;
-        dragStartXRef.current = null;
-        setDragOffsetX(0);
-        setIsDragging(false);
-        setIsAnimating(false);
-        setSelectedIndex(null);
-        setDisplayIndex(null);
-      }
-    };
     window.addEventListener('keydown', onKeyDown);
-    document.addEventListener('fullscreenchange', onFullscreenChange);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
-      document.removeEventListener('fullscreenchange', onFullscreenChange);
     };
   }, [selectedIndex, total, commitSlide, closeLightbox]);
 
@@ -276,12 +234,20 @@ export function GallerySection({
   };
 
   const handlePointerEnd = (e: PointerEvent<HTMLDivElement>) => {
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // ignore if capture was already released
+    }
     if (dragStartXRef.current === null) return;
     const delta = e.clientX - dragStartXRef.current;
     const elapsed = Math.max(1, performance.now() - dragStartTimeRef.current);
     const velocity = Math.abs(delta) / elapsed;
     dragStartXRef.current = null;
     isDraggingRef.current = false;
+    setIsDragging(false);
 
     const width = Math.max(320, stageRef.current?.clientWidth || stageWidth);
     const threshold = Math.max(SWIPE_MIN_DISTANCE, width * SWIPE_DISTANCE_RATIO);
@@ -295,6 +261,16 @@ export function GallerySection({
       // Dragged right (delta > 0) -> slide right to previous image (-1)
       commitSlide(delta < 0 ? 1 : -1);
     } else {
+      snapBack();
+    }
+  };
+
+  const handleLostPointerCapture = () => {
+    if (dragStartXRef.current === null && !isDraggingRef.current) return;
+    dragStartXRef.current = null;
+    isDraggingRef.current = false;
+    setIsDragging(false);
+    if (!isAnimatingRef.current) {
       snapBack();
     }
   };
@@ -422,19 +398,6 @@ export function GallerySection({
             className="fixed inset-0 z-[100] flex h-[100dvh] w-screen items-center justify-center overflow-hidden bg-black select-none"
             onClick={closeLightbox}
           >
-            <button
-              type="button"
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={(e) => {
-                e.stopPropagation();
-                closeLightbox();
-              }}
-              aria-label={copy.close}
-              className="fixed right-4 top-4 z-50 flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white shadow-lg transition-colors hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:right-6 sm:top-6 md:backdrop-blur-md"
-            >
-              <X className="h-6 w-6" aria-hidden="true" />
-            </button>
-
             <div
               ref={stageRef}
               onClick={(e) => e.stopPropagation()}
@@ -442,8 +405,9 @@ export function GallerySection({
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerEnd}
               onPointerCancel={handlePointerEnd}
+              onLostPointerCapture={handleLostPointerCapture}
               onContextMenu={(e) => e.preventDefault()}
-              className="flex h-full w-full cursor-grab items-center overflow-hidden touch-pan-y active:cursor-grabbing"
+              className="relative z-10 flex h-full w-full cursor-grab items-center overflow-hidden touch-none active:cursor-grabbing"
             >
               <div
                 style={{
@@ -473,9 +437,30 @@ export function GallerySection({
               </div>
             </div>
 
+            <button
+              type="button"
+              onPointerDown={(e) => {
+                e.stopPropagation();
+              }}
+              onPointerUp={(e) => {
+                e.stopPropagation();
+              }}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                closeLightbox();
+              }}
+              style={{ transform: 'translateZ(0)' }}
+              aria-label={copy.close}
+              className="fixed right-[max(1rem,env(safe-area-inset-right))] top-[max(1rem,env(safe-area-inset-top))] z-[120] flex h-12 w-12 cursor-pointer items-center justify-center rounded-full border border-white/30 bg-black/70 text-white shadow-lg transition-colors hover:bg-white/25 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:right-6 sm:top-6 md:backdrop-blur-md"
+            >
+              <X className="h-6 w-6 pointer-events-none" aria-hidden="true" />
+            </button>
+
             <div
               aria-live="polite"
-              className="pointer-events-none fixed bottom-5 left-1/2 z-40 -translate-x-1/2 rounded-full border border-white/15 bg-black/55 px-4 py-1.5 text-sm font-medium tracking-wider text-white/95 tabular-nums md:backdrop-blur-md"
+              style={{ transform: 'translate(-50%, 0) translateZ(0)' }}
+              className="pointer-events-none fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 z-[110] rounded-full border border-white/15 bg-black/60 px-4 py-1.5 text-sm font-medium tracking-wider text-white/95 tabular-nums md:backdrop-blur-md"
             >
               {counterText}
             </div>
