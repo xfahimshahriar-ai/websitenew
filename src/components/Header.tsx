@@ -42,24 +42,53 @@ export function Header({
   ];
 
   useEffect(() => {
-    const updateActive = () => {
-      const scrollMarker = window.scrollY + 140;
-      let current = '';
-      for (const id of SECTION_IDS) {
+    let rafId = 0;
+    let offsets: { id: string; top: number }[] = [];
+
+    const measureOffsets = () => {
+      offsets = SECTION_IDS.map((id) => {
         const el = document.getElementById(id);
-        if (el && el.offsetTop <= scrollMarker) {
-          current = id;
-        }
-      }
-      setActiveSection(current);
+        return { id, top: el ? el.offsetTop : Number.POSITIVE_INFINITY };
+      });
     };
 
+    const updateActive = () => {
+      rafId = 0;
+      const scrollMarker = window.scrollY + 140;
+      let current = '';
+      for (const item of offsets) {
+        if (item.top <= scrollMarker) {
+          current = item.id;
+        }
+      }
+      setActiveSection((prev) => (prev === current ? prev : current));
+    };
+
+    const onScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(updateActive);
+      }
+    };
+
+    const onResize = () => {
+      measureOffsets();
+      onScroll();
+    };
+
+    measureOffsets();
     updateActive();
-    window.addEventListener('scroll', updateActive, { passive: true });
-    window.addEventListener('resize', updateActive, { passive: true });
+    const refreshTimer = window.setTimeout(() => {
+      measureOffsets();
+      updateActive();
+    }, 600);
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
     return () => {
-      window.removeEventListener('scroll', updateActive);
-      window.removeEventListener('resize', updateActive);
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.clearTimeout(refreshTimer);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onResize);
     };
   }, []);
 
@@ -73,11 +102,11 @@ export function Header({
   }, [menuOpen]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#E2DDD2]/85 bg-[#F5F2EB]/82 backdrop-blur-lg dark:border-slate-800/80 dark:bg-[#0A0D12]/82">
+    <header className="sticky top-0 z-40 border-b border-[#E2DDD2]/90 bg-[#F5F2EB]/96 md:bg-[#F5F2EB]/82 md:backdrop-blur-lg dark:border-slate-800/85 dark:bg-[#0A0D12]/96 md:dark:bg-[#0A0D12]/82">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-3 sm:gap-6 sm:px-6 lg:px-8">
         <a
           href="#top"
-          className="inline-flex min-w-0 shrink-0 items-center gap-2.5 whitespace-nowrap text-base font-semibold tracking-tight text-slate-900 transition-colors hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 sm:text-lg dark:text-slate-100 dark:hover:text-blue-400"
+          className="inline-flex min-w-0 shrink items-center gap-2 whitespace-nowrap text-[15px] font-semibold tracking-tight text-slate-900 transition-colors hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 sm:gap-2.5 sm:text-lg dark:text-slate-100 dark:hover:text-blue-400"
         >
           <span className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-[#DDD7CB] bg-gradient-to-br from-[#FAF8F3] to-blue-50/70 dark:border-slate-700 dark:from-slate-800 dark:to-slate-900">
             <SafeImage
@@ -116,14 +145,16 @@ export function Header({
         </nav>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <PWAInstallButton lang={lang} variant="header" />
+          <div className="hidden sm:flex">
+            <PWAInstallButton lang={lang} variant="header" />
+          </div>
 
           <button
             type="button"
             onClick={onOpenSearch}
             aria-label={copy.search}
             title={copy.search}
-            className="btn-glass flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+            className="btn-glass flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-10 sm:w-10"
           >
             <Search className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -133,7 +164,7 @@ export function Header({
             onClick={() => onSetLang(lang === 'bn' ? 'en' : 'bn')}
             aria-label={copy.langAria}
             title={copy.langAria}
-            className="btn-glass flex h-10 w-10 shrink-0 items-center justify-center whitespace-nowrap rounded-xl text-xs font-semibold tracking-wide"
+            className="btn-glass flex h-9 w-9 shrink-0 items-center justify-center whitespace-nowrap rounded-xl text-xs font-semibold tracking-wide sm:h-10 sm:w-10"
           >
             {lang === 'bn' ? 'BN' : 'EN'}
           </button>
@@ -142,7 +173,7 @@ export function Header({
             type="button"
             onClick={onToggleTheme}
             aria-label={theme === 'dark' ? copy.toLight : copy.toDark}
-            className="btn-glass flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+            className="btn-glass flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-10 sm:w-10"
           >
             {theme === 'dark' ? (
               <Sun className="h-4 w-4 text-amber-400" aria-hidden="true" />
@@ -157,7 +188,7 @@ export function Header({
             aria-expanded={menuOpen}
             aria-controls="mobile-nav"
             aria-label={menuOpen ? copy.closeMenu : copy.openMenu}
-            className="btn-glass flex h-10 w-10 shrink-0 items-center justify-center rounded-xl md:hidden"
+            className="btn-glass flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-10 sm:w-10 md:hidden"
           >
             {menuOpen ? (
               <X className="h-5 w-5" aria-hidden="true" />
@@ -172,7 +203,7 @@ export function Header({
         <nav
           id="mobile-nav"
           aria-label={lang === 'en' ? 'Mobile navigation' : 'মোবাইল নেভিগেশন'}
-          className="border-t border-[#E2DDD2] bg-[#FAF8F3]/95 px-4 py-4 backdrop-blur-lg md:hidden dark:border-slate-800 dark:bg-[#0D1117]/95"
+          className="border-t border-[#E2DDD2] bg-[#FAF8F3] px-4 py-4 md:hidden dark:border-slate-800 dark:bg-[#0D1117]"
         >
           <div className="flex flex-col gap-1">
             {navLinks.map((link) => {

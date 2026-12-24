@@ -690,16 +690,18 @@ export async function deleteDocumentFromDb(
 export async function submitContactMessageToDb(input: ContactFormInput): Promise<string> {
   try {
     const validTopics: ContactTopicKey[] = ['general', 'student', 'collaboration', 'other'];
-    const topic: ContactTopicKey = input.topic && validTopics.includes(input.topic) ? input.topic : 'general';
-    const created = await addDoc(collection(requireDb(), 'messages'), {
+    const payload: Record<string, unknown> = {
       name: input.name.trim().slice(0, 120),
       email: input.email.trim().slice(0, 160),
-      topic,
       subject: input.subject.trim().slice(0, 200),
       message: input.message.trim().slice(0, 4000),
       read: false,
       createdAt: serverTimestamp(),
-    });
+    };
+    if (input.topic && validTopics.includes(input.topic)) {
+      payload.topic = input.topic;
+    }
+    const created = await addDoc(collection(requireDb(), 'messages'), payload);
     return created.id;
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, 'messages');

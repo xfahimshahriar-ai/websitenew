@@ -325,7 +325,7 @@ export function GallerySection({
                   alt={title}
                   fallbackTitle={title}
                   fallbackVariant={item.artworkVariant ?? 'monolith'}
-                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                  className="h-full w-full object-cover md:transition-transform md:duration-300 md:group-hover:scale-[1.03]"
                 />
               </button>
             );

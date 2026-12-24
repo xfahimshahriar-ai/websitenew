@@ -200,7 +200,7 @@ export function ArticlesSection({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={copy.searchPlaceholder}
-              className="h-10 w-full rounded-xl border border-[#DDD7CB] bg-[#FAF8F3]/80 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 backdrop-blur-sm focus:border-blue-600 focus:bg-[#FAF8F3] focus:outline-none focus:ring-2 focus:ring-blue-600/20 dark:border-slate-800 dark:bg-[#11161F] dark:text-slate-100 dark:focus:border-blue-500 [&::-webkit-search-cancel-button]:hidden"
+              className="h-10 w-full rounded-xl border border-[#DDD7CB] bg-[#FAF8F3] pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-[#FAF8F3] focus:outline-none focus:ring-2 focus:ring-blue-600/20 md:bg-[#FAF8F3]/80 md:backdrop-blur-sm dark:border-slate-800 dark:bg-[#11161F] dark:text-slate-100 dark:focus:border-blue-500 [&::-webkit-search-cancel-button]:hidden"
             />
           </div>
         </div>
@@ -377,7 +377,7 @@ export function ArticlesSection({
           role="dialog"
           aria-modal="true"
           aria-label={pickLocalized(selectedArticle.titleBn, selectedArticle.titleEn, lang)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm sm:p-6"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/78 p-3 sm:p-6 md:bg-black/70 md:backdrop-blur-sm"
           onClick={() => setSelectedArticle(null)}
         >
           <div

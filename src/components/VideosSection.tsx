@@ -132,15 +132,15 @@ export function VideosSection({
                     alt={title}
                     fallbackTitle={title}
                     fallbackVariant={video.artworkVariant ?? 'studio'}
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    className="h-full w-full object-cover md:transition-transform md:duration-300 md:group-hover:scale-[1.03]"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
                   <div className="absolute inset-0 flex items-center justify-center">
-                    <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/40 bg-white/85 text-slate-900 shadow-lg backdrop-blur-md transition-transform duration-200 group-hover:scale-110">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/40 bg-white/90 text-slate-900 shadow-lg md:bg-white/85 md:backdrop-blur-md md:transition-transform md:duration-200 md:group-hover:scale-110">
                       <Play className="ml-0.5 h-5 w-5 fill-current" aria-hidden="true" />
                     </span>
                   </div>
-                  <span className="absolute bottom-2.5 right-2.5 rounded-md bg-black/70 px-2 py-0.5 font-mono text-xs text-white backdrop-blur-sm tabular-nums">
+                  <span className="absolute bottom-2.5 right-2.5 rounded-md bg-black/75 px-2 py-0.5 font-mono text-xs text-white md:backdrop-blur-sm tabular-nums">
                     {video.duration}
                   </span>
                 </div>
@@ -173,7 +173,7 @@ export function VideosSection({
           role="dialog"
           aria-modal="true"
           aria-label={pickLocalized(activeVideo.titleBn, activeVideo.titleEn, lang)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm sm:p-6"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-3 sm:p-6 md:bg-black/85 md:backdrop-blur-sm"
           onClick={() => setActiveVideo(null)}
         >
           <div

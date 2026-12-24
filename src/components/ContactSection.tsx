@@ -2,7 +2,6 @@ import { useState, type FormEvent } from 'react';
 import { CheckCircle2, Clock, Loader2, Mail, MapPin, Send } from 'lucide-react';
 import type {
   ContactFormInput,
-  ContactTopicKey,
   ContactValidationErrors,
   Language,
   SiteProfile,
@@ -13,9 +12,7 @@ import {
   pickLocalized,
   validateContactForm,
 } from '../utils/portfolioLogic';
-import { CATEGORY_LABELS, getUiCopy } from '../i18n/copy';
-
-const CONTACT_TOPICS: ContactTopicKey[] = ['general', 'student', 'collaboration', 'other'];
+import { getUiCopy } from '../i18n/copy';
 import { MessagingIcon } from './MessagingIcon';
 
 interface ContactSectionProps {
@@ -53,7 +50,6 @@ export function ContactSection({
   const [form, setForm] = useState<ContactFormInput>({
     name: '',
     email: '',
-    topic: 'general',
     subject: '',
     message: '',
   });
@@ -75,7 +71,7 @@ export function ContactSection({
     setSubmitError('');
     try {
       await onSendMessage(form);
-      setForm({ name: '', email: '', topic: 'general', subject: '', message: '' });
+      setForm({ name: '', email: '', subject: '', message: '' });
       setErrors({});
       setSubmitted(true);
     } catch {
@@ -141,12 +137,12 @@ export function ContactSection({
             </div>
 
             <div className="pt-2">
-              <div className="flex items-center justify-center gap-3">
+              <div className="flex items-center justify-center gap-2 sm:gap-3">
                 <span
                   aria-hidden="true"
-                  className="h-px flex-1 bg-gradient-to-r from-transparent via-[#D2CBBF] to-[#D2CBBF] dark:via-slate-700 dark:to-slate-700"
+                  className="hidden h-px flex-1 bg-gradient-to-r from-transparent via-[#D2CBBF] to-[#D2CBBF] sm:block dark:via-slate-700 dark:to-slate-700"
                 />
-                <div className="flex flex-wrap items-center justify-center gap-2">
+                <div className="flex w-full flex-nowrap items-center justify-center gap-1.5 sm:w-auto sm:gap-2">
                   {messagingLinks.map((item) => {
                     const colorMap = {
                       messenger: 'hover:border-[#0084FF]/60 hover:text-[#0084FF] dark:hover:border-[#0084FF]/60 dark:hover:text-[#40A4FF]',
@@ -154,7 +150,7 @@ export function ContactSection({
                       telegram: 'hover:border-[#229ED9]/60 hover:text-[#0E7FB5] dark:hover:border-[#229ED9]/60 dark:hover:text-[#38B6F0]',
                     } as const;
                     const displayLabel = messagingLabel(item.platform);
-                    const cls = `btn-glass inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-medium ${colorMap[item.platform]}`;
+                    const cls = `btn-glass inline-flex min-h-[42px] flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-xl px-2 py-2 text-[11.5px] font-medium min-[390px]:px-2.5 min-[390px]:text-[12.5px] sm:flex-initial sm:gap-2 sm:px-3.5 sm:text-sm ${colorMap[item.platform]}`;
                     if (item.url) {
                       return (
                         <a
@@ -165,7 +161,7 @@ export function ContactSection({
                           aria-label={displayLabel}
                           className={cls}
                         >
-                          <MessagingIcon platform={item.platform} className="h-4 w-4 shrink-0" />
+                          <MessagingIcon platform={item.platform} className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
                           <span>{displayLabel}</span>
                         </a>
                       );
@@ -178,7 +174,7 @@ export function ContactSection({
                         aria-label={displayLabel}
                         className={cls}
                       >
-                        <MessagingIcon platform={item.platform} className="h-4 w-4 shrink-0" />
+                        <MessagingIcon platform={item.platform} className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
                         <span>{displayLabel}</span>
                       </button>
                     );
@@ -186,7 +182,7 @@ export function ContactSection({
                 </div>
                 <span
                   aria-hidden="true"
-                  className="h-px flex-1 bg-gradient-to-l from-transparent via-[#D2CBBF] to-[#D2CBBF] dark:via-slate-700 dark:to-slate-700"
+                  className="hidden h-px flex-1 bg-gradient-to-l from-transparent via-[#D2CBBF] to-[#D2CBBF] sm:block dark:via-slate-700 dark:to-slate-700"
                 />
               </div>
             </div>
@@ -217,7 +213,7 @@ export function ContactSection({
                   className="space-y-3 rounded-lg border border-red-200 bg-red-50 p-4 text-xs text-red-800 dark:border-red-900/70 dark:bg-red-950/40 dark:text-red-200"
                 >
                   <p className="leading-relaxed">{submitError}</p>
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2">
                     {messagingLinks.map((item) => {
                       const label = messagingLabel(item.platform);
                       if (!item.url) return null;
@@ -227,9 +223,9 @@ export function ContactSection({
                           href={item.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="btn-glass inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-medium"
+                          className="btn-glass inline-flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-xl px-1.5 py-1.5 text-[11px] font-medium sm:flex-initial sm:gap-1.5 sm:px-3.5 sm:text-xs"
                         >
-                          <MessagingIcon platform={item.platform} className="h-3.5 w-3.5" />
+                          <MessagingIcon platform={item.platform} className="h-3.5 w-3.5 shrink-0" />
                           <span>{label}</span>
                         </a>
                       );
@@ -256,10 +252,10 @@ export function ContactSection({
                     }}
                     placeholder={copy.namePlaceholder}
                     aria-invalid={Boolean(errors.name)}
-                    className={`h-11 w-full rounded-lg border bg-slate-50 px-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 dark:bg-[#0A0D12] dark:text-slate-100 ${
+                    className={`h-11 w-full rounded-lg border bg-[#F5F2EB] px-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-[#FAF8F3] focus:outline-none focus:ring-2 dark:bg-[#0A0D12] dark:text-slate-100 ${
                       errors.name
                         ? 'border-red-500 focus:ring-red-500/20'
-                        : 'border-slate-200 focus:border-blue-600 focus:ring-blue-600/20 dark:border-slate-700 dark:focus:border-blue-500'
+                        : 'border-[#DDD7CB] focus:border-blue-600 focus:ring-blue-600/20 dark:border-slate-700 dark:focus:border-blue-500'
                     }`}
                   />
                   {errors.name && (
@@ -284,42 +280,16 @@ export function ContactSection({
                     }}
                     placeholder="name@example.com"
                     aria-invalid={Boolean(errors.email)}
-                    className={`h-11 w-full rounded-lg border bg-slate-50 px-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 dark:bg-[#0A0D12] dark:text-slate-100 ${
+                    className={`h-11 w-full rounded-lg border bg-[#F5F2EB] px-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-[#FAF8F3] focus:outline-none focus:ring-2 dark:bg-[#0A0D12] dark:text-slate-100 ${
                       errors.email
                         ? 'border-red-500 focus:ring-red-500/20'
-                        : 'border-slate-200 focus:border-blue-600 focus:ring-blue-600/20 dark:border-slate-700 dark:focus:border-blue-500'
+                        : 'border-[#DDD7CB] focus:border-blue-600 focus:ring-blue-600/20 dark:border-slate-700 dark:focus:border-blue-500'
                     }`}
                   />
                   {errors.email && (
                     <p className="text-xs text-red-600 dark:text-red-400">{errors.email}</p>
                   )}
                 </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="contact-topic"
-                  className="block text-sm font-medium text-slate-800 dark:text-slate-200"
-                >
-                  {copy.topicLabel}
-                </label>
-                <select
-                  id="contact-topic"
-                  value={form.topic ?? 'general'}
-                  onChange={(e) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      topic: e.target.value as ContactTopicKey,
-                    }))
-                  }
-                  className="h-11 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 focus:border-blue-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 dark:border-slate-700 dark:bg-[#0A0D12] dark:text-slate-100 dark:focus:border-blue-500"
-                >
-                  {CONTACT_TOPICS.map((topic) => (
-                    <option key={topic} value={topic}>
-                      {CATEGORY_LABELS.contactTopic[topic][lang]}
-                    </option>
-                  ))}
-                </select>
               </div>
 
               <div className="space-y-1.5">
@@ -339,10 +309,10 @@ export function ContactSection({
                   }}
                   placeholder={copy.subjectPlaceholder}
                   aria-invalid={Boolean(errors.subject)}
-                  className={`h-11 w-full rounded-lg border bg-slate-50 px-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 dark:bg-[#0A0D12] dark:text-slate-100 ${
+                  className={`h-11 w-full rounded-lg border bg-[#F5F2EB] px-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-[#FAF8F3] focus:outline-none focus:ring-2 dark:bg-[#0A0D12] dark:text-slate-100 ${
                     errors.subject
                       ? 'border-red-500 focus:ring-red-500/20'
-                      : 'border-slate-200 focus:border-blue-600 focus:ring-blue-600/20 dark:border-slate-700 dark:focus:border-blue-500'
+                      : 'border-[#DDD7CB] focus:border-blue-600 focus:ring-blue-600/20 dark:border-slate-700 dark:focus:border-blue-500'
                   }`}
                 />
                 {errors.subject && (
@@ -367,10 +337,10 @@ export function ContactSection({
                   }}
                   placeholder={copy.messagePlaceholder}
                   aria-invalid={Boolean(errors.message)}
-                  className={`w-full resize-y rounded-lg border bg-slate-50 p-3.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 dark:bg-[#0A0D12] dark:text-slate-100 ${
+                  className={`w-full resize-y rounded-lg border bg-[#F5F2EB] p-3.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:bg-[#FAF8F3] focus:outline-none focus:ring-2 dark:bg-[#0A0D12] dark:text-slate-100 ${
                     errors.message
                       ? 'border-red-500 focus:ring-red-500/20'
-                      : 'border-slate-200 focus:border-blue-600 focus:ring-blue-600/20 dark:border-slate-700 dark:focus:border-blue-500'
+                      : 'border-[#DDD7CB] focus:border-blue-600 focus:ring-blue-600/20 dark:border-slate-700 dark:focus:border-blue-500'
                   }`}
                 />
                 {errors.message && (

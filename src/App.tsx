@@ -32,6 +32,7 @@ import {
   pickLocalized,
 } from './utils/portfolioLogic';
 import { auth } from './lib/firebase';
+import { sendContactEmailToGmail } from './lib/contactEmail';
 import { loadPublicSiteData, submitContactMessageToDb } from './lib/firestoreService';
 import { getUiCopy } from './i18n/copy';
 import { Header } from './components/Header';
@@ -117,12 +118,23 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const onScroll = () => {
-      setShowScrollTop(window.scrollY > 420);
+    let rafId = 0;
+    const updateScrollTop = () => {
+      rafId = 0;
+      const next = window.scrollY > 420;
+      setShowScrollTop((prev) => (prev === next ? prev : next));
     };
-    onScroll();
+    const onScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(updateScrollTop);
+      }
+    };
+    updateScrollTop();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+    };
   }, []);
 
   const refreshFromDatabase = useCallback(async () => {
@@ -268,7 +280,23 @@ export default function App() {
   };
 
   const handleSendMessage = async (input: ContactFormInput) => {
-    await submitContactMessageToDb(input);
+    const [dbResult, emailResult] = await Promise.allSettled([
+      submitContactMessageToDb(input),
+      sendContactEmailToGmail(input, profile.email),
+    ]);
+
+    const savedToDb = dbResult.status === 'fulfilled';
+    const sentEmail =
+      emailResult.status === 'fulfilled' && emailResult.value.sent;
+    const needsActivation =
+      emailResult.status === 'fulfilled' && Boolean(emailResult.value.needsActivation);
+
+    if (!savedToDb && !sentEmail && !needsActivation) {
+      throw dbResult.status === 'rejected'
+        ? dbResult.reason
+        : new Error('Unable to deliver message.');
+    }
+
     showToast(copy.toasts.messageSent);
   };
 

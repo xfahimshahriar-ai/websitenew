@@ -48,7 +48,7 @@ export function PWAInstallButton({ lang, variant = 'header' }: PWAInstallButtonP
           role="dialog"
           aria-modal="true"
           aria-label={isEn ? 'Install on iPhone or iPad' : 'iPhone বা iPad-এ ইনস্টল করুন'}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/72 p-4 md:bg-black/60 md:backdrop-blur-sm"
           onClick={() => setShowIOSGuide(false)}
         >
           <div
