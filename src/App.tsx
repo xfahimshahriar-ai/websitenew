@@ -318,7 +318,7 @@ export default function App() {
   const displayName = pickLocalized(profile.nameBn, profile.nameEn, lang);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#0A0D12] dark:text-slate-100">
+    <div className="min-h-screen bg-[#F5F2EB] text-slate-900 dark:bg-[#0A0D12] dark:text-slate-100">
       <Header
         name={displayName}
         avatarUrl={profile.avatarUrl}
@@ -449,7 +449,7 @@ export default function App() {
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           aria-label={copy.scrollToTop}
           title={copy.scrollToTop}
-          className="animate-toast-in fixed bottom-5 right-5 z-30 flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white/95 text-slate-700 shadow-lg backdrop-blur-sm transition-colors hover:border-blue-500 hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-slate-700 dark:bg-[#11161F]/95 dark:text-slate-200 dark:hover:border-blue-400 dark:hover:text-blue-400"
+          className="btn-glass animate-toast-in fixed bottom-5 right-5 z-30 flex h-11 w-11 items-center justify-center rounded-full text-slate-700 hover:text-blue-600 dark:text-slate-200 dark:hover:text-blue-400"
         >
           <ArrowUp className="h-5 w-5" aria-hidden="true" />
         </button>

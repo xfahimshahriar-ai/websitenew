@@ -40,7 +40,9 @@ function ResourceIcon({ type }: { type: ResourceTypeKey }) {
 
 export function ResourcesSection({ resources, lang, siteTexts }: ResourcesSectionProps) {
   const [activeSubject, setActiveSubject] = useState<ResourceSubjectKey>('all');
-  const copy = getUiCopy(lang, siteTexts).resources;
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+  const ui = getUiCopy(lang, siteTexts);
+  const copy = ui.resources;
 
   const filtered = useMemo(() => {
     if (activeSubject === 'all') return resources;
@@ -52,11 +54,11 @@ export function ResourcesSection({ resources, lang, siteTexts }: ResourcesSectio
   return (
     <section
       id="resources"
-      className="border-b border-slate-200 bg-white py-16 sm:py-20 dark:border-slate-800/80 dark:bg-[#0D1117]"
+      className="border-b border-[#E2DDD2] bg-[#F5F2EB] py-16 sm:py-20 dark:border-slate-800/80 dark:bg-[#0D1117]"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl space-y-2 text-center">
-          <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50">
+          <h2 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50">
             {copy.title}
           </h2>
           <p className="text-sm leading-[1.78] text-slate-600 sm:text-base dark:text-slate-400">
@@ -67,7 +69,7 @@ export function ResourcesSection({ resources, lang, siteTexts }: ResourcesSectio
         <div
           role="tablist"
           aria-label={lang === 'en' ? 'Study resource subject filter' : 'স্টাডি রিসোর্স বিষয় ফিল্টার'}
-          className="mt-6 flex flex-wrap items-center justify-center gap-1 border-b border-slate-200 pb-3 dark:border-slate-800"
+          className="mt-6 flex flex-wrap items-center justify-center gap-1.5 border-b border-[#E2DDD2] pb-3.5 dark:border-slate-800"
         >
           {RESOURCE_SUBJECTS.map((subject) => {
             const isActive = activeSubject === subject;
@@ -78,10 +80,8 @@ export function ResourcesSection({ resources, lang, siteTexts }: ResourcesSectio
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setActiveSubject(subject)}
-                className={`whitespace-nowrap rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
-                  isActive
-                    ? 'bg-slate-900 text-white dark:bg-blue-500 dark:text-slate-950'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100'
+                className={`whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-medium ${
+                  isActive ? 'btn-glass-tab-active' : 'btn-glass-tab'
                 }`}
               >
                 {CATEGORY_LABELS.resourceSubject[subject][lang]}
@@ -91,7 +91,7 @@ export function ResourcesSection({ resources, lang, siteTexts }: ResourcesSectio
         </div>
 
         {filtered.length === 0 ? (
-          <div className="mt-8 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-10 text-center dark:border-slate-700 dark:bg-[#11161F]">
+          <div className="mt-8 rounded-xl border border-dashed border-[#D2CBBF] bg-[#FAF8F3] p-10 text-center dark:border-slate-700 dark:bg-[#11161F]">
             <p className="text-sm text-slate-600 dark:text-slate-400">{copy.empty}</p>
           </div>
         ) : (
@@ -100,12 +100,14 @@ export function ResourcesSection({ resources, lang, siteTexts }: ResourcesSectio
               const title = pickLocalized(item.titleBn, item.titleEn, lang);
               const description = pickLocalized(item.descriptionBn, item.descriptionEn, lang);
               const safeUrl = isSafeHttpUrl(item.url) ? item.url : '';
+              const isLong = description.length > 150;
+              const isExpanded = Boolean(expandedIds[item.id]);
 
               return (
                 <article
                   key={item.id}
                   id={`item-resource-${item.id}`}
-                  className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50/70 p-6 transition-colors hover:border-slate-300 dark:border-slate-800 dark:bg-[#11161F] dark:hover:border-slate-700"
+                  className="flex flex-col justify-between gap-4 rounded-xl border border-[#E2DDD2] bg-[#FAF8F3] p-6 transition-colors hover:border-[#CFC8BA] dark:border-slate-800 dark:bg-[#11161F] dark:hover:border-slate-700"
                 >
                   <div className="space-y-2.5">
                     <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
@@ -117,28 +119,43 @@ export function ResourcesSection({ resources, lang, siteTexts }: ResourcesSectio
                       <span>{CATEGORY_LABELS.resourceSubject[item.subject][lang]}</span>
                     </div>
 
-                    <h3 className="text-lg font-semibold leading-snug text-slate-900 dark:text-slate-100">
+                    <h3 className="line-clamp-2 text-lg font-semibold leading-snug text-slate-900 dark:text-slate-100">
                       {title}
                     </h3>
 
-                    <p className="text-sm leading-[1.75] text-slate-600 dark:text-slate-300">
+                    <p
+                      className={`text-sm leading-[1.75] text-slate-600 dark:text-slate-300 ${
+                        isLong && !isExpanded ? 'line-clamp-3' : ''
+                      }`}
+                    >
                       {description}
                     </p>
                   </div>
 
-                  {safeUrl && (
-                    <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {safeUrl && (
                       <a
                         href={safeUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex min-h-[38px] items-center gap-1.5 text-sm font-semibold text-blue-600 transition-colors hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-blue-400 dark:hover:text-blue-300"
+                        className="btn-glass-primary inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-medium sm:text-sm"
                       >
                         <span>{copy.openResource}</span>
                         <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                       </a>
-                    </div>
-                  )}
+                    )}
+                    {isLong && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedIds((prev) => ({ ...prev, [item.id]: !prev[item.id] }))
+                        }
+                        className="btn-glass inline-flex min-h-[36px] items-center rounded-xl px-3.5 py-1 text-xs font-medium text-blue-700 dark:text-blue-300"
+                      >
+                        {isExpanded ? ui.showLess : ui.showMore}
+                      </button>
+                    )}
+                  </div>
                 </article>
               );
             })}

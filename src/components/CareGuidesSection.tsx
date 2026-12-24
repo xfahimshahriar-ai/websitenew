@@ -39,11 +39,11 @@ export function CareGuidesSection({ guides, lang, siteTexts }: CareGuidesSection
   return (
     <section
       id="guides"
-      className="border-b border-slate-200 bg-slate-50 py-16 sm:py-20 dark:border-slate-800/80 dark:bg-[#0A0D12]"
+      className="border-b border-[#E2DDD2] bg-[#EFECE3] py-16 sm:py-20 dark:border-slate-800/80 dark:bg-[#0A0D12]"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl space-y-2 text-center">
-          <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50">
+          <h2 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50">
             {copy.title}
           </h2>
           <p className="text-sm leading-[1.78] text-slate-600 sm:text-base dark:text-slate-400">
@@ -51,7 +51,7 @@ export function CareGuidesSection({ guides, lang, siteTexts }: CareGuidesSection
           </p>
         </div>
 
-        <div className="mt-8 divide-y divide-slate-200 border-y border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-[#11161F]">
+        <div className="mt-8 divide-y divide-[#E2DDD2] overflow-hidden rounded-2xl border border-[#E2DDD2] bg-[#FAF8F3] dark:divide-slate-800 dark:border-slate-800 dark:bg-[#11161F]">
           {guides.map((guide) => {
             const isOpen = openId === guide.id;
             const title = pickLocalized(guide.titleBn, guide.titleEn, lang);
@@ -70,7 +70,7 @@ export function CareGuidesSection({ guides, lang, siteTexts }: CareGuidesSection
                   type="button"
                   aria-expanded={isOpen}
                   onClick={() => setOpenId(isOpen ? null : guide.id)}
-                  className="flex w-full items-start justify-between gap-4 px-5 py-5 text-left transition-colors hover:bg-slate-50/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-600 sm:px-6 dark:hover:bg-slate-800/30"
+                  className="flex w-full items-start justify-between gap-4 px-5 py-5 text-left transition-colors hover:bg-[#F3EFE6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-600 sm:px-6 dark:hover:bg-slate-800/30"
                 >
                   <div className="min-w-0 space-y-1.5">
                     <div className="flex items-center gap-2 text-xs font-semibold">
@@ -82,10 +82,10 @@ export function CareGuidesSection({ guides, lang, siteTexts }: CareGuidesSection
                         {CATEGORY_LABELS.guideUrgency[guide.urgency][lang]}
                       </span>
                     </div>
-                    <h3 className="text-lg font-semibold leading-snug text-slate-900 sm:text-xl dark:text-slate-100">
+                    <h3 className="line-clamp-2 text-lg font-semibold leading-snug text-slate-900 sm:text-xl dark:text-slate-100">
                       {title}
                     </h3>
-                    <p className="max-w-3xl text-sm leading-[1.7] text-slate-600 dark:text-slate-400">
+                    <p className="line-clamp-2 max-w-3xl text-sm leading-[1.7] text-slate-600 dark:text-slate-400">
                       {summary}
                     </p>
                   </div>
@@ -99,7 +99,7 @@ export function CareGuidesSection({ guides, lang, siteTexts }: CareGuidesSection
                 </button>
 
                 {isOpen && (
-                  <div className="grid gap-6 border-t border-slate-100 bg-slate-50/60 px-5 py-5 sm:grid-cols-2 sm:px-6 sm:py-6 dark:border-slate-800/70 dark:bg-[#0D1117]/60">
+                  <div className="grid gap-6 border-t border-[#E6E1D6] bg-[#F3EFE6]/70 px-5 py-5 sm:grid-cols-2 sm:px-6 sm:py-6 dark:border-slate-800/70 dark:bg-[#0D1117]/60">
                     <div className="space-y-2.5">
                       <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                         {copy.homeCareLabel}

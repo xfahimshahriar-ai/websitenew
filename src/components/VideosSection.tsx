@@ -30,7 +30,9 @@ export function VideosSection({
 }: VideosSectionProps) {
   const [activeCategory, setActiveCategory] = useState<VideoCategoryKey>('all');
   const [activeVideo, setActiveVideo] = useState<VideoItem | null>(null);
-  const copy = getUiCopy(lang, siteTexts).videos;
+  const [descExpanded, setDescExpanded] = useState(false);
+  const ui = getUiCopy(lang, siteTexts);
+  const copy = ui.videos;
   useBodyScrollLock(Boolean(activeVideo));
 
   const filteredVideos = useMemo(
@@ -53,6 +55,7 @@ export function VideosSection({
 
   useEffect(() => {
     if (!activeVideo) return;
+    setDescExpanded(false);
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setActiveVideo(null);
     };
@@ -67,12 +70,12 @@ export function VideosSection({
   return (
     <section
       id="videos"
-      className="border-b border-slate-200 bg-slate-50 py-16 sm:py-20 dark:border-slate-800/80 dark:bg-[#0A0D12]"
+      className="border-b border-[#E2DDD2] bg-[#EFECE3] py-16 sm:py-20 dark:border-slate-800/80 dark:bg-[#0A0D12]"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col items-center gap-5 text-center">
           <div className="mx-auto max-w-2xl space-y-2">
-            <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50">
+            <h2 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50">
               {copy.title}
             </h2>
             <p className="text-sm text-slate-600 sm:text-base dark:text-slate-400">
@@ -83,7 +86,7 @@ export function VideosSection({
           <div
             role="tablist"
             aria-label={lang === 'en' ? 'Video category filter' : 'ভিডিও ক্যাটাগরি ফিল্টার'}
-            className="flex flex-wrap items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-[#11161F]"
+            className="glass-tablist flex flex-wrap items-center justify-center gap-1 rounded-xl p-1"
           >
             {VIDEO_CATEGORIES.map((category) => {
               const isActive = activeCategory === category;
@@ -94,10 +97,8 @@ export function VideosSection({
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => setActiveCategory(category)}
-                  className={`whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
-                    isActive
-                      ? 'bg-slate-900 text-white dark:bg-blue-500 dark:text-slate-950'
-                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
+                  className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium ${
+                    isActive ? 'btn-glass-tab-active' : 'btn-glass-tab'
                   }`}
                 >
                   {CATEGORY_LABELS.video[category][lang]}
@@ -123,7 +124,7 @@ export function VideosSection({
                 type="button"
                 onClick={() => setActiveVideo(video)}
                 aria-label={title}
-                className="group flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white text-left transition-colors hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-slate-800 dark:bg-[#11161F] dark:hover:border-slate-700"
+                className="group flex flex-col overflow-hidden rounded-xl border border-[#E2DDD2] bg-[#FAF8F3] text-left transition-colors hover:border-[#CFC8BA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-slate-800 dark:bg-[#11161F] dark:hover:border-slate-700"
               >
                 <div className="relative aspect-video w-full overflow-hidden bg-slate-900">
                   <SafeImage
@@ -135,11 +136,11 @@ export function VideosSection({
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
                   <div className="absolute inset-0 flex items-center justify-center">
-                    <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/95 text-slate-900 shadow-lg transition-transform duration-200 group-hover:scale-110">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/40 bg-white/85 text-slate-900 shadow-lg backdrop-blur-md transition-transform duration-200 group-hover:scale-110">
                       <Play className="ml-0.5 h-5 w-5 fill-current" aria-hidden="true" />
                     </span>
                   </div>
-                  <span className="absolute bottom-2.5 right-2.5 rounded bg-black/75 px-2 py-0.5 font-mono text-xs text-white tabular-nums">
+                  <span className="absolute bottom-2.5 right-2.5 rounded-md bg-black/70 px-2 py-0.5 font-mono text-xs text-white backdrop-blur-sm tabular-nums">
                     {video.duration}
                   </span>
                 </div>
@@ -153,7 +154,7 @@ export function VideosSection({
                     <span>{dateLabel}</span>
                   </div>
 
-                  <h3 className="text-lg font-semibold leading-snug text-slate-900 group-hover:text-blue-600 dark:text-slate-100 dark:group-hover:text-blue-400">
+                  <h3 className="line-clamp-2 text-lg font-semibold leading-snug text-slate-900 group-hover:text-blue-600 dark:text-slate-100 dark:group-hover:text-blue-400">
                     {title}
                   </h3>
 
@@ -226,9 +227,30 @@ export function VideosSection({
 
             <div className="space-y-2 p-5 sm:p-6">
               <h4 className="text-sm font-semibold text-white">{copy.description}</h4>
-              <p className="text-sm leading-[1.75] text-slate-300">
-                {pickLocalized(activeVideo.descriptionBn, activeVideo.descriptionEn, lang)}
-              </p>
+              {(() => {
+                const desc = pickLocalized(activeVideo.descriptionBn, activeVideo.descriptionEn, lang);
+                const isLong = desc.length > 220;
+                return (
+                  <>
+                    <p
+                      className={`text-sm leading-[1.75] text-slate-300 ${
+                        isLong && !descExpanded ? 'line-clamp-3' : ''
+                      }`}
+                    >
+                      {desc}
+                    </p>
+                    {isLong && (
+                      <button
+                        type="button"
+                        onClick={() => setDescExpanded((prev) => !prev)}
+                        className="mt-1 inline-flex min-h-[32px] items-center rounded-lg border border-white/15 bg-white/[0.08] px-3 text-xs font-medium text-blue-300 backdrop-blur-md transition-colors hover:bg-white/[0.14]"
+                      >
+                        {descExpanded ? ui.showLess : ui.showMore}
+                      </button>
+                    )}
+                  </>
+                );
+              })()}
             </div>
           </div>
         </div>

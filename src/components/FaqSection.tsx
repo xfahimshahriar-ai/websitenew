@@ -25,11 +25,11 @@ export function FaqSection({ faqs, lang, siteTexts }: FaqSectionProps) {
   return (
     <section
       id="faq"
-      className="border-b border-slate-200 bg-white py-16 sm:py-20 dark:border-slate-800/80 dark:bg-[#0D1117]"
+      className="border-b border-[#E2DDD2] bg-[#F5F2EB] py-16 sm:py-20 dark:border-slate-800/80 dark:bg-[#0D1117]"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl space-y-2 text-center">
-          <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50">
+          <h2 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50">
             {copy.title}
           </h2>
           <p className="text-sm leading-[1.8] text-slate-600 sm:text-base dark:text-slate-300">
@@ -38,7 +38,7 @@ export function FaqSection({ faqs, lang, siteTexts }: FaqSectionProps) {
         </div>
 
         <div className="mx-auto mt-10 max-w-3xl">
-          <div className="divide-y divide-slate-200 border-t border-b border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+          <div className="divide-y divide-[#E2DDD2] border-t border-b border-[#E2DDD2] dark:divide-slate-800 dark:border-slate-800">
               {visible.map((item) => {
                 const isOpen = openId === item.id;
                 const question = pickLocalized(item.questionBn, item.questionEn, lang);
@@ -57,7 +57,7 @@ export function FaqSection({ faqs, lang, siteTexts }: FaqSectionProps) {
                         onClick={() => setOpenId((prev) => (prev === item.id ? null : item.id))}
                         className="flex min-h-[56px] w-full items-center justify-between gap-4 py-5 text-left text-base font-semibold leading-snug text-slate-900 transition-colors hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 sm:text-[17px] dark:text-slate-100 dark:hover:text-blue-400"
                       >
-                        <span>{question}</span>
+                        <span className="line-clamp-2">{question}</span>
                         <ChevronDown
                           className={`h-5 w-5 shrink-0 text-slate-500 transition-transform duration-200 dark:text-slate-400 ${
                             isOpen ? 'rotate-180 text-blue-600 dark:text-blue-400' : ''

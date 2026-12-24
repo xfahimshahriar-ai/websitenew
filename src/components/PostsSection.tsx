@@ -28,8 +28,13 @@ export function PostsSection({
 }: PostsSectionProps) {
   const [activeCategory, setActiveCategory] = useState<PostCategoryKey>('all');
   const [expanded, setExpanded] = useState(false);
+  const [expandedPostIds, setExpandedPostIds] = useState<Record<string, boolean>>({});
   const ui = getUiCopy(lang, siteTexts);
   const copy = ui.posts;
+
+  const togglePostExpand = (id: string) => {
+    setExpandedPostIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   const handleSharePost = async (post: PostItem) => {
     const url = buildShareUrl('post', post.id);
@@ -73,12 +78,12 @@ export function PostsSection({
   return (
     <section
       id="posts"
-      className="border-b border-slate-200 bg-slate-50 py-16 sm:py-20 dark:border-slate-800/80 dark:bg-[#0A0D12]"
+      className="border-b border-[#E2DDD2] bg-[#EFECE3] py-16 sm:py-20 dark:border-slate-800/80 dark:bg-[#0A0D12]"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col items-center gap-5 text-center">
           <div className="mx-auto max-w-2xl space-y-2">
-            <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50">
+            <h2 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50">
               {copy.title}
             </h2>
             <p className="text-sm text-slate-600 sm:text-base dark:text-slate-400">
@@ -89,7 +94,7 @@ export function PostsSection({
           <div
             role="tablist"
             aria-label={lang === 'en' ? 'Post category filter' : 'পোস্ট ক্যাটাগরি ফিল্টার'}
-            className="flex flex-wrap items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-[#11161F]"
+            className="glass-tablist flex flex-wrap items-center justify-center gap-1 rounded-xl p-1"
           >
             {POST_CATEGORIES.map((category) => {
               const isActive = activeCategory === category;
@@ -103,10 +108,8 @@ export function PostsSection({
                     setActiveCategory(category);
                     setExpanded(false);
                   }}
-                  className={`whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
-                    isActive
-                      ? 'bg-slate-900 text-white dark:bg-blue-500 dark:text-slate-950'
-                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
+                  className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium ${
+                    isActive ? 'btn-glass-tab-active' : 'btn-glass-tab'
                   }`}
                 >
                   {CATEGORY_LABELS.post[category][lang]}
@@ -117,7 +120,7 @@ export function PostsSection({
         </div>
 
         {filteredPosts.length === 0 ? (
-          <div className="mt-10 rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center dark:border-slate-700 dark:bg-[#11161F]">
+          <div className="mt-10 rounded-xl border border-dashed border-[#D2CBBF] bg-[#FAF8F3] p-12 text-center dark:border-slate-700 dark:bg-[#11161F]">
             <p className="text-sm text-slate-600 dark:text-slate-400">{copy.empty}</p>
           </div>
         ) : (
@@ -127,15 +130,17 @@ export function PostsSection({
                 const title = pickLocalized(post.titleBn, post.titleEn, lang);
                 const content = pickLocalized(post.contentBn, post.contentEn, lang);
                 const dateLabel = pickLocalized(post.dateLabelBn, post.dateLabelEn, lang);
+                const isLong = content.length > 170 || content.includes('\n');
+                const isPostExpanded = Boolean(expandedPostIds[post.id]);
 
                 return (
                   <article
                     key={post.id}
                     id={`item-post-${post.id}`}
-                    className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white transition-colors hover:border-slate-300 dark:border-slate-800 dark:bg-[#11161F] dark:hover:border-slate-700"
+                    className="flex flex-col overflow-hidden rounded-xl border border-[#E2DDD2] bg-[#FAF8F3] transition-colors hover:border-[#CFC8BA] dark:border-slate-800 dark:bg-[#11161F] dark:hover:border-slate-700"
                   >
                     {post.imageUrl && (
-                      <div className="aspect-[16/9] w-full overflow-hidden border-b border-slate-200 dark:border-slate-800">
+                      <div className="aspect-[16/9] w-full overflow-hidden border-b border-[#E2DDD2] dark:border-slate-800">
                         <SafeImage
                           src={post.imageUrl}
                           alt={title}
@@ -164,19 +169,35 @@ export function PostsSection({
                           onClick={() => void handleSharePost(post)}
                           aria-label={ui.articles.copyLink}
                           title={ui.articles.copyLink}
-                          className="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                          className="btn-glass flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400"
                         >
                           <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
                       </div>
 
-                      <h3 className="text-xl font-semibold leading-snug text-slate-900 dark:text-slate-100">
+                      <h3 className="line-clamp-2 text-xl font-semibold leading-snug text-slate-900 dark:text-slate-100">
                         {title}
                       </h3>
 
-                      <p className="text-[15px] leading-[1.82] text-slate-600 dark:text-slate-200/95">
+                      <p
+                        className={`text-[15px] leading-[1.82] text-slate-700 dark:text-slate-200/95 ${
+                          isLong && !isPostExpanded ? 'line-clamp-3' : ''
+                        }`}
+                      >
                         {content}
                       </p>
+
+                      {isLong && (
+                        <div className="mt-auto pt-1">
+                          <button
+                            type="button"
+                            onClick={() => togglePostExpand(post.id)}
+                            className="btn-glass inline-flex min-h-[34px] items-center rounded-lg px-3.5 py-1 text-xs font-medium text-blue-700 dark:text-blue-300"
+                          >
+                            {isPostExpanded ? ui.showLess : ui.showMore}
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </article>
                 );
@@ -188,7 +209,7 @@ export function PostsSection({
                 <button
                   type="button"
                   onClick={() => setExpanded((prev) => !prev)}
-                  className="inline-flex min-h-[42px] items-center justify-center rounded-lg border border-slate-300 bg-white px-6 py-2 text-sm font-medium text-slate-800 transition-colors hover:border-blue-500 hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-slate-700 dark:bg-[#11161F] dark:text-slate-200 dark:hover:border-blue-400 dark:hover:text-blue-400"
+                  className="btn-glass inline-flex min-h-[42px] items-center justify-center rounded-xl px-6 py-2 text-sm font-medium hover:text-blue-600 dark:hover:text-blue-400"
                 >
                   {expanded ? ui.showLess : ui.showMore}
                 </button>

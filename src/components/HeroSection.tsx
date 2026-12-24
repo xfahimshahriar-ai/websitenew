@@ -30,11 +30,11 @@ export function HeroSection({
   return (
     <section
       id="top"
-      className="border-b border-slate-200 bg-white dark:border-slate-800/80 dark:bg-[#0D1117]"
+      className="border-b border-[#E2DDD2] bg-[#F5F2EB] dark:border-slate-800/80 dark:bg-[#0D1117]"
     >
       <div className="mx-auto max-w-4xl px-4 py-10 text-center sm:px-6 md:py-14 lg:px-8 lg:py-16">
         <div className="flex flex-col items-center">
-          <div className="relative mb-5 aspect-square w-36 overflow-hidden rounded-full border-4 border-white bg-gradient-to-br from-slate-100 via-blue-50/70 to-slate-200 shadow-lg ring-1 ring-slate-200 sm:w-44 md:w-52 dark:border-slate-800 dark:from-slate-800 dark:via-slate-900 dark:to-blue-950/60 dark:ring-slate-700">
+          <div className="relative mb-5 aspect-square w-36 overflow-hidden rounded-full border-4 border-[#FAF8F3] bg-gradient-to-br from-[#FAF8F3] via-blue-50/60 to-[#E8E3D8] shadow-lg ring-1 ring-[#DDD7CB] sm:w-44 md:w-52 dark:border-slate-800 dark:from-slate-800 dark:via-slate-900 dark:to-blue-950/60 dark:ring-slate-700">
             <SafeImage
               src={profile.avatarUrl}
               alt={name}
@@ -55,11 +55,11 @@ export function HeroSection({
             </span>
           </div>
 
-          <h1 className="mt-3 text-[clamp(2.1rem,4.4vw,3.4rem)] font-bold leading-[1.15] tracking-tight text-slate-900 dark:text-slate-50">
+          <h1 className="mt-3 text-[clamp(2.1rem,4.4vw,3.4rem)] font-semibold leading-[1.15] tracking-tight text-slate-900 dark:text-slate-50">
             {name}
           </h1>
 
-          <p className="mt-3 max-w-2xl text-[15px] leading-[1.8] text-slate-600 sm:text-base dark:text-slate-200/95">
+          <p className="mt-3 max-w-2xl text-[15px] leading-[1.8] text-slate-700 sm:text-base dark:text-slate-200/95">
             {shortBio}
           </p>
 
@@ -72,7 +72,7 @@ export function HeroSection({
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <a
               href="#contact"
-              className="inline-flex min-h-[42px] whitespace-nowrap items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:bg-blue-500 dark:text-slate-950 dark:hover:bg-blue-400 dark:focus-visible:ring-offset-[#0D1117]"
+              className="btn-glass-primary inline-flex min-h-[44px] whitespace-nowrap items-center justify-center gap-2 rounded-xl px-5 py-2 text-sm font-medium"
             >
               <Mail className="h-4 w-4" aria-hidden="true" />
               {copy.primaryCta}
@@ -81,7 +81,7 @@ export function HeroSection({
             <button
               type="button"
               onClick={onOpenSearch}
-              className="inline-flex min-h-[42px] whitespace-nowrap items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-5 py-2 text-sm font-medium text-slate-800 transition-colors hover:border-slate-400 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-800"
+              className="btn-glass inline-flex min-h-[44px] whitespace-nowrap items-center justify-center gap-2 rounded-xl px-5 py-2 text-sm font-medium"
             >
               <Search className="h-4 w-4" aria-hidden="true" />
               {copy.searchCta}
@@ -95,7 +95,7 @@ export function HeroSection({
             <div className="flex items-center justify-center gap-3 sm:gap-4">
               <span
                 aria-hidden="true"
-                className="h-px flex-1 bg-gradient-to-r from-transparent via-slate-300 to-slate-300 dark:via-slate-700 dark:to-slate-700"
+                className="h-px flex-1 bg-gradient-to-r from-transparent via-[#D2CBBF] to-[#D2CBBF] dark:via-slate-700 dark:to-slate-700"
               />
               <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
                 {socials.map((social) => (
@@ -106,7 +106,7 @@ export function HeroSection({
                     rel="noopener noreferrer"
                     aria-label={`${social.label} profile`}
                     title={social.label}
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-700 transition-colors hover:border-blue-600 hover:bg-blue-50 hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 sm:h-10 sm:w-10 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-blue-400 dark:hover:bg-blue-950/40 dark:hover:text-blue-400"
+                    className="btn-glass flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-700 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400"
                   >
                     <SocialIcon platform={social.platform} className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
                   </a>
@@ -114,7 +114,7 @@ export function HeroSection({
               </div>
               <span
                 aria-hidden="true"
-                className="h-px flex-1 bg-gradient-to-l from-transparent via-slate-300 to-slate-300 dark:via-slate-700 dark:to-slate-700"
+                className="h-px flex-1 bg-gradient-to-l from-transparent via-[#D2CBBF] to-[#D2CBBF] dark:via-slate-700 dark:to-slate-700"
               />
             </div>
           </div>

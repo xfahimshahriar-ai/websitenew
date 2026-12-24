@@ -264,12 +264,12 @@ export function GallerySection({
   return (
     <section
       id="gallery"
-      className="border-b border-slate-200 bg-white py-16 sm:py-20 dark:border-slate-800/80 dark:bg-[#0D1117]"
+      className="border-b border-[#E2DDD2] bg-[#F5F2EB] py-16 sm:py-20 dark:border-slate-800/80 dark:bg-[#0D1117]"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col items-center gap-5 text-center">
           <div className="mx-auto max-w-2xl space-y-2">
-            <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50">
+            <h2 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50">
               {copy.title}
             </h2>
             <p className="text-sm text-slate-600 sm:text-base dark:text-slate-400">
@@ -280,7 +280,7 @@ export function GallerySection({
           <div
             role="tablist"
             aria-label={lang === 'en' ? 'Gallery category filter' : 'গ্যালারি ক্যাটাগরি ফিল্টার'}
-            className="flex flex-wrap items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1 dark:border-slate-800 dark:bg-[#11161F]"
+            className="glass-tablist flex flex-wrap items-center justify-center gap-1 rounded-xl p-1"
           >
             {GALLERY_CATEGORIES.map((category) => {
               const isActive = activeCategory === category;
@@ -294,10 +294,8 @@ export function GallerySection({
                     setActiveCategory(category);
                     closeLightbox();
                   }}
-                  className={`whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
-                    isActive
-                      ? 'bg-slate-900 text-white dark:bg-blue-500 dark:text-slate-950'
-                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
+                  className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium ${
+                    isActive ? 'btn-glass-tab-active' : 'btn-glass-tab'
                   }`}
                 >
                   {CATEGORY_LABELS.gallery[category][lang]}
@@ -307,7 +305,7 @@ export function GallerySection({
           </div>
         </div>
 
-        <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-4">
+        <div className="mt-10 grid grid-cols-3 gap-2 sm:gap-3.5 lg:gap-4">
           {filteredItems.map((item, idx) => {
             const title = pickLocalized(item.titleBn, item.titleEn, lang);
             return (
@@ -320,7 +318,7 @@ export function GallerySection({
                   setDisplayIndex(idx);
                 }}
                 aria-label={title}
-                className="group relative aspect-square w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:border-slate-800 dark:bg-slate-900 dark:focus-visible:ring-offset-[#0D1117]"
+                className="group relative aspect-square w-full overflow-hidden rounded-xl border border-[#DDD7CB] bg-[#EAE5DA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:border-slate-800 dark:bg-slate-900 dark:focus-visible:ring-offset-[#0D1117]"
               >
                 <SafeImage
                   src={item.imageUrl}

@@ -35,8 +35,8 @@ export function PWAInstallButton({ lang, variant = 'header' }: PWAInstallButtonP
         title={label}
         className={
           variant === 'mobile'
-            ? 'flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-3 text-base font-medium text-blue-700 transition-colors hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-950/40'
-            : 'hidden h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-blue-200 bg-blue-50 px-3 text-xs font-semibold text-blue-700 transition-colors hover:border-blue-300 hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 lg:inline-flex sm:h-10 dark:border-blue-900/70 dark:bg-blue-950/40 dark:text-blue-300 dark:hover:bg-blue-950/70'
+            ? 'btn-glass flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 text-base font-medium text-blue-700 dark:text-blue-300'
+            : 'btn-glass hidden h-10 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-xs font-semibold text-blue-700 lg:inline-flex dark:text-blue-300'
         }
       >
         <Download className="h-4 w-4 shrink-0" aria-hidden="true" />

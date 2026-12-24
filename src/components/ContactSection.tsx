@@ -10,14 +10,12 @@ import type {
 import type { SiteTextsDoc } from '../data/siteTexts';
 import {
   buildMessagingLinks,
-  buildSocialLinks,
   pickLocalized,
   validateContactForm,
 } from '../utils/portfolioLogic';
 import { CATEGORY_LABELS, getUiCopy } from '../i18n/copy';
 
 const CONTACT_TOPICS: ContactTopicKey[] = ['general', 'student', 'collaboration', 'other'];
-import { SocialIcon } from './SocialIcon';
 import { MessagingIcon } from './MessagingIcon';
 
 interface ContactSectionProps {
@@ -36,8 +34,21 @@ export function ContactSection({
   onUnconfiguredMessagingClick,
 }: ContactSectionProps) {
   const copy = getUiCopy(lang, siteTexts).contact;
-  const socials = buildSocialLinks(profile);
   const messagingLinks = buildMessagingLinks(profile);
+  const messagingLabel = (platform: 'messenger' | 'whatsapp' | 'telegram') => {
+    if (lang === 'en') {
+      return platform === 'messenger'
+        ? 'Messenger'
+        : platform === 'whatsapp'
+        ? 'WhatsApp'
+        : 'Telegram';
+    }
+    return platform === 'messenger'
+      ? 'মেসেঞ্জার'
+      : platform === 'whatsapp'
+      ? 'হোয়াটসঅ্যাপ'
+      : 'টেলিগ্রাম';
+  };
 
   const [form, setForm] = useState<ContactFormInput>({
     name: '',
@@ -78,11 +89,11 @@ export function ContactSection({
   return (
     <section
       id="contact"
-      className="bg-slate-50 py-16 sm:py-20 dark:bg-[#0A0D12]"
+      className="bg-[#EFECE3] py-16 sm:py-20 dark:bg-[#0A0D12]"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto mb-10 max-w-2xl space-y-2 text-center">
-          <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50">
+          <h2 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50">
             {copy.title}
           </h2>
           <p className="text-sm leading-[1.78] text-slate-600 sm:text-base dark:text-slate-400">
@@ -93,7 +104,7 @@ export function ContactSection({
         <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
           <div className="flex flex-col justify-between gap-8 lg:col-span-5">
             <div className="space-y-4">
-              <div className="space-y-4 border-t border-slate-200 pt-6 lg:border-t-0 lg:pt-0 dark:border-slate-800">
+              <div className="space-y-4 border-t border-[#E2DDD2] pt-6 lg:border-t-0 lg:pt-0 dark:border-slate-800">
                 <div className="flex items-start gap-3">
                   <Mail className="mt-0.5 h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
                   <div>
@@ -133,29 +144,17 @@ export function ContactSection({
               <div className="flex items-center justify-center gap-3">
                 <span
                   aria-hidden="true"
-                  className="h-px flex-1 bg-gradient-to-r from-transparent via-slate-300 to-slate-300 dark:via-slate-700 dark:to-slate-700"
+                  className="h-px flex-1 bg-gradient-to-r from-transparent via-[#D2CBBF] to-[#D2CBBF] dark:via-slate-700 dark:to-slate-700"
                 />
-                <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
-                  {socials.map((social) => (
-                    <a
-                      key={social.id}
-                      href={social.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={social.label}
-                      title={social.label}
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition-colors hover:border-blue-600 hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-slate-800 dark:bg-[#11161F] dark:text-slate-400 dark:hover:border-blue-400 dark:hover:text-blue-400"
-                    >
-                      <SocialIcon platform={social.platform} className="h-4 w-4" />
-                    </a>
-                  ))}
+                <div className="flex flex-wrap items-center justify-center gap-2">
                   {messagingLinks.map((item) => {
                     const colorMap = {
-                      messenger: 'hover:border-[#0084FF] hover:text-[#0084FF] dark:hover:border-[#0084FF] dark:hover:text-[#0084FF]',
-                      whatsapp: 'hover:border-[#25D366] hover:text-[#25D366] dark:hover:border-[#25D366] dark:hover:text-[#25D366]',
-                      telegram: 'hover:border-[#229ED9] hover:text-[#229ED9] dark:hover:border-[#229ED9] dark:hover:text-[#229ED9]',
+                      messenger: 'hover:border-[#0084FF]/60 hover:text-[#0084FF] dark:hover:border-[#0084FF]/60 dark:hover:text-[#40A4FF]',
+                      whatsapp: 'hover:border-[#25D366]/60 hover:text-[#128C7E] dark:hover:border-[#25D366]/60 dark:hover:text-[#25D366]',
+                      telegram: 'hover:border-[#229ED9]/60 hover:text-[#0E7FB5] dark:hover:border-[#229ED9]/60 dark:hover:text-[#38B6F0]',
                     } as const;
-                    const cls = `flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-slate-800 dark:bg-[#11161F] dark:text-slate-400 ${colorMap[item.platform]}`;
+                    const displayLabel = messagingLabel(item.platform);
+                    const cls = `btn-glass inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-medium ${colorMap[item.platform]}`;
                     if (item.url) {
                       return (
                         <a
@@ -163,11 +162,11 @@ export function ContactSection({
                           href={item.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          aria-label={item.label}
-                          title={item.label}
+                          aria-label={displayLabel}
                           className={cls}
                         >
-                          <MessagingIcon platform={item.platform} className="h-4 w-4" />
+                          <MessagingIcon platform={item.platform} className="h-4 w-4 shrink-0" />
+                          <span>{displayLabel}</span>
                         </a>
                       );
                     }
@@ -175,19 +174,19 @@ export function ContactSection({
                       <button
                         key={item.id}
                         type="button"
-                        onClick={() => onUnconfiguredMessagingClick(item.label)}
-                        aria-label={item.label}
-                        title={item.label}
+                        onClick={() => onUnconfiguredMessagingClick(displayLabel)}
+                        aria-label={displayLabel}
                         className={cls}
                       >
-                        <MessagingIcon platform={item.platform} className="h-4 w-4" />
+                        <MessagingIcon platform={item.platform} className="h-4 w-4 shrink-0" />
+                        <span>{displayLabel}</span>
                       </button>
                     );
                   })}
                 </div>
                 <span
                   aria-hidden="true"
-                  className="h-px flex-1 bg-gradient-to-l from-transparent via-slate-300 to-slate-300 dark:via-slate-700 dark:to-slate-700"
+                  className="h-px flex-1 bg-gradient-to-l from-transparent via-[#D2CBBF] to-[#D2CBBF] dark:via-slate-700 dark:to-slate-700"
                 />
               </div>
             </div>
@@ -197,7 +196,7 @@ export function ContactSection({
             <form
               onSubmit={handleSubmit}
               noValidate
-              className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 dark:border-slate-800 dark:bg-[#11161F]"
+              className="space-y-5 rounded-2xl border border-[#E2DDD2] bg-[#FAF8F3] p-6 sm:p-8 dark:border-slate-800 dark:bg-[#11161F]"
             >
               {submitted && (
                 <div
@@ -219,37 +218,22 @@ export function ContactSection({
                 >
                   <p className="leading-relaxed">{submitError}</p>
                   <div className="flex flex-wrap items-center gap-2">
-                    {profile.whatsappUrl && (
-                      <a
-                        href={profile.whatsappUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-md border border-[#25D366]/40 bg-white px-3 py-1.5 font-medium text-slate-800 transition-colors hover:border-[#25D366] hover:text-[#128C7E] dark:bg-[#11161F] dark:text-slate-100 dark:hover:text-[#25D366]"
-                      >
-                        <MessagingIcon platform="whatsapp" className="h-3.5 w-3.5" />
-                        <span>WhatsApp</span>
-                      </a>
-                    )}
-                    {profile.telegramUrl && (
-                      <a
-                        href={profile.telegramUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-md border border-[#229ED9]/40 bg-white px-3 py-1.5 font-medium text-slate-800 transition-colors hover:border-[#229ED9] hover:text-[#229ED9] dark:bg-[#11161F] dark:text-slate-100 dark:hover:text-[#229ED9]"
-                      >
-                        <MessagingIcon platform="telegram" className="h-3.5 w-3.5" />
-                        <span>Telegram</span>
-                      </a>
-                    )}
-                    {profile.email && (
-                      <a
-                        href={`mailto:${profile.email}?subject=${encodeURIComponent(form.subject || '')}&body=${encodeURIComponent(form.message || '')}`}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-800 transition-colors hover:border-blue-500 hover:text-blue-600 dark:border-slate-700 dark:bg-[#11161F] dark:text-slate-100 dark:hover:text-blue-400"
-                      >
-                        <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Email</span>
-                      </a>
-                    )}
+                    {messagingLinks.map((item) => {
+                      const label = messagingLabel(item.platform);
+                      if (!item.url) return null;
+                      return (
+                        <a
+                          key={item.id}
+                          href={item.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn-glass inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-medium"
+                        >
+                          <MessagingIcon platform={item.platform} className="h-3.5 w-3.5" />
+                          <span>{label}</span>
+                        </a>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -397,7 +381,7 @@ export function ContactSection({
               <button
                 type="submit"
                 disabled={sending}
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:opacity-60 sm:w-auto dark:bg-blue-500 dark:text-slate-950 dark:hover:bg-blue-400 dark:focus-visible:ring-offset-[#11161F]"
+                className="btn-glass-primary inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-6 py-2.5 text-sm font-medium disabled:opacity-60 sm:w-auto"
               >
                 {sending ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

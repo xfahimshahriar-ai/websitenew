@@ -73,13 +73,13 @@ export function Header({
   }, [menuOpen]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-md dark:border-slate-800/80 dark:bg-[#0A0D12]/90">
+    <header className="sticky top-0 z-40 border-b border-[#E2DDD2]/85 bg-[#F5F2EB]/82 backdrop-blur-lg dark:border-slate-800/80 dark:bg-[#0A0D12]/82">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-3 sm:gap-6 sm:px-6 lg:px-8">
         <a
           href="#top"
-          className="inline-flex min-w-0 shrink-0 items-center gap-2.5 whitespace-nowrap text-base font-bold tracking-tight text-slate-900 transition-colors hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 sm:text-lg dark:text-slate-100 dark:hover:text-blue-400"
+          className="inline-flex min-w-0 shrink-0 items-center gap-2.5 whitespace-nowrap text-base font-semibold tracking-tight text-slate-900 transition-colors hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 sm:text-lg dark:text-slate-100 dark:hover:text-blue-400"
         >
-          <span className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-slate-200 bg-gradient-to-br from-slate-100 to-blue-50 dark:border-slate-700 dark:from-slate-800 dark:to-slate-900">
+          <span className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-[#DDD7CB] bg-gradient-to-br from-[#FAF8F3] to-blue-50/70 dark:border-slate-700 dark:from-slate-800 dark:to-slate-900">
             <SafeImage
               src={avatarUrl}
               alt={name}
@@ -123,7 +123,7 @@ export function Header({
             onClick={onOpenSearch}
             aria-label={copy.search}
             title={copy.search}
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 sm:h-10 sm:w-10 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-700 dark:hover:bg-slate-800"
+            className="btn-glass flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
           >
             <Search className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -133,7 +133,7 @@ export function Header({
             onClick={() => onSetLang(lang === 'bn' ? 'en' : 'bn')}
             aria-label={copy.langAria}
             title={copy.langAria}
-            className="inline-flex h-9 min-w-[44px] shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-bold tracking-wide text-slate-800 transition-colors hover:border-slate-300 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 sm:h-10 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-slate-700 dark:hover:bg-slate-800"
+            className="btn-glass flex h-10 w-10 shrink-0 items-center justify-center whitespace-nowrap rounded-xl text-xs font-semibold tracking-wide"
           >
             {lang === 'bn' ? 'BN' : 'EN'}
           </button>
@@ -142,7 +142,7 @@ export function Header({
             type="button"
             onClick={onToggleTheme}
             aria-label={theme === 'dark' ? copy.toLight : copy.toDark}
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 sm:h-10 sm:w-10 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-700 dark:hover:bg-slate-800"
+            className="btn-glass flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
           >
             {theme === 'dark' ? (
               <Sun className="h-4 w-4 text-amber-400" aria-hidden="true" />
@@ -157,7 +157,7 @@ export function Header({
             aria-expanded={menuOpen}
             aria-controls="mobile-nav"
             aria-label={menuOpen ? copy.closeMenu : copy.openMenu}
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 md:hidden sm:h-10 sm:w-10 dark:border-slate-800 dark:text-slate-200 dark:hover:bg-slate-800"
+            className="btn-glass flex h-10 w-10 shrink-0 items-center justify-center rounded-xl md:hidden"
           >
             {menuOpen ? (
               <X className="h-5 w-5" aria-hidden="true" />
@@ -172,7 +172,7 @@ export function Header({
         <nav
           id="mobile-nav"
           aria-label={lang === 'en' ? 'Mobile navigation' : 'মোবাইল নেভিগেশন'}
-          className="border-t border-slate-200 bg-white px-4 py-4 md:hidden dark:border-slate-800 dark:bg-[#0D1117]"
+          className="border-t border-[#E2DDD2] bg-[#FAF8F3]/95 px-4 py-4 backdrop-blur-lg md:hidden dark:border-slate-800 dark:bg-[#0D1117]/95"
         >
           <div className="flex flex-col gap-1">
             {navLinks.map((link) => {
