@@ -64,13 +64,15 @@ test('buildSocialLinks returns exactly the 6 user-requested platforms in order',
   assert.equal(links[5].url, 'https://x.com/fahimshahriarbd');
 });
 
-test('buildMessagingLinks returns Messenger, WhatsApp, and Telegram options', () => {
+test('buildMessagingLinks returns Messenger, WhatsApp, and Telegram options with live links', () => {
   const messaging = buildMessagingLinks(DEFAULT_PROFILE);
   assert.deepEqual(
     messaging.map((m) => m.platform),
     ['messenger', 'whatsapp', 'telegram']
   );
   assert.equal(messaging[0].url, 'https://m.me/fahim.shahriar.cumilla');
+  assert.equal(messaging[1].url, 'https://wa.me/8801316831199');
+  assert.equal(messaging[2].url, 'https://t.me/fahimshahriarbd');
 });
 
 test('DEFAULT_PROFILE uses 1:1 Cloudinary portrait URL', () => {

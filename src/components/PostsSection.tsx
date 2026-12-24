@@ -122,7 +122,7 @@ export function PostsSection({
                       {title}
                     </h3>
 
-                    <p className="text-sm leading-[1.75] text-slate-600 dark:text-slate-300">
+                    <p className="text-[15px] leading-[1.82] text-slate-600 dark:text-slate-200/95">
                       {content}
                     </p>
                   </div>

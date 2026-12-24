@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Menu, Moon, Search, Sun, X } from 'lucide-react';
 import type { Language, ThemeMode } from '../types/portfolio';
 import { getUiCopy } from '../i18n/copy';
@@ -14,6 +14,8 @@ interface HeaderProps {
   onOpenSearch: () => void;
 }
 
+const SECTION_IDS = ['posts', 'gallery', 'videos', 'articles', 'contact'] as const;
+
 export function Header({
   name,
   avatarUrl,
@@ -24,15 +26,47 @@ export function Header({
   onOpenSearch,
 }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState<string>('');
   const copy = getUiCopy(lang).nav;
 
   const navLinks = [
-    { href: '#posts', label: copy.posts },
-    { href: '#gallery', label: copy.gallery },
-    { href: '#videos', label: copy.videos },
-    { href: '#articles', label: copy.articles },
-    { href: '#contact', label: copy.contact },
+    { id: 'posts', href: '#posts', label: copy.posts },
+    { id: 'gallery', href: '#gallery', label: copy.gallery },
+    { id: 'videos', href: '#videos', label: copy.videos },
+    { id: 'articles', href: '#articles', label: copy.articles },
+    { id: 'contact', href: '#contact', label: copy.contact },
   ];
+
+  useEffect(() => {
+    const updateActive = () => {
+      const scrollMarker = window.scrollY + 140;
+      let current = '';
+      for (const id of SECTION_IDS) {
+        const el = document.getElementById(id);
+        if (el && el.offsetTop <= scrollMarker) {
+          current = id;
+        }
+      }
+      setActiveSection(current);
+    };
+
+    updateActive();
+    window.addEventListener('scroll', updateActive, { passive: true });
+    window.addEventListener('resize', updateActive, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', updateActive);
+      window.removeEventListener('resize', updateActive);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [menuOpen]);
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-md dark:border-slate-800/80 dark:bg-[#0A0D12]/90">
@@ -58,15 +92,23 @@ export function Header({
           aria-label={lang === 'en' ? 'Primary navigation' : 'প্রধান নেভিগেশন'}
           className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300"
         >
-          {navLinks.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              className="whitespace-nowrap shrink-0 py-1 border-b-2 border-transparent transition-colors hover:border-blue-600 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:border-blue-400 dark:hover:text-white"
-            >
-              {link.label}
-            </a>
-          ))}
+          {navLinks.map((link) => {
+            const isActive = activeSection === link.id;
+            return (
+              <a
+                key={link.href}
+                href={link.href}
+                aria-current={isActive ? 'true' : undefined}
+                className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+                  isActive
+                    ? 'border-blue-600 text-slate-950 dark:border-blue-400 dark:text-white'
+                    : 'border-transparent hover:border-slate-300 hover:text-slate-900 dark:hover:border-slate-600 dark:hover:text-white'
+                }`}
+              >
+                {link.label}
+              </a>
+            );
+          })}
         </nav>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -127,16 +169,24 @@ export function Header({
           className="border-t border-slate-200 bg-white px-4 py-4 md:hidden dark:border-slate-800 dark:bg-[#0D1117]"
         >
           <div className="flex flex-col gap-1">
-            {navLinks.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                onClick={() => setMenuOpen(false)}
-                className="flex min-h-[44px] items-center rounded-lg px-3 text-base font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white"
-              >
-                {link.label}
-              </a>
-            ))}
+            {navLinks.map((link) => {
+              const isActive = activeSection === link.id;
+              return (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  aria-current={isActive ? 'true' : undefined}
+                  onClick={() => setMenuOpen(false)}
+                  className={`flex min-h-[44px] items-center rounded-lg px-3 text-base font-medium transition-colors ${
+                    isActive
+                      ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300'
+                      : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white'
+                  }`}
+                >
+                  {link.label}
+                </a>
+              );
+            })}
           </div>
         </nav>
       )}

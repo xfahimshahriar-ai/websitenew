@@ -136,6 +136,37 @@ export interface ArticleItem {
   createdAt?: unknown;
 }
 
+export type MilestoneCategory = 'education' | 'clinical' | 'achievement' | 'community';
+
+export interface MilestoneItem {
+  id: string;
+  category: MilestoneCategory;
+  periodBn: string;
+  periodEn: string;
+  titleBn: string;
+  titleEn: string;
+  institutionBn: string;
+  institutionEn: string;
+  descriptionBn: string;
+  descriptionEn: string;
+  sortOrder: number;
+  published: boolean;
+  authorUid?: string;
+  createdAt?: unknown;
+}
+
+export interface FaqItem {
+  id: string;
+  questionBn: string;
+  questionEn: string;
+  answerBn: string;
+  answerEn: string;
+  sortOrder: number;
+  published: boolean;
+  authorUid?: string;
+  createdAt?: unknown;
+}
+
 export interface ContactMessage {
   id: string;
   name: string;

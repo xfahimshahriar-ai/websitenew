@@ -139,6 +139,45 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["name", "email", "subject", "message", "read", "createdAt"]
+    },
+    "MilestoneItem": {
+      "title": "MilestoneItem",
+      "description": "Bilingual education, clinical rotation, community initiative, or achievement entry.",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string", "enum": ["education", "clinical", "achievement", "community"] },
+        "periodBn": { "type": "string", "maxLength": 80 },
+        "periodEn": { "type": "string", "maxLength": 80 },
+        "titleBn": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "institutionBn": { "type": "string", "maxLength": 200 },
+        "institutionEn": { "type": "string", "maxLength": 200 },
+        "descriptionBn": { "type": "string", "maxLength": 1200 },
+        "descriptionEn": { "type": "string", "maxLength": 1200 },
+        "sortOrder": { "type": "integer" },
+        "published": { "type": "boolean" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["category", "periodBn", "periodEn", "titleBn", "titleEn", "institutionBn", "institutionEn", "descriptionBn", "descriptionEn", "sortOrder", "published", "authorUid", "createdAt", "updatedAt"]
+    },
+    "FaqItem": {
+      "title": "FaqItem",
+      "description": "Bilingual frequently asked question and answer.",
+      "type": "object",
+      "properties": {
+        "questionBn": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "questionEn": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "answerBn": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "answerEn": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "sortOrder": { "type": "integer" },
+        "published": { "type": "boolean" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["questionBn", "questionEn", "answerBn", "answerEn", "sortOrder", "published", "authorUid", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -165,6 +204,14 @@
     "/messages/{messageId}": {
       "schema": { "$ref": "#/entities/ContactMessage" },
       "description": "Visitor contact submissions (PII). Public create with strict schema; read/update/delete strictly admin-only."
+    },
+    "/milestones/{milestoneId}": {
+      "schema": { "$ref": "#/entities/MilestoneItem" },
+      "description": "Publicly listable published education and milestone entries; drafts and writes admin-only."
+    },
+    "/faqs/{faqId}": {
+      "schema": { "$ref": "#/entities/FaqItem" },
+      "description": "Publicly listable published FAQ entries; drafts and writes admin-only."
     }
   }
 }

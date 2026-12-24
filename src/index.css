@@ -17,6 +17,21 @@
 
   html[lang="bn"] {
     font-family: "Kalpurush", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    font-size: 16.5px;
+    text-rendering: optimizeLegibility;
+  }
+
+  html[lang="bn"] body {
+    line-height: 1.72;
+  }
+
+  html[lang="bn"].dark body {
+    letter-spacing: 0.012em;
+    color: rgb(235 240 247);
+  }
+
+  html[lang="bn"] p {
+    line-height: 1.82;
   }
 
   html[lang="en"] {
@@ -24,7 +39,7 @@
   }
 
   .dark body {
-    letter-spacing: 0.006em;
+    letter-spacing: 0.008em;
   }
 
   h1, h2, h3, h4 {

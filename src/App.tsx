@@ -1,18 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
-import { Check } from 'lucide-react';
+import { ArrowUp, Check } from 'lucide-react';
 import {
   DEFAULT_PROFILE,
   INITIAL_ARTICLES,
+  INITIAL_FAQS,
   INITIAL_GALLERY,
+  INITIAL_MILESTONES,
   INITIAL_POSTS,
   INITIAL_VIDEOS,
 } from './data/seedData';
 import type {
   ArticleItem,
   ContactFormInput,
+  FaqItem,
   GalleryItem,
   Language,
+  MilestoneItem,
   PostItem,
   SearchResultItem,
   SiteProfile,
@@ -27,10 +31,12 @@ import { loadPublicSiteData, submitContactMessageToDb } from './lib/firestoreSer
 import { getUiCopy } from './i18n/copy';
 import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
+import { EducationSection } from './components/EducationSection';
 import { PostsSection } from './components/PostsSection';
 import { GallerySection } from './components/GallerySection';
 import { VideosSection } from './components/VideosSection';
 import { ArticlesSection } from './components/ArticlesSection';
+import { FaqSection } from './components/FaqSection';
 import { ContactSection } from './components/ContactSection';
 import { Footer } from './components/Footer';
 import { DatabaseSearchModal } from './components/DatabaseSearchModal';
@@ -74,6 +80,8 @@ export default function App() {
   const [gallery, setGallery] = useState<GalleryItem[]>(INITIAL_GALLERY);
   const [videos, setVideos] = useState<VideoItem[]>(INITIAL_VIDEOS);
   const [articles, setArticles] = useState<ArticleItem[]>(INITIAL_ARTICLES);
+  const [milestones, setMilestones] = useState<MilestoneItem[]>(INITIAL_MILESTONES);
+  const [faqs, setFaqs] = useState<FaqItem[]>(INITIAL_FAQS);
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
@@ -81,6 +89,7 @@ export default function App() {
   const [focusedVideoId, setFocusedVideoId] = useState<string | null>(null);
   const [focusedArticleId, setFocusedArticleId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [showScrollTop, setShowScrollTop] = useState(false);
 
   const copy = getUiCopy(lang);
 
@@ -96,6 +105,15 @@ export default function App() {
     return unsubscribe;
   }, []);
 
+  useEffect(() => {
+    const onScroll = () => {
+      setShowScrollTop(window.scrollY > 420);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   const refreshFromDatabase = useCallback(async () => {
     try {
       const data = await loadPublicSiteData();
@@ -104,6 +122,8 @@ export default function App() {
       if (data.gallery.length > 0) setGallery(data.gallery);
       if (data.videos.length > 0) setVideos(data.videos);
       if (data.articles.length > 0) setArticles(data.articles);
+      if (data.milestones.length > 0) setMilestones(data.milestones);
+      if (data.faqs.length > 0) setFaqs(data.faqs);
     } catch {
       // Keep clean default preview if database is still empty or unavailable
     }
@@ -275,6 +295,16 @@ export default function App() {
           onClearFocus={() => setFocusedArticleId(null)}
         />
 
+        <EducationSection
+          milestones={milestones}
+          lang={lang}
+        />
+
+        <FaqSection
+          faqs={faqs}
+          lang={lang}
+        />
+
         <ContactSection
           profile={profile}
           lang={lang}
@@ -319,6 +349,18 @@ export default function App() {
         onDataChanged={refreshFromDatabase}
         onToast={showToast}
       />
+
+      {showScrollTop && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          aria-label={copy.scrollToTop}
+          title={copy.scrollToTop}
+          className="animate-toast-in fixed bottom-5 right-5 z-30 flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white/95 text-slate-700 shadow-lg backdrop-blur-sm transition-colors hover:border-blue-500 hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-slate-700 dark:bg-[#11161F]/95 dark:text-slate-200 dark:hover:border-blue-400 dark:hover:text-blue-400"
+        >
+          <ArrowUp className="h-5 w-5" aria-hidden="true" />
+        </button>
+      )}
 
       {toast && (
         <div

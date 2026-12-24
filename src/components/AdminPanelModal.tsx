@@ -11,6 +11,8 @@ import {
   Eye,
   EyeOff,
   FileText,
+  GraduationCap,
+  HelpCircle,
   Image as ImageIcon,
   Inbox,
   Keyboard,
@@ -34,7 +36,9 @@ import {
   fetchCollection,
   fetchMessagesForAdmin,
   saveArticleToDb,
+  saveFaqToDb,
   saveGalleryToDb,
+  saveMilestoneToDb,
   savePostToDb,
   saveSiteProfileToDb,
   saveVideoToDb,
@@ -46,9 +50,12 @@ import type {
   ArticleCategoryKey,
   ArticleItem,
   ContactMessage,
+  FaqItem,
   GalleryCategoryKey,
   GalleryItem,
   Language,
+  MilestoneCategory,
+  MilestoneItem,
   PostCategoryKey,
   PostItem,
   SiteProfile,
@@ -64,7 +71,16 @@ import {
 } from '../utils/portfolioLogic';
 import { ImageUploadField } from './ImageUploadField';
 
-type AdminTab = 'overview' | 'profile' | 'posts' | 'gallery' | 'videos' | 'articles' | 'messages';
+type AdminTab =
+  | 'overview'
+  | 'profile'
+  | 'posts'
+  | 'gallery'
+  | 'videos'
+  | 'articles'
+  | 'milestones'
+  | 'faqs'
+  | 'messages';
 
 interface AdminPanelModalProps {
   isOpen: boolean;
@@ -110,6 +126,8 @@ export function AdminPanelModal({
   const [gallery, setGallery] = useState<GalleryItem[]>([]);
   const [videos, setVideos] = useState<VideoItem[]>([]);
   const [articles, setArticles] = useState<ArticleItem[]>([]);
+  const [milestones, setMilestones] = useState<MilestoneItem[]>([]);
+  const [faqs, setFaqs] = useState<FaqItem[]>([]);
   const [messages, setMessages] = useState<ContactMessage[]>([]);
 
   const [editingPostId, setEditingPostId] = useState<string | null>(null);
@@ -169,22 +187,51 @@ export function AdminPanelModal({
     published: true,
   });
 
+  const [editingMilestoneId, setEditingMilestoneId] = useState<string | null>(null);
+  const [milestoneForm, setMilestoneForm] = useState({
+    category: 'education' as MilestoneCategory,
+    periodBn: '',
+    periodEn: '',
+    titleBn: '',
+    titleEn: '',
+    institutionBn: '',
+    institutionEn: '',
+    descriptionBn: '',
+    descriptionEn: '',
+    sortOrder: 1,
+    published: true,
+  });
+
+  const [editingFaqId, setEditingFaqId] = useState<string | null>(null);
+  const [faqForm, setFaqForm] = useState({
+    questionBn: '',
+    questionEn: '',
+    answerBn: '',
+    answerEn: '',
+    sortOrder: 1,
+    published: true,
+  });
+
   const loadAdminRecords = useCallback(async () => {
     if (!isAuthorized) return;
     setBusy(true);
     setError('');
     try {
-      const [p, g, v, a, m] = await Promise.all([
+      const [p, g, v, a, ms, fq, m] = await Promise.all([
         fetchCollection<PostItem>('posts', true),
         fetchCollection<GalleryItem>('gallery', true),
         fetchCollection<VideoItem>('videos', true),
         fetchCollection<ArticleItem>('articles', true),
+        fetchCollection<MilestoneItem>('milestones', true),
+        fetchCollection<FaqItem>('faqs', true),
         fetchMessagesForAdmin(),
       ]);
       setPosts(p);
       setGallery(g);
       setVideos(v);
       setArticles(a);
+      setMilestones([...ms].sort((x, y) => (x.sortOrder ?? 99) - (y.sortOrder ?? 99)));
+      setFaqs([...fq].sort((x, y) => (x.sortOrder ?? 99) - (y.sortOrder ?? 99)));
       setMessages(m);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load database records.');
@@ -513,8 +560,100 @@ export function AdminPanelModal({
     }
   };
 
+  const handleSaveMilestone = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    if (!milestoneForm.titleBn.trim() && !milestoneForm.titleEn.trim()) {
+      setError(isEn ? 'Please enter a milestone title.' : 'অনুগ্রহ করে শিরোনাম লিখুন।');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      await saveMilestoneToDb(
+        user.uid,
+        {
+          category: milestoneForm.category,
+          periodBn: milestoneForm.periodBn.trim() || milestoneForm.periodEn.trim(),
+          periodEn: milestoneForm.periodEn.trim() || milestoneForm.periodBn.trim(),
+          titleBn: milestoneForm.titleBn.trim() || milestoneForm.titleEn.trim(),
+          titleEn: milestoneForm.titleEn.trim() || milestoneForm.titleBn.trim(),
+          institutionBn: milestoneForm.institutionBn.trim() || milestoneForm.institutionEn.trim(),
+          institutionEn: milestoneForm.institutionEn.trim() || milestoneForm.institutionBn.trim(),
+          descriptionBn: milestoneForm.descriptionBn.trim() || milestoneForm.descriptionEn.trim(),
+          descriptionEn: milestoneForm.descriptionEn.trim() || milestoneForm.descriptionBn.trim(),
+          sortOrder: Number(milestoneForm.sortOrder) || 1,
+          published: milestoneForm.published,
+        },
+        editingMilestoneId ?? undefined
+      );
+      setEditingMilestoneId(null);
+      setMilestoneForm({
+        category: 'education',
+        periodBn: '',
+        periodEn: '',
+        titleBn: '',
+        titleEn: '',
+        institutionBn: '',
+        institutionEn: '',
+        descriptionBn: '',
+        descriptionEn: '',
+        sortOrder: milestones.length + 1,
+        published: true,
+      });
+      await loadAdminRecords();
+      await onDataChanged();
+      onToast(isEn ? 'Milestone saved.' : 'শিক্ষা ও অর্জন সংরক্ষিত হয়েছে।');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save milestone.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSaveFaq = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    if (!faqForm.questionBn.trim() && !faqForm.questionEn.trim()) {
+      setError(isEn ? 'Please enter a question.' : 'অনুগ্রহ করে প্রশ্ন লিখুন।');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      await saveFaqToDb(
+        user.uid,
+        {
+          questionBn: faqForm.questionBn.trim() || faqForm.questionEn.trim(),
+          questionEn: faqForm.questionEn.trim() || faqForm.questionBn.trim(),
+          answerBn: faqForm.answerBn.trim() || faqForm.answerEn.trim(),
+          answerEn: faqForm.answerEn.trim() || faqForm.answerBn.trim(),
+          sortOrder: Number(faqForm.sortOrder) || 1,
+          published: faqForm.published,
+        },
+        editingFaqId ?? undefined
+      );
+      setEditingFaqId(null);
+      setFaqForm({
+        questionBn: '',
+        questionEn: '',
+        answerBn: '',
+        answerEn: '',
+        sortOrder: faqs.length + 1,
+        published: true,
+      });
+      await loadAdminRecords();
+      await onDataChanged();
+      onToast(isEn ? 'FAQ saved.' : 'প্রশ্নোত্তর সংরক্ষিত হয়েছে।');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save FAQ.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleTogglePublished = async (
-    col: 'posts' | 'gallery' | 'videos' | 'articles',
+    col: 'posts' | 'gallery' | 'videos' | 'articles' | 'milestones' | 'faqs',
     id: string,
     currentPublished: boolean
   ) => {
@@ -537,7 +676,7 @@ export function AdminPanelModal({
   };
 
   const handleDelete = async (
-    col: 'posts' | 'gallery' | 'videos' | 'articles' | 'messages',
+    col: 'posts' | 'gallery' | 'videos' | 'articles' | 'milestones' | 'faqs' | 'messages',
     id: string
   ) => {
     const key = `${col}:${id}`;
@@ -611,6 +750,21 @@ export function AdminPanelModal({
           .includes(normalizedFilter)
   );
 
+  const filteredMilestones = milestones.filter((m) =>
+    !normalizedFilter
+      ? true
+      : `${m.titleBn} ${m.titleEn} ${m.institutionBn} ${m.institutionEn} ${m.category}`
+          .toLowerCase()
+          .includes(normalizedFilter)
+  );
+  const filteredFaqs = faqs.filter((f) =>
+    !normalizedFilter
+      ? true
+      : `${f.questionBn} ${f.questionEn} ${f.answerBn} ${f.answerEn}`
+          .toLowerCase()
+          .includes(normalizedFilter)
+  );
+
   const tabs: { id: AdminTab; label: string; icon: typeof UserIcon; count?: number }[] = [
     { id: 'overview', label: isEn ? 'Overview' : 'সারাংশ', icon: Database },
     { id: 'profile', label: isEn ? 'Profile & Socials' : 'প্রোফাইল ও সোশ্যাল', icon: UserIcon },
@@ -618,6 +772,8 @@ export function AdminPanelModal({
     { id: 'gallery', label: isEn ? 'Gallery' : 'গ্যালারি', icon: ImageIcon, count: gallery.length },
     { id: 'videos', label: isEn ? 'Videos' : 'ভিডিও', icon: Play, count: videos.length },
     { id: 'articles', label: isEn ? 'Articles' : 'আর্টিকেল', icon: FileText, count: articles.length },
+    { id: 'milestones', label: isEn ? 'Education' : 'শিক্ষা ও অর্জন', icon: GraduationCap, count: milestones.length },
+    { id: 'faqs', label: isEn ? 'FAQ' : 'প্রশ্নোত্তর', icon: HelpCircle, count: faqs.length },
     {
       id: 'messages',
       label: isEn ? 'Messages' : 'বার্তা',
@@ -648,7 +804,7 @@ export function AdminPanelModal({
   );
 
   const renderRowActions = (
-    col: 'posts' | 'gallery' | 'videos' | 'articles',
+    col: 'posts' | 'gallery' | 'videos' | 'articles' | 'milestones' | 'faqs',
     id: string,
     published: boolean,
     onEdit: () => void
@@ -1396,6 +1552,143 @@ export function AdminPanelModal({
                             takeawaysEn: article.takeawaysEn,
                             coverUrl: article.coverUrl ?? '',
                             published: article.published,
+                          });
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'milestones' && (
+                <div className="space-y-6">
+                  <form onSubmit={handleSaveMilestone} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#11161F]">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-bold">
+                        {editingMilestoneId
+                          ? isEn ? 'Edit Milestone' : 'শিক্ষা / অর্জন এডিট করুন'
+                          : isEn ? 'Add Milestone' : 'নতুন শিক্ষা / অর্জন যোগ করুন'}
+                      </h3>
+                      {editingMilestoneId && (
+                        <button type="button" onClick={() => setEditingMilestoneId(null)} className="text-xs text-slate-500 hover:underline">
+                          {isEn ? 'Cancel' : 'বাতিল'}
+                        </button>
+                      )}
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <input type="text" placeholder="শিরোনাম (বাংলা)" value={milestoneForm.titleBn} onChange={(e) => setMilestoneForm((p) => ({ ...p, titleBn: e.target.value }))} className={inputClass} />
+                      <input type="text" placeholder="Title (English)" value={milestoneForm.titleEn} onChange={(e) => setMilestoneForm((p) => ({ ...p, titleEn: e.target.value }))} className={inputClass} />
+                      <input type="text" placeholder="সময়কাল (বাংলা, যেমন: বর্তমান)" value={milestoneForm.periodBn} onChange={(e) => setMilestoneForm((p) => ({ ...p, periodBn: e.target.value }))} className={inputClass} />
+                      <input type="text" placeholder="Period (English, e.g. Present)" value={milestoneForm.periodEn} onChange={(e) => setMilestoneForm((p) => ({ ...p, periodEn: e.target.value }))} className={inputClass} />
+                      <input type="text" placeholder="প্রতিষ্ঠান (বাংলা)" value={milestoneForm.institutionBn} onChange={(e) => setMilestoneForm((p) => ({ ...p, institutionBn: e.target.value }))} className={inputClass} />
+                      <input type="text" placeholder="Institution (English)" value={milestoneForm.institutionEn} onChange={(e) => setMilestoneForm((p) => ({ ...p, institutionEn: e.target.value }))} className={inputClass} />
+                      <textarea rows={3} placeholder="সংক্ষিপ্ত বিবরণ (বাংলা)" value={milestoneForm.descriptionBn} onChange={(e) => setMilestoneForm((p) => ({ ...p, descriptionBn: e.target.value }))} className={textareaClass} />
+                      <textarea rows={3} placeholder="Description (English)" value={milestoneForm.descriptionEn} onChange={(e) => setMilestoneForm((p) => ({ ...p, descriptionEn: e.target.value }))} className={textareaClass} />
+                      <select value={milestoneForm.category} onChange={(e) => setMilestoneForm((p) => ({ ...p, category: e.target.value as MilestoneCategory }))} className={inputClass}>
+                        <option value="education">Education / শিক্ষা</option>
+                        <option value="clinical">Clinical / ক্লিনিক্যাল</option>
+                        <option value="community">Community / সচেতনতা</option>
+                        <option value="achievement">Milestone / অর্জন</option>
+                      </select>
+                      <input type="number" min={1} max={999} placeholder="Order (1, 2, 3...)" value={milestoneForm.sortOrder} onChange={(e) => setMilestoneForm((p) => ({ ...p, sortOrder: Number(e.target.value) }))} className={inputClass} />
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <label className="inline-flex items-center gap-2 text-xs font-medium">
+                        <input type="checkbox" checked={milestoneForm.published} onChange={(e) => setMilestoneForm((p) => ({ ...p, published: e.target.checked }))} />
+                        {isEn ? 'Published' : 'প্রকাশিত'}
+                      </label>
+                      <button type="submit" disabled={busy} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-5 py-2 text-xs font-semibold text-white hover:bg-blue-700 dark:bg-blue-500 dark:text-slate-950">
+                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        {editingMilestoneId ? (isEn ? 'Update Milestone' : 'আপডেট করুন') : (isEn ? 'Add Milestone' : 'যোগ করুন')}
+                      </button>
+                    </div>
+                  </form>
+
+                  {renderFilterBar(isEn ? 'Filter milestones...' : 'শিক্ষা ও অর্জন খুঁজুন...')}
+
+                  <div className="space-y-2">
+                    {filteredMilestones.map((item) => (
+                      <div key={item.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#11161F]">
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold">{isEn ? item.titleEn : item.titleBn}</p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                            {isEn ? item.periodEn : item.periodBn} · {item.category}
+                          </p>
+                        </div>
+                        {renderRowActions('milestones', item.id, item.published, () => {
+                          setEditingMilestoneId(item.id);
+                          setMilestoneForm({
+                            category: item.category,
+                            periodBn: item.periodBn,
+                            periodEn: item.periodEn,
+                            titleBn: item.titleBn,
+                            titleEn: item.titleEn,
+                            institutionBn: item.institutionBn,
+                            institutionEn: item.institutionEn,
+                            descriptionBn: item.descriptionBn,
+                            descriptionEn: item.descriptionEn,
+                            sortOrder: item.sortOrder ?? 1,
+                            published: item.published,
+                          });
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'faqs' && (
+                <div className="space-y-6">
+                  <form onSubmit={handleSaveFaq} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#11161F]">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-bold">
+                        {editingFaqId ? (isEn ? 'Edit FAQ' : 'প্রশ্নোত্তর এডিট করুন') : (isEn ? 'Add FAQ' : 'নতুন প্রশ্নোত্তর যোগ করুন')}
+                      </h3>
+                      {editingFaqId && (
+                        <button type="button" onClick={() => setEditingFaqId(null)} className="text-xs text-slate-500 hover:underline">
+                          {isEn ? 'Cancel' : 'বাতিল'}
+                        </button>
+                      )}
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <input type="text" placeholder="প্রশ্ন (বাংলা)" value={faqForm.questionBn} onChange={(e) => setFaqForm((p) => ({ ...p, questionBn: e.target.value }))} className={inputClass} />
+                      <input type="text" placeholder="Question (English)" value={faqForm.questionEn} onChange={(e) => setFaqForm((p) => ({ ...p, questionEn: e.target.value }))} className={inputClass} />
+                      <textarea rows={3} placeholder="উত্তর (বাংলা)" value={faqForm.answerBn} onChange={(e) => setFaqForm((p) => ({ ...p, answerBn: e.target.value }))} className={textareaClass} />
+                      <textarea rows={3} placeholder="Answer (English)" value={faqForm.answerEn} onChange={(e) => setFaqForm((p) => ({ ...p, answerEn: e.target.value }))} className={textareaClass} />
+                      <input type="number" min={1} max={999} placeholder="Order (1, 2, 3...)" value={faqForm.sortOrder} onChange={(e) => setFaqForm((p) => ({ ...p, sortOrder: Number(e.target.value) }))} className={inputClass} />
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <label className="inline-flex items-center gap-2 text-xs font-medium">
+                        <input type="checkbox" checked={faqForm.published} onChange={(e) => setFaqForm((p) => ({ ...p, published: e.target.checked }))} />
+                        {isEn ? 'Published' : 'প্রকাশিত'}
+                      </label>
+                      <button type="submit" disabled={busy} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-5 py-2 text-xs font-semibold text-white hover:bg-blue-700 dark:bg-blue-500 dark:text-slate-950">
+                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        {editingFaqId ? (isEn ? 'Update FAQ' : 'আপডেট করুন') : (isEn ? 'Add FAQ' : 'যোগ করুন')}
+                      </button>
+                    </div>
+                  </form>
+
+                  {renderFilterBar(isEn ? 'Filter FAQs...' : 'প্রশ্নোত্তর খুঁজুন...')}
+
+                  <div className="space-y-2">
+                    {filteredFaqs.map((faq) => (
+                      <div key={faq.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#11161F]">
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold">{isEn ? faq.questionEn : faq.questionBn}</p>
+                          <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                            {isEn ? faq.answerEn : faq.answerBn}
+                          </p>
+                        </div>
+                        {renderRowActions('faqs', faq.id, faq.published, () => {
+                          setEditingFaqId(faq.id);
+                          setFaqForm({
+                            questionBn: faq.questionBn,
+                            questionEn: faq.questionEn,
+                            answerBn: faq.answerBn,
+                            answerEn: faq.answerEn,
+                            sortOrder: faq.sortOrder ?? 1,
+                            published: faq.published,
                           });
                         })}
                       </div>

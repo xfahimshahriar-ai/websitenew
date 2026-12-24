@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ImageOff } from 'lucide-react';
 
 interface SafeImageProps {
@@ -8,6 +8,7 @@ interface SafeImageProps {
   fallbackTitle?: string;
   fallbackVariant?: 'grid' | 'waves' | 'horizon' | 'monolith' | 'studio' | 'code' | 'lens' | 'motion' | 'editorial' | 'blueprint' | 'type' | 'system';
   loading?: 'lazy' | 'eager';
+  fetchPriority?: 'high' | 'low' | 'auto';
 }
 
 const VARIANT_STYLES: Record<string, string> = {
@@ -32,11 +33,23 @@ export function SafeImage({
   fallbackTitle,
   fallbackVariant = 'monolith',
   loading = 'lazy',
+  fetchPriority,
 }: SafeImageProps) {
   const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(() => Boolean(src && src.startsWith('data:')));
+  const imgRef = useRef<HTMLImageElement | null>(null);
 
   useEffect(() => {
     setFailed(false);
+    if (!src) {
+      setLoaded(false);
+      return;
+    }
+    if (src.startsWith('data:') || (imgRef.current && imgRef.current.complete && imgRef.current.naturalWidth > 0)) {
+      setLoaded(true);
+    } else {
+      setLoaded(false);
+    }
   }, [src]);
 
   if (!src || failed) {
@@ -106,12 +119,16 @@ export function SafeImage({
 
   return (
     <img
+      ref={imgRef}
       src={src}
       alt={alt}
       loading={loading}
+      decoding={loading === 'eager' ? 'sync' : 'async'}
+      fetchPriority={fetchPriority}
       referrerPolicy="no-referrer"
+      onLoad={() => setLoaded(true)}
       onError={() => setFailed(true)}
-      className={className}
+      className={`${className} transition-opacity duration-300 ease-out ${loaded ? 'opacity-100' : 'opacity-0'}`}
     />
   );
 }

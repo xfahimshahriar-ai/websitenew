@@ -18,8 +18,10 @@ import type {
   ArticleItem,
   ContactFormInput,
   ContactMessage,
+  FaqItem,
   GalleryItem,
   Language,
+  MilestoneItem,
   PostItem,
   SiteProfile,
   VideoItem,
@@ -27,7 +29,9 @@ import type {
 import {
   DEFAULT_PROFILE,
   INITIAL_ARTICLES,
+  INITIAL_FAQS,
   INITIAL_GALLERY,
+  INITIAL_MILESTONES,
   INITIAL_POSTS,
   INITIAL_VIDEOS,
 } from '../data/seedData';
@@ -39,6 +43,8 @@ export interface PublicSiteData {
   gallery: GalleryItem[];
   videos: VideoItem[];
   articles: ArticleItem[];
+  milestones: MilestoneItem[];
+  faqs: FaqItem[];
   hasDatabaseContent: boolean;
 }
 
@@ -61,7 +67,7 @@ function requireDb() {
 }
 
 export async function setItemPublishedInDb(
-  colName: 'posts' | 'gallery' | 'videos' | 'articles',
+  colName: 'posts' | 'gallery' | 'videos' | 'articles' | 'milestones' | 'faqs',
   id: string,
   published: boolean
 ): Promise<void> {
@@ -111,9 +117,9 @@ export async function fetchPublicProfile(): Promise<SiteProfile | null> {
       tiktokUrl: String(data.tiktokUrl ?? DEFAULT_PROFILE.tiktokUrl),
       youtubeUrl: String(data.youtubeUrl ?? DEFAULT_PROFILE.youtubeUrl),
       xUrl: String(data.xUrl ?? DEFAULT_PROFILE.xUrl),
-      messengerUrl: String(data.messengerUrl ?? DEFAULT_PROFILE.messengerUrl),
-      whatsappUrl: String(data.whatsappUrl ?? DEFAULT_PROFILE.whatsappUrl),
-      telegramUrl: String(data.telegramUrl ?? DEFAULT_PROFILE.telegramUrl),
+      messengerUrl: String(data.messengerUrl || DEFAULT_PROFILE.messengerUrl),
+      whatsappUrl: String(data.whatsappUrl || DEFAULT_PROFILE.whatsappUrl),
+      telegramUrl: String(data.telegramUrl || DEFAULT_PROFILE.telegramUrl),
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, path);
@@ -121,7 +127,7 @@ export async function fetchPublicProfile(): Promise<SiteProfile | null> {
 }
 
 export async function fetchCollection<T>(
-  name: 'posts' | 'gallery' | 'videos' | 'articles',
+  name: 'posts' | 'gallery' | 'videos' | 'articles' | 'milestones' | 'faqs',
   includeDrafts = false
 ): Promise<T[]> {
   if (!db) return [];
@@ -145,25 +151,44 @@ export async function loadPublicSiteData(): Promise<PublicSiteData> {
       gallery: [],
       videos: [],
       articles: [],
+      milestones: [],
+      faqs: [],
       hasDatabaseContent: false,
     };
   }
-  const [profileRes, postsRes, galleryRes, videosRes, articlesRes] = await Promise.allSettled([
-    fetchPublicProfile(),
-    fetchCollection<PostItem>('posts', false),
-    fetchCollection<GalleryItem>('gallery', false),
-    fetchCollection<VideoItem>('videos', false),
-    fetchCollection<ArticleItem>('articles', false),
-  ]);
+  const [profileRes, postsRes, galleryRes, videosRes, articlesRes, milestonesRes, faqsRes] =
+    await Promise.allSettled([
+      fetchPublicProfile(),
+      fetchCollection<PostItem>('posts', false),
+      fetchCollection<GalleryItem>('gallery', false),
+      fetchCollection<VideoItem>('videos', false),
+      fetchCollection<ArticleItem>('articles', false),
+      fetchCollection<MilestoneItem>('milestones', false),
+      fetchCollection<FaqItem>('faqs', false),
+    ]);
 
   const profile = profileRes.status === 'fulfilled' ? profileRes.value : null;
   const posts = postsRes.status === 'fulfilled' ? postsRes.value : [];
   const gallery = galleryRes.status === 'fulfilled' ? galleryRes.value : [];
   const videos = videosRes.status === 'fulfilled' ? videosRes.value : [];
   const articles = articlesRes.status === 'fulfilled' ? articlesRes.value : [];
+  const milestones =
+    milestonesRes.status === 'fulfilled'
+      ? [...milestonesRes.value].sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99))
+      : [];
+  const faqs =
+    faqsRes.status === 'fulfilled'
+      ? [...faqsRes.value].sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99))
+      : [];
 
   const hasDatabaseContent = Boolean(
-    profile || posts.length > 0 || gallery.length > 0 || videos.length > 0 || articles.length > 0
+    profile ||
+      posts.length > 0 ||
+      gallery.length > 0 ||
+      videos.length > 0 ||
+      articles.length > 0 ||
+      milestones.length > 0 ||
+      faqs.length > 0
   );
 
   return {
@@ -172,6 +197,8 @@ export async function loadPublicSiteData(): Promise<PublicSiteData> {
     gallery,
     videos,
     articles,
+    milestones,
+    faqs,
     hasDatabaseContent,
   };
 }
@@ -400,8 +427,75 @@ export async function saveArticleToDb(
   }
 }
 
+export async function saveMilestoneToDb(
+  authorUid: string,
+  item: Omit<MilestoneItem, 'id'>,
+  existingId?: string
+): Promise<string> {
+  const payload = {
+    category: item.category,
+    periodBn: item.periodBn.trim().slice(0, 80),
+    periodEn: item.periodEn.trim().slice(0, 80),
+    titleBn: item.titleBn.trim().slice(0, 200),
+    titleEn: item.titleEn.trim().slice(0, 200),
+    institutionBn: item.institutionBn.trim().slice(0, 200),
+    institutionEn: item.institutionEn.trim().slice(0, 200),
+    descriptionBn: item.descriptionBn.trim().slice(0, 1200),
+    descriptionEn: item.descriptionEn.trim().slice(0, 1200),
+    sortOrder: Math.max(0, Math.min(999, Math.floor(item.sortOrder || 1))),
+    published: Boolean(item.published),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    if (existingId) {
+      await updateDoc(doc(requireDb(), 'milestones', existingId), payload);
+      return existingId;
+    }
+    const created = await addDoc(collection(requireDb(), 'milestones'), {
+      ...payload,
+      authorUid,
+      createdAt: serverTimestamp(),
+    });
+    return created.id;
+  } catch (error) {
+    handleFirestoreError(error, existingId ? OperationType.UPDATE : OperationType.CREATE, 'milestones');
+  }
+}
+
+export async function saveFaqToDb(
+  authorUid: string,
+  item: Omit<FaqItem, 'id'>,
+  existingId?: string
+): Promise<string> {
+  const payload = {
+    questionBn: item.questionBn.trim().slice(0, 300),
+    questionEn: item.questionEn.trim().slice(0, 300),
+    answerBn: item.answerBn.trim().slice(0, 2000),
+    answerEn: item.answerEn.trim().slice(0, 2000),
+    sortOrder: Math.max(0, Math.min(999, Math.floor(item.sortOrder || 1))),
+    published: Boolean(item.published),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    if (existingId) {
+      await updateDoc(doc(requireDb(), 'faqs', existingId), payload);
+      return existingId;
+    }
+    const created = await addDoc(collection(requireDb(), 'faqs'), {
+      ...payload,
+      authorUid,
+      createdAt: serverTimestamp(),
+    });
+    return created.id;
+  } catch (error) {
+    handleFirestoreError(error, existingId ? OperationType.UPDATE : OperationType.CREATE, 'faqs');
+  }
+}
+
 export async function deleteDocumentFromDb(
-  colName: 'posts' | 'gallery' | 'videos' | 'articles' | 'messages',
+  colName: 'posts' | 'gallery' | 'videos' | 'articles' | 'milestones' | 'faqs' | 'messages',
   id: string
 ): Promise<void> {
   try {
@@ -540,6 +634,39 @@ export async function seedInitialContentToDb(authorUid: string): Promise<void> {
         dateLabelEn: article.dateLabelEn,
         readMinutes: article.readMinutes,
         coverUrl: article.coverUrl ?? '',
+        published: true,
+        authorUid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    for (const ms of INITIAL_MILESTONES) {
+      batch.set(doc(requireDb(), 'milestones', ms.id), {
+        category: ms.category,
+        periodBn: ms.periodBn,
+        periodEn: ms.periodEn,
+        titleBn: ms.titleBn,
+        titleEn: ms.titleEn,
+        institutionBn: ms.institutionBn,
+        institutionEn: ms.institutionEn,
+        descriptionBn: ms.descriptionBn,
+        descriptionEn: ms.descriptionEn,
+        sortOrder: ms.sortOrder,
+        published: true,
+        authorUid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    for (const faq of INITIAL_FAQS) {
+      batch.set(doc(requireDb(), 'faqs', faq.id), {
+        questionBn: faq.questionBn,
+        questionEn: faq.questionEn,
+        answerBn: faq.answerBn,
+        answerEn: faq.answerEn,
+        sortOrder: faq.sortOrder,
         published: true,
         authorUid,
         createdAt: serverTimestamp(),

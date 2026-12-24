@@ -11,6 +11,7 @@ export const CATEGORY_LABELS: {
   gallery: Record<GalleryCategoryKey, { bn: string; en: string }>;
   video: Record<VideoCategoryKey, { bn: string; en: string }>;
   article: Record<ArticleCategoryKey, { bn: string; en: string }>;
+  milestone: Record<'education' | 'clinical' | 'achievement' | 'community', { bn: string; en: string }>;
 } = {
   post: {
     all: { bn: 'সব', en: 'All' },
@@ -36,6 +37,12 @@ export const CATEGORY_LABELS: {
     dentistry: { bn: 'ডেন্টিস্ট্রি', en: 'Dentistry' },
     health: { bn: 'স্বাস্থ্য', en: 'Health' },
     thoughts: { bn: 'চিন্তাভাবনা', en: 'Thoughts' },
+  },
+  milestone: {
+    education: { bn: 'শিক্ষা', en: 'Education' },
+    clinical: { bn: 'ক্লিনিক্যাল', en: 'Clinical' },
+    community: { bn: 'সচেতনতা', en: 'Community' },
+    achievement: { bn: 'অর্জন', en: 'Milestone' },
   },
 };
 
@@ -126,10 +133,26 @@ export function getUiCopy(lang: Language) {
       readMore: isEn ? 'Read Article' : 'সম্পূর্ণ পড়ুন',
       minRead: isEn ? 'min read' : 'মিনিট পড়া',
       takeaways: isEn ? 'Key Takeaways' : 'মূল সারসংক্ষেপ',
+      nextArticle: isEn ? 'Next Article' : 'পরের আর্টিকেল',
+      prevArticle: isEn ? 'Previous Article' : 'আগের আর্টিকেল',
+      close: isEn ? 'Close article' : 'আর্টিকেল বন্ধ করুন',
       empty: isEn
         ? 'No articles match your search.'
         : 'আপনার অনুসন্ধানের সাথে মিলে এমন কোনো আর্টিকেল পাওয়া যায়নি।',
     },
+    education: {
+      title: isEn ? 'Education & Milestones' : 'শিক্ষা ও অর্জন',
+      subtitle: isEn
+        ? 'Academic journey, clinical training, and oral health initiatives at CMC Dental Unit.'
+        : 'চট্টগ্রাম মেডিকেল কলেজ ডেন্টাল ইউনিটে পড়াশোনা, ক্লিনিক্যাল অভিজ্ঞতা ও সচেতনতামূলক কাজ।',
+    },
+    faq: {
+      title: isEn ? 'Frequently Asked Questions' : 'সাধারণ জিজ্ঞাসা',
+      subtitle: isEn
+        ? 'Quick, evidence-based answers about daily oral care, sensitivity, and connecting with me.'
+        : 'দাঁতের যত্ন, সেনসিটিভিটি ও যোগাযোগ সংক্রান্ত সাধারণ প্রশ্নের সংক্ষিপ্ত উত্তর।',
+    },
+    scrollToTop: isEn ? 'Back to top' : 'উপরে যান',
     contact: {
       title: isEn ? 'Contact Me' : 'যোগাযোগ করুন',
       subtitle: isEn

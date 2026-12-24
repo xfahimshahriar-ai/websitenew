@@ -220,6 +220,53 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidMilestoneItem(data) {
+      return data.keys().hasAll([
+          'category', 'periodBn', 'periodEn', 'titleBn', 'titleEn',
+          'institutionBn', 'institutionEn', 'descriptionBn', 'descriptionEn',
+          'sortOrder', 'published', 'authorUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'category', 'periodBn', 'periodEn', 'titleBn', 'titleEn',
+          'institutionBn', 'institutionEn', 'descriptionBn', 'descriptionEn',
+          'sortOrder', 'published', 'authorUid', 'createdAt', 'updatedAt'
+        ])
+        && data.category in ['education', 'clinical', 'achievement', 'community']
+        && data.periodBn is string && data.periodBn.size() <= 80
+        && data.periodEn is string && data.periodEn.size() <= 80
+        && data.titleBn is string && data.titleBn.size() >= 1 && data.titleBn.size() <= 200
+        && data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 200
+        && data.institutionBn is string && data.institutionBn.size() <= 200
+        && data.institutionEn is string && data.institutionEn.size() <= 200
+        && data.descriptionBn is string && data.descriptionBn.size() <= 1200
+        && data.descriptionEn is string && data.descriptionEn.size() <= 1200
+        && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 999
+        && data.published is bool
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFaqItem(data) {
+      return data.keys().hasAll([
+          'questionBn', 'questionEn', 'answerBn', 'answerEn',
+          'sortOrder', 'published', 'authorUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'questionBn', 'questionEn', 'answerBn', 'answerEn',
+          'sortOrder', 'published', 'authorUid', 'createdAt', 'updatedAt'
+        ])
+        && data.questionBn is string && data.questionBn.size() >= 1 && data.questionBn.size() <= 300
+        && data.questionEn is string && data.questionEn.size() >= 1 && data.questionEn.size() <= 300
+        && data.answerBn is string && data.answerBn.size() >= 1 && data.answerBn.size() <= 2000
+        && data.answerEn is string && data.answerEn.size() >= 1 && data.answerEn.size() <= 2000
+        && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 999
+        && data.published is bool
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     function isValidMessage(data) {
       return data.keys().hasAll(['name', 'email', 'subject', 'message', 'read', 'createdAt'])
         && data.keys().hasOnly(['name', 'email', 'subject', 'message', 'read', 'createdAt'])
@@ -356,6 +403,55 @@ service cloud.firestore {
           'dateLabelBn', 'dateLabelEn', 'readMinutes', 'coverUrl', 'published', 'updatedAt'
         ]);
       allow delete: if isValidId(articleId) && isAdmin();
+    }
+
+    // Education & Milestones
+    match /milestones/{milestoneId} {
+      allow get: if isValidId(milestoneId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(milestoneId)
+        && isValidMilestoneItem(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(milestoneId)
+        && isValidMilestoneItem(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'category', 'periodBn', 'periodEn', 'titleBn', 'titleEn',
+          'institutionBn', 'institutionEn', 'descriptionBn', 'descriptionEn',
+          'sortOrder', 'published', 'updatedAt'
+        ]);
+      allow delete: if isValidId(milestoneId) && isAdmin();
+    }
+
+    // FAQs
+    match /faqs/{faqId} {
+      allow get: if isValidId(faqId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(faqId)
+        && isValidFaqItem(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(faqId)
+        && isValidFaqItem(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'questionBn', 'questionEn', 'answerBn', 'answerEn',
+          'sortOrder', 'published', 'updatedAt'
+        ]);
+      allow delete: if isValidId(faqId) && isAdmin();
     }
 
     // Private contact messages (PII isolated to admins)

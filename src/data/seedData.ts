@@ -1,6 +1,8 @@
 import type {
   ArticleItem,
+  FaqItem,
   GalleryItem,
+  MilestoneItem,
   PostItem,
   SiteProfile,
   VideoItem,
@@ -42,8 +44,8 @@ export const DEFAULT_PROFILE: SiteProfile = {
   youtubeUrl: 'https://www.youtube.com/@fahim-shahriar-bd',
   xUrl: 'https://x.com/fahimshahriarbd',
   messengerUrl: 'https://m.me/fahim.shahriar.cumilla',
-  whatsappUrl: '',
-  telegramUrl: '',
+  whatsappUrl: 'https://wa.me/8801316831199',
+  telegramUrl: 'https://t.me/fahimshahriarbd',
 };
 
 export const INITIAL_POSTS: PostItem[] = [
@@ -318,6 +320,131 @@ export const INITIAL_ARTICLES: ArticleItem[] = [
     dateLabelEn: 'November 28, 2026',
     readMinutes: 4,
     coverUrl: IMAGE_ASSETS.architecture,
+    published: true,
+  },
+];
+
+export const INITIAL_MILESTONES: MilestoneItem[] = [
+  {
+    id: 'ms-bds-cmc',
+    category: 'education',
+    periodBn: 'বর্তমান',
+    periodEn: 'Present',
+    titleBn: 'ব্যাচেলর অব ডেন্টাল সার্জারি (BDS)',
+    titleEn: 'Bachelor of Dental Surgery (BDS)',
+    institutionBn: 'চট্টগ্রাম মেডিকেল কলেজ ডেন্টাল ইউনিট',
+    institutionEn: 'Chittagong Medical College Dental Unit',
+    descriptionBn:
+      'মৌলিক চিকিৎসা বিজ্ঞান, ওরাল অ্যানাটমি, প্যাথলজি এবং আধুনিক ক্লিনিক্যাল ডেন্টিস্ট্রির ওপর নিবিড় একাডেমিক ও ব্যবহারিক প্রশিক্ষণ গ্রহণ করছি।',
+    descriptionEn:
+      'Pursuing undergraduate training in dental surgery with focus on oral anatomy, pathology, preventive care, and patient-centered clinical skills.',
+    sortOrder: 1,
+    published: true,
+  },
+  {
+    id: 'ms-clinical-ward',
+    category: 'clinical',
+    periodBn: 'ক্লিনিক্যাল রোটেশন',
+    periodEn: 'Clinical Rotations',
+    titleBn: 'ওয়ার্ড ও রোগী কাউন্সেলিং অভিজ্ঞতা',
+    titleEn: 'Ward Observation & Patient Counseling',
+    institutionBn: 'চমেক হাসপাতাল ডেন্টাল বিভাগ',
+    institutionEn: 'CMC Hospital Dental Department',
+    descriptionBn:
+      'দাঁতের ক্ষয়, মাড়ির রোগ, স্কেলিং এবং মৌলিক মুখের স্বাস্থ্যবিধি বিষয়ে রোগীদের সাথে সহজ বাংলায় আলোচনা ও ক্লিনিক্যাল পর্যবেক্ষণ।',
+    descriptionEn:
+      'Hands-on ward rotations guiding patients through preventive brushing technique, cavity awareness, gum care, and routine dental hygiene.',
+    sortOrder: 2,
+    published: true,
+  },
+  {
+    id: 'ms-oral-awareness',
+    category: 'community',
+    periodBn: 'সচেতনতামূলক উদ্যোগ',
+    periodEn: 'Community Initiative',
+    titleBn: 'ডিজিটাল ওয়ার্ল্ডে মুখের স্বাস্থ্য সচেতনতা',
+    titleEn: 'Digital Oral Health Awareness',
+    institutionBn: 'বাংলা ও ইংরেজি আর্টিকেল ও ভিডিও',
+    institutionEn: 'Bilingual Articles & Short Explainers',
+    descriptionBn:
+      'সাধারণ মানুষের দৈনন্দিন দাঁতের যত্নের ভুল ধারণা দূর করতে সহজ ও নির্ভরযোগ্য বাংলা ও ইংরেজি গাইড, পোস্ট ও ভিডিও তৈরি।',
+    descriptionEn:
+      'Creating accessible Bangla and English guides, practical tips, and visual explainers to help people build lifelong oral care habits.',
+    sortOrder: 3,
+    published: true,
+  },
+  {
+    id: 'ms-visual-storytelling',
+    category: 'achievement',
+    periodBn: 'সৃজনশীল চর্চা',
+    periodEn: 'Creative Focus',
+    titleBn: 'ডেন্টাল স্টাডি নোট ও ভিজ্যুয়াল ডকুমেন্টেশন',
+    titleEn: 'Structured Study Notes & Photography',
+    institutionBn: 'ব্যক্তিগত আর্কাইভ',
+    institutionEn: 'Personal Archive',
+    descriptionBn:
+      'জটিল মেডিকেল বিষয়গুলো সহজ ডায়াগ্রামে সাজানো এবং ক্যাম্পাস ও শহরের শান্ত মুহূর্তগুলো ফটোগ্রাফির মাধ্যমে সংরক্ষণ করা।',
+    descriptionEn:
+      'Designing clean digital study workflows alongside documentary photography of campus architecture and everyday moments in Chattogram.',
+    sortOrder: 4,
+    published: true,
+  },
+];
+
+export const INITIAL_FAQS: FaqItem[] = [
+  {
+    id: 'faq-brushing',
+    questionBn: 'দিনে কতবার এবং কীভাবে দাঁত ব্রাশ করা উচিত?',
+    questionEn: 'How often and how should I brush my teeth?',
+    answerBn:
+      'প্রতিদিন সকাল ও রাতে ঘুমানোর আগে ফ্লোরাইডযুক্ত টুথপেস্ট ও নরম ব্রিসল ব্রাশ দিয়ে কমপক্ষে ২ মিনিট ব্রাশ করা উচিত। ব্রাশটি মাড়ির লাইন বরাবর ৪৫ ডিগ্রি কোণে রেখে মৃদু বৃত্তাকার গতিতে ঘষুন, অতিরিক্ত জোর দেবেন না।',
+    answerEn:
+      'Brush twice a day—morning and before bed—for at least two minutes using fluoride toothpaste and a soft-bristled brush. Tilt the bristles at a 45-degree angle toward the gumline using gentle circular motions instead of hard scrubbing.',
+    sortOrder: 1,
+    published: true,
+  },
+  {
+    id: 'faq-sensitivity',
+    questionBn: 'ঠান্ডা বা গরম খাবার খেলে দাঁত শিরশির করে কেন?',
+    questionEn: 'What causes sudden tooth sensitivity to cold or hot drinks?',
+    answerBn:
+      'দাঁতের উপরের সুরক্ষামূলক এনামেল ক্ষয় হলে বা মাড়ি কিছুটা নিচে নেমে গেলে ভেতরের সংবেদনশীল ডেন্টিন স্তর উন্মুক্ত হয়ে পড়ে। জোরে ব্রাশ করা, শক্ত ব্রিসল বা অ্যাসিডিক পানীয় এর সাধারণ কারণ। সমস্যা দীর্ঘস্থায়ী হলে অবশ্যই একজন ডেন্টাল সার্জনকে দেখানো জরুরি।',
+    answerEn:
+      'Tooth sensitivity happens when protective enamel wears thin or gums recede, exposing the dentin layer underneath. Aggressive brushing, hard bristles, or frequent acidic drinks are common triggers. Persistent discomfort should be evaluated by a dental surgeon.',
+    sortOrder: 2,
+    published: true,
+  },
+  {
+    id: 'faq-floss',
+    questionBn: 'শুধু ব্রাশ করলেই কি যথেষ্ট, নাকি ফ্লস করাও জরুরি?',
+    questionEn: 'Is brushing alone enough, or do I really need to floss?',
+    answerBn:
+      'সাধারণ ব্রাশ দুই দাঁতের মাঝখানের সরু ফাঁকা জায়গায় পৌঁছাতে পারে না। প্রতিদিন রাতে একবার ডেন্টাল ফ্লস বা ইন্টারডেন্টাল ব্রাশ ব্যবহার করলে জমে থাকা খাবার ও প্লাক পরিষ্কার হয় এবং মাড়ির প্রদাহ ও ক্যাভিটি অনেকটাই প্রতিরোধ করা যায়।',
+    answerEn:
+      'A toothbrush cannot reach tight spaces between teeth. Using dental floss or an interdental brush once every night removes trapped plaque and food debris, significantly lowering the risk of gum bleeding and interdental cavities.',
+    sortOrder: 3,
+    published: true,
+  },
+  {
+    id: 'faq-checkup',
+    questionBn: 'কতদিন পরপর ডেন্টাল চেকআপ ও স্কেলিং করানো ভালো?',
+    questionEn: 'How often should I schedule a dental checkup and scaling?',
+    answerBn:
+      'দাঁতে কোনো ব্যথা না থাকলেও প্রতি ৬ মাস পরপর একজন রেজিস্টার্ড ডেন্টাল সার্জনের মাধ্যমে নিয়মিত পরীক্ষা করানো উচিত। প্রয়োজন হলে স্কেলিং করে পাথর (ক্যালকুলাস) পরিষ্কার করালে মাড়ি ও দাঁত দীর্ঘদিন সুস্থ থাকে।',
+    answerEn:
+      'Even without pain, visit a registered dental surgeon every six months for a preventive exam. Professional scaling when advised removes hardened calculus that brushing cannot clear, keeping gums healthy over the long term.',
+    sortOrder: 4,
+    published: true,
+  },
+  {
+    id: 'faq-contact',
+    questionBn: 'আপনার সাথে সরাসরি যোগাযোগ বা সহযোগিতার জন্য কীভাবে মেসেজ পাঠাব?',
+    questionEn: 'How can I reach you for questions or collaborations?',
+    answerBn:
+      'ওয়েবসাইটের নিচের যোগাযোগ ফর্মের মাধ্যমে বার্তা পাঠাতে পারেন অথবা একই সেকশনে থাকা WhatsApp, Telegram ও Messenger আইকনে ক্লিক করে সরাসরি যোগাযোগ করতে পারেন। সাধারণত ২৪ ঘণ্টার মধ্যে উত্তর দেওয়ার চেষ্টা করি।',
+    answerEn:
+      'You can send a message through the contact form below, or tap the WhatsApp, Telegram, or Messenger icons in the Contact section for a direct chat. I typically respond within 24 hours.',
+    sortOrder: 5,
     published: true,
   },
 ];

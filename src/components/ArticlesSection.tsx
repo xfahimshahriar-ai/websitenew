@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Search, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, Search, X } from 'lucide-react';
 import type { ArticleCategoryKey, ArticleItem, Language } from '../types/portfolio';
 import {
   filterByCategoryAndQuery,
@@ -29,6 +29,8 @@ export function ArticlesSection({
   const [activeCategory, setActiveCategory] = useState<ArticleCategoryKey>('all');
   const [query, setQuery] = useState('');
   const [selectedArticle, setSelectedArticle] = useState<ArticleItem | null>(null);
+  const [readProgress, setReadProgress] = useState(0);
+  const readerScrollRef = useRef<HTMLDivElement | null>(null);
   const copy = getUiCopy(lang).articles;
 
   const filteredArticles = useMemo(
@@ -42,6 +44,21 @@ export function ArticlesSection({
     [articles, activeCategory, query]
   );
 
+  const selectedIndex = useMemo(() => {
+    if (!selectedArticle) return -1;
+    return articles.findIndex((a) => a.id === selectedArticle.id);
+  }, [articles, selectedArticle]);
+
+  const prevArticle =
+    selectedIndex !== -1 && articles.length > 1
+      ? articles[(selectedIndex - 1 + articles.length) % articles.length]
+      : null;
+
+  const nextArticle =
+    selectedIndex !== -1 && articles.length > 1
+      ? articles[(selectedIndex + 1) % articles.length]
+      : null;
+
   useEffect(() => {
     if (!focusedId) return;
     const match = articles.find((a) => a.id === focusedId);
@@ -51,12 +68,27 @@ export function ArticlesSection({
 
   useEffect(() => {
     if (!selectedArticle) return;
+    setReadProgress(0);
+    if (readerScrollRef.current) {
+      readerScrollRef.current.scrollTop = 0;
+    }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setSelectedArticle(null);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [selectedArticle]);
+
+  const handleReaderScroll = () => {
+    const el = readerScrollRef.current;
+    if (!el) return;
+    const maxScroll = el.scrollHeight - el.clientHeight;
+    if (maxScroll <= 0) {
+      setReadProgress(1);
+      return;
+    }
+    setReadProgress(Math.min(1, Math.max(0, el.scrollTop / maxScroll)));
+  };
 
   return (
     <section
@@ -204,7 +236,7 @@ export function ArticlesSection({
             className="animate-modal-in flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-[#11161F] dark:text-slate-100"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4 dark:border-slate-800">
+            <div className="relative flex items-center justify-between border-b border-slate-200 px-6 py-4 dark:border-slate-800">
               <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                 <span className="font-medium text-blue-600 dark:text-blue-400">
                   {CATEGORY_LABELS.article[selectedArticle.category][lang]}
@@ -220,19 +252,33 @@ export function ArticlesSection({
               <button
                 type="button"
                 onClick={() => setSelectedArticle(null)}
-                aria-label="Close article"
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                aria-label={copy.close}
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
+
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-0 left-0 right-0 h-[2px] bg-transparent"
+              >
+                <div
+                  className="h-full w-full origin-left bg-blue-600 transition-transform duration-75 ease-out dark:bg-blue-400"
+                  style={{ transform: `scaleX(${readProgress})` }}
+                />
+              </div>
             </div>
 
-            <div className="overflow-y-auto px-6 py-8 sm:px-10">
+            <div
+              ref={readerScrollRef}
+              onScroll={handleReaderScroll}
+              className="overflow-y-auto px-6 py-8 sm:px-10"
+            >
               <div className="mx-auto max-w-[65ch] space-y-6">
                 <h2 className="text-2xl font-bold leading-tight text-slate-900 sm:text-3xl dark:text-slate-50">
                   {pickLocalized(selectedArticle.titleBn, selectedArticle.titleEn, lang)}
                 </h2>
-                <p className="text-base leading-relaxed text-slate-600 dark:text-slate-300">
+                <p className="text-base leading-[1.8] text-slate-600 sm:text-[17px] dark:text-slate-300">
                   {pickLocalized(selectedArticle.subtitleBn, selectedArticle.subtitleEn, lang)}
                 </p>
 
@@ -247,7 +293,7 @@ export function ArticlesSection({
                   </div>
                 )}
 
-                <div className="space-y-4 text-base leading-[1.85] text-slate-700 dark:text-slate-300">
+                <div className="space-y-4 text-base leading-[1.9] text-slate-700 sm:text-[17px] dark:text-slate-200/95">
                   {splitParagraphs(
                     pickLocalized(selectedArticle.bodyBn, selectedArticle.bodyEn, lang)
                   ).map((paragraph, index) => (
@@ -262,7 +308,7 @@ export function ArticlesSection({
                     <h3 className="mb-3 text-sm font-semibold text-slate-900 dark:text-slate-100">
                       {copy.takeaways}
                     </h3>
-                    <ul className="space-y-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+                    <ul className="space-y-2.5 text-sm leading-[1.8] text-slate-700 sm:text-[15px] dark:text-slate-300">
                       {splitParagraphs(
                         pickLocalized(selectedArticle.takeawaysBn, selectedArticle.takeawaysEn, lang)
                       ).map((point, index) => (
@@ -274,6 +320,42 @@ export function ArticlesSection({
                         </li>
                       ))}
                     </ul>
+                  </div>
+                )}
+
+                {(prevArticle || nextArticle) && (
+                  <div className="grid gap-3 border-t border-slate-200 pt-6 sm:grid-cols-2 dark:border-slate-800">
+                    {prevArticle && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedArticle(prevArticle)}
+                        className="group flex flex-col items-start gap-1 rounded-xl border border-slate-200 bg-slate-50 p-4 text-left transition-colors hover:border-blue-400 hover:bg-blue-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-slate-800 dark:bg-[#0D1117] dark:hover:border-blue-500/60 dark:hover:bg-blue-950/20"
+                      >
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 group-hover:text-blue-600 dark:text-slate-400 dark:group-hover:text-blue-400">
+                          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                          {copy.prevArticle}
+                        </span>
+                        <span className="line-clamp-2 text-sm font-semibold leading-snug text-slate-900 dark:text-slate-100">
+                          {pickLocalized(prevArticle.titleBn, prevArticle.titleEn, lang)}
+                        </span>
+                      </button>
+                    )}
+
+                    {nextArticle && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedArticle(nextArticle)}
+                        className="group flex flex-col items-end gap-1 rounded-xl border border-slate-200 bg-slate-50 p-4 text-right transition-colors hover:border-blue-400 hover:bg-blue-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 sm:col-start-2 dark:border-slate-800 dark:bg-[#0D1117] dark:hover:border-blue-500/60 dark:hover:bg-blue-950/20"
+                      >
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 group-hover:text-blue-600 dark:text-slate-400 dark:group-hover:text-blue-400">
+                          {copy.nextArticle}
+                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </span>
+                        <span className="line-clamp-2 text-sm font-semibold leading-snug text-slate-900 dark:text-slate-100">
+                          {pickLocalized(nextArticle.titleBn, nextArticle.titleEn, lang)}
+                        </span>
+                      </button>
+                    )}
                   </div>
                 )}
               </div>

@@ -38,6 +38,7 @@ export function HeroSection({
               fallbackTitle={name}
               fallbackVariant="monolith"
               loading="eager"
+              fetchPriority="high"
               className="h-full w-full object-cover object-top"
             />
           </div>
@@ -55,12 +56,12 @@ export function HeroSection({
             {name}
           </h1>
 
-          <p className="mt-3 max-w-2xl text-sm leading-[1.7] text-slate-600 sm:text-base dark:text-slate-300">
+          <p className="mt-3 max-w-2xl text-[15px] leading-[1.8] text-slate-600 sm:text-base dark:text-slate-200/95">
             {shortBio}
           </p>
 
           {fullBio && (
-            <p className="mt-2.5 max-w-2xl text-xs leading-[1.7] text-slate-600 sm:text-sm dark:text-slate-300/90">
+            <p className="mt-2.5 max-w-2xl text-sm leading-[1.8] text-slate-600 sm:text-[15px] dark:text-slate-300">
               {fullBio}
             </p>
           )}
