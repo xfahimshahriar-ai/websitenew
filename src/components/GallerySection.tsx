@@ -267,12 +267,12 @@ export function GallerySection({
       className="border-b border-slate-200 bg-white py-16 sm:py-20 dark:border-slate-800/80 dark:bg-[#0D1117]"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-          <div className="space-y-2">
+        <div className="flex flex-col items-center gap-5 text-center">
+          <div className="mx-auto max-w-2xl space-y-2">
             <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50">
               {copy.title}
             </h2>
-            <p className="max-w-xl text-sm text-slate-600 sm:text-base dark:text-slate-400">
+            <p className="text-sm text-slate-600 sm:text-base dark:text-slate-400">
               {copy.subtitle}
             </p>
           </div>
@@ -280,7 +280,7 @@ export function GallerySection({
           <div
             role="tablist"
             aria-label={lang === 'en' ? 'Gallery category filter' : 'গ্যালারি ক্যাটাগরি ফিল্টার'}
-            className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1 dark:border-slate-800 dark:bg-[#11161F]"
+            className="flex flex-wrap items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1 dark:border-slate-800 dark:bg-[#11161F]"
           >
             {GALLERY_CATEGORIES.map((category) => {
               const isActive = activeCategory === category;

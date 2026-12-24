@@ -176,17 +176,17 @@ export function ArticlesSection({
       className="border-b border-slate-200 bg-white py-16 sm:py-20 dark:border-slate-800/80 dark:bg-[#0D1117]"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div className="space-y-2">
+        <div className="flex flex-col items-center gap-5 text-center">
+          <div className="mx-auto max-w-2xl space-y-2">
             <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50">
               {copy.title}
             </h2>
-            <p className="max-w-xl text-sm text-slate-600 sm:text-base dark:text-slate-400">
+            <p className="text-sm text-slate-600 sm:text-base dark:text-slate-400">
               {copy.subtitle}
             </p>
           </div>
 
-          <div className="relative sm:w-64">
+          <div className="relative w-full max-w-xs">
             <Search
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
               aria-hidden="true"
@@ -208,7 +208,7 @@ export function ArticlesSection({
         <div
           role="tablist"
           aria-label={lang === 'en' ? 'Article category filter' : 'আর্টিকেল ক্যাটাগরি ফিল্টার'}
-          className="mt-6 flex flex-wrap items-center gap-1 border-b border-slate-200 pb-3 dark:border-slate-800"
+          className="mt-6 flex flex-wrap items-center justify-center gap-1 border-b border-slate-200 pb-3 dark:border-slate-800"
         >
           {ARTICLE_CATEGORIES.map((category) => {
             const isActive = activeCategory === category;

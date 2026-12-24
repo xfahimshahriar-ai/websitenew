@@ -2,17 +2,16 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: "Hind Siliguri", system-ui, -apple-system, sans-serif;
-  --font-display: "Hind Siliguri", system-ui, -apple-system, sans-serif;
-  --font-mono: "Hind Siliguri", system-ui, -apple-system, sans-serif;
+  --font-sans: "Kalpurush", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "Kalpurush", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer base {
   html,
   body {
-    font-family: "Hind Siliguri", system-ui, -apple-system, sans-serif;
-    font-weight: 600;
-    font-synthesis-weight: none;
+    font-family: "Kalpurush", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    font-weight: 400;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -22,28 +21,47 @@
   }
 
   html[lang="bn"] {
-    font-family: "Hind Siliguri", system-ui, -apple-system, sans-serif;
-    font-weight: 600;
+    font-family: "Kalpurush", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
     font-size: 16.5px;
     text-rendering: optimizeLegibility;
   }
 
   html[lang="bn"] body {
-    line-height: 1.72;
+    font-weight: 400;
+    line-height: 1.78;
+    letter-spacing: 0.008em;
   }
 
   html[lang="bn"].dark body {
-    letter-spacing: 0.012em;
+    letter-spacing: 0.015em;
     color: rgb(235 240 247);
   }
 
   html[lang="bn"] p {
-    line-height: 1.82;
+    line-height: 1.88;
+  }
+
+  html[lang="bn"] h1,
+  html[lang="bn"] h2,
+  html[lang="bn"] h3,
+  html[lang="bn"] h4 {
+    letter-spacing: 0em;
+    line-height: 1.32;
   }
 
   html[lang="en"] {
-    font-family: "Hind Siliguri", system-ui, -apple-system, sans-serif;
-    font-weight: 600;
+    font-family: "Plus Jakarta Sans", "Kalpurush", system-ui, -apple-system, sans-serif;
+    font-size: 16px;
+  }
+
+  html[lang="en"] body {
+    font-weight: 400;
+    line-height: 1.65;
+    letter-spacing: -0.004em;
+  }
+
+  html[lang="en"] p {
+    line-height: 1.72;
   }
 
   .dark body {
@@ -52,7 +70,8 @@
 
   h1, h2, h3, h4 {
     text-wrap: balance;
-    font-weight: 600;
+    line-height: 1.28;
+    letter-spacing: -0.01em;
   }
 
   button:not(:disabled),

@@ -83,15 +83,21 @@ export const CATEGORY_LABELS: {
 export function getUiCopy(lang: Language, siteTexts?: SiteTextsDoc) {
   const isEn = lang === 'en';
   const t = (key: Parameters<typeof resolveSiteText>[0]) => resolveSiteText(key, lang, siteTexts);
+  const suggestionsRaw = t('searchSuggestionsList');
+  const parsedSuggestions = suggestionsRaw
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
   return {
+    siteTitle: t('siteTitle'),
     nav: {
       posts: t('navPosts'),
       gallery: t('navGallery'),
       videos: t('navVideos'),
       articles: t('navArticles'),
       contact: t('navContact'),
-      search: isEn ? 'Search' : 'সার্চ',
-      admin: isEn ? 'Admin Panel' : 'এডমিন প্যানেল',
+      search: t('navSearch'),
+      admin: t('navAdmin'),
       openMenu: isEn ? 'Open menu' : 'মেনু খুলুন',
       closeMenu: isEn ? 'Close menu' : 'মেনু বন্ধ করুন',
       toDark: isEn ? 'Switch to dark mode' : 'ডার্ক মোড চালু করুন',
@@ -103,10 +109,10 @@ export function getUiCopy(lang: Language, siteTexts?: SiteTextsDoc) {
       primaryCta: t('heroPrimaryCta'),
       searchCta: t('heroSearchCta'),
       socialsLabel: t('heroSocialsLabel'),
-      institutionLabel: isEn ? 'Institution' : 'প্রতিষ্ঠান',
-      institutionValue: isEn ? 'CMC Dental Unit' : 'চমেক ডেন্টাল ইউনিট',
-      locationLabel: isEn ? 'Location' : 'অবস্থান',
-      locationValue: isEn ? 'Chattogram, BD' : 'চট্টগ্রাম, বাংলাদেশ',
+      institutionLabel: t('heroInstitutionLabel'),
+      institutionValue: t('heroInstitutionValue'),
+      locationLabel: t('heroLocationLabel'),
+      locationValue: t('heroLocationValue'),
     },
     posts: {
       title: t('postsTitle'),
@@ -124,37 +130,37 @@ export function getUiCopy(lang: Language, siteTexts?: SiteTextsDoc) {
       title: t('videosTitle'),
       subtitle: t('videosSubtitle'),
       close: isEn ? 'Close video player' : 'ভিডিও প্লেয়ার বন্ধ করুন',
-      description: isEn ? 'Description' : 'বিবরণ',
+      description: t('videosDescriptionLabel'),
       previewNote: t('videosPreviewNote'),
     },
     articles: {
       title: t('articlesTitle'),
       subtitle: t('articlesSubtitle'),
-      searchPlaceholder: isEn ? 'Filter articles...' : 'আর্টিকেল খুঁজুন...',
+      searchPlaceholder: t('articlesSearchPlaceholder'),
       readMore: t('articlesReadMore'),
-      minRead: isEn ? 'min read' : 'মিনিট পড়া',
+      minRead: t('articlesMinRead'),
       takeaways: t('articlesTakeaways'),
-      nextArticle: isEn ? 'Next Article' : 'পরের আর্টিকেল',
-      prevArticle: isEn ? 'Previous Article' : 'আগের আর্টিকেল',
+      nextArticle: t('articlesNextLabel'),
+      prevArticle: t('articlesPrevLabel'),
       close: isEn ? 'Close article' : 'আর্টিকেল বন্ধ করুন',
       empty: t('articlesEmpty'),
-      savedFilter: isEn ? 'Saved' : 'সংরক্ষিত',
-      saveBookmark: isEn ? 'Save' : 'সেভ করুন',
-      savedBookmark: isEn ? 'Saved' : 'সেভ করা',
-      share: isEn ? 'Share' : 'শেয়ার',
-      copyLink: isEn ? 'Copy Link' : 'লিংক কপি',
+      savedFilter: t('articlesSavedFilter'),
+      saveBookmark: t('articlesSaveBtn'),
+      savedBookmark: t('articlesSavedBtn'),
+      share: t('articlesShareBtn'),
+      copyLink: t('articlesCopyLinkBtn'),
     },
     guides: {
       title: t('guidesTitle'),
       subtitle: t('guidesSubtitle'),
-      homeCareLabel: isEn ? 'Immediate home steps' : 'তাৎক্ষণিক করণীয়',
-      seeDentistLabel: isEn ? 'When to see a dentist' : 'কখন ডেন্টিস্ট দেখাবেন',
+      homeCareLabel: t('guidesHomeCareLabel'),
+      seeDentistLabel: t('guidesSeeDentistLabel'),
     },
     resources: {
       title: t('resourcesTitle'),
       subtitle: t('resourcesSubtitle'),
       empty: t('resourcesEmpty'),
-      openResource: isEn ? 'Open Resource' : 'রিসোর্স খুলুন',
+      openResource: t('resourcesOpenBtn'),
     },
     education: {
       title: t('educationTitle'),
@@ -167,44 +173,43 @@ export function getUiCopy(lang: Language, siteTexts?: SiteTextsDoc) {
     medicalDisclaimer: t('medicalDisclaimer'),
     showMore: t('showMore'),
     showLess: t('showLess'),
-    scrollToTop: isEn ? 'Back to top' : 'উপরে যান',
+    scrollToTop: t('scrollToTop'),
     contact: {
       title: t('contactTitle'),
       subtitle: t('contactSubtitle'),
-      email: isEn ? 'Email' : 'ইমেইল',
-      location: isEn ? 'Location' : 'অবস্থান',
-      responseTime: isEn ? 'Response Time' : 'উত্তরের সময়',
+      email: t('contactEmailHeading'),
+      location: t('contactLocationHeading'),
+      responseTime: t('contactResponseHeading'),
       responseValue: t('contactResponseValue'),
-      nameLabel: isEn ? 'Your Name' : 'আপনার নাম',
-      namePlaceholder: isEn ? 'e.g., Tanvir Hasan' : 'যেমন: তানভীর হাসান',
-      emailLabel: isEn ? 'Email Address' : 'ইমেইল ঠিকানা',
-      topicLabel: isEn ? 'Topic' : 'আলোচনার ধরন',
-      subjectLabel: isEn ? 'Subject' : 'বিষয়',
-      subjectPlaceholder: isEn ? 'e.g., Dental care question' : 'যেমন: দাঁতের যত্ন বিষয়ক প্রশ্ন',
-      messageLabel: isEn ? 'Message' : 'আপনার বার্তা',
-      messagePlaceholder: isEn
-        ? 'Write your message here...'
-        : 'আপনার প্রশ্ন বা বার্তা বিস্তারিত লিখুন...',
+      nameLabel: t('contactNameLabel'),
+      namePlaceholder: t('contactNamePlaceholder'),
+      emailLabel: t('contactEmailLabel'),
+      topicLabel: t('contactTopicLabel'),
+      subjectLabel: t('contactSubjectLabel'),
+      subjectPlaceholder: t('contactSubjectPlaceholder'),
+      messageLabel: t('contactMessageLabel'),
+      messagePlaceholder: t('contactMessagePlaceholder'),
       submit: t('contactSubmit'),
-      sending: isEn ? 'Sending...' : 'পাঠানো হচ্ছে...',
+      sending: t('contactSending'),
       successTitle: t('contactSuccessTitle'),
       successDesc: t('contactSuccessDesc'),
-      errorDesc: isEn
-        ? 'Could not submit the form right now. Please message directly on WhatsApp, Telegram, or Email below.'
-        : 'এই মুহূর্তে ফর্ম থেকে বার্তা পাঠানো যায়নি। নিচের WhatsApp, Telegram বা Email দিয়ে সরাসরি যোগাযোগ করুন।',
+      errorDesc: t('contactErrorDesc'),
     },
     searchModal: {
-      title: isEn ? 'Search' : 'সার্চ',
+      title: t('searchTitle'),
       placeholder: t('searchPlaceholder'),
-      searching: isEn ? 'Searching...' : 'খোঁজা হচ্ছে...',
+      searching: t('searchSearching'),
       prompt: t('searchPrompt'),
       noResults: t('searchNoResults'),
-      allLabel: isEn ? 'All' : 'সব',
+      allLabel: t('searchAllLabel'),
       clearQuery: isEn ? 'Clear search' : 'সার্চ মুছে ফেলুন',
-      suggestionsLabel: isEn ? 'Popular Topics' : 'জনপ্রিয় বিষয়',
-      suggestions: isEn
-        ? ['Dental', 'CMC', 'Sensitivity', 'Floss', 'Study']
-        : ['ডেন্টাল', 'চট্টগ্রাম', 'শিরশির', 'ফ্লস', 'স্কেলিং'],
+      suggestionsLabel: t('searchSuggestionsLabel'),
+      suggestions:
+        parsedSuggestions.length > 0
+          ? parsedSuggestions
+          : isEn
+            ? ['Dental', 'CMC', 'Sensitivity', 'Floss', 'Study']
+            : ['ডেন্টাল', 'চট্টগ্রাম', 'শিরশির', 'ফ্লস', 'স্কেলিং'],
       resultsCount: (count: string) =>
         isEn ? `${count} results found` : `${count}টি ফলাফল পাওয়া গেছে`,
       navigateHint: isEn ? 'Navigate' : 'নেভিগেট',
@@ -222,11 +227,11 @@ export function getUiCopy(lang: Language, siteTexts?: SiteTextsDoc) {
     },
     footer: {
       rights: t('footerRights'),
-      adminLink: isEn ? 'Admin Panel' : 'এডমিন প্যানেল',
+      adminLink: t('navAdmin'),
     },
     toasts: {
-      copied: isEn ? 'Link copied to clipboard.' : 'লিংক ক্লিপবোর্ডে কপি হয়েছে।',
-      messageSent: isEn ? 'Message sent successfully.' : 'বার্তা সফলভাবে পাঠানো হয়েছে।',
+      copied: t('toastCopied'),
+      messageSent: t('toastMessageSent'),
       messagingNotSet: (platform: string) =>
         isEn
           ? `${platform} link can be added from the Admin Panel.`

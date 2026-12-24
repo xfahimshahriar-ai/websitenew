@@ -127,6 +127,44 @@ interface AdminPanelModalProps {
   onToast: (message: string) => void;
 }
 
+function formatAdminError(err: unknown, isEn: boolean, fallback: string): string {
+  const raw = err instanceof Error ? err.message : String(err ?? '');
+  let detail = raw;
+  try {
+    const parsed = JSON.parse(raw) as { error?: string; operationType?: string; path?: string };
+    if (parsed && typeof parsed.error === 'string') {
+      detail = parsed.error;
+    }
+  } catch {
+    // plain error message
+  }
+  const lower = detail.toLowerCase();
+  if (lower.includes('not configured') || lower.includes('vite_firebase')) {
+    return isEn
+      ? 'Firebase is not configured. Add VITE_FIREBASE_* environment variables in your host and rebuild.'
+      : 'Firebase এখনো কনফিগার করা হয়নি। হোস্টিংয়ে VITE_FIREBASE_* ভ্যারিয়েবল যুক্ত করে পুনরায় ডিপ্লয় করুন।';
+  }
+  if (lower.includes('missing or insufficient permissions') || lower.includes('permission-denied')) {
+    return isEn
+      ? `Permission denied while saving. Please make sure the latest firestore.rules are published in Firebase Console and you are signed in with verified ${ADMIN_EMAIL}.`
+      : `সেভ করার অনুমতি মেলেনি (permission-denied)। অনুগ্রহ করে Firebase Console → Firestore Database → Rules-এ সর্বশেষ firestore.rules পেস্ট করে Publish করুন এবং ${ADMIN_EMAIL} দিয়ে আবার লগইন করুন।`;
+  }
+  if (lower.includes('unauthenticated') || lower.includes('requires-recent-login')) {
+    return isEn
+      ? 'Your session expired. Please sign out and sign in again with Google.'
+      : 'আপনার লগইন সেশন শেষ হয়েছে। অনুগ্রহ করে লগ আউট করে আবার Google দিয়ে লগইন করুন।';
+  }
+  if (lower.includes('invalid') && lower.includes('email')) {
+    return isEn
+      ? 'Please enter a valid email address.'
+      : 'অনুগ্রহ করে সঠিক ইমেইল ঠিকানা দিন।';
+  }
+  if (lower.includes('popup-closed')) {
+    return isEn ? 'Google sign-in popup was closed.' : 'Google লগইন পপআপটি বন্ধ হয়ে গেছে।';
+  }
+  return detail || fallback;
+}
+
 export function AdminPanelModal({
   isOpen,
   lang,
@@ -303,11 +341,11 @@ export function AdminPanelModal({
       setMessages(m);
       if (st) setSiteTextsDraft(st);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load database records.');
+      setError(formatAdminError(err, isEn, 'Failed to load database records.'));
     } finally {
       setBusy(false);
     }
-  }, [isAuthorized]);
+  }, [isAuthorized, isEn]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -346,7 +384,7 @@ export function AdminPanelModal({
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Sign-in cancelled.');
+      setError(formatAdminError(err, isEn, 'Sign-in cancelled.'));
     } finally {
       setBusy(false);
     }
@@ -372,7 +410,7 @@ export function AdminPanelModal({
       );
       onToast(isEn ? 'Database seeded successfully.' : 'ডাটাবেস সফলভাবে প্রস্তুত হয়েছে।');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to seed database.');
+      setError(formatAdminError(err, isEn, 'Failed to seed database.'));
     } finally {
       setBusy(false);
     }
@@ -395,7 +433,7 @@ export function AdminPanelModal({
       await onDataChanged();
       onToast(isEn ? 'Profile updated in database.' : 'প্রোফাইল ডাটাবেসে আপডেট হয়েছে।');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update profile.');
+      setError(formatAdminError(err, isEn, 'Failed to update profile.'));
     } finally {
       setBusy(false);
     }
@@ -415,7 +453,7 @@ export function AdminPanelModal({
       setStatusNote(note);
       onToast(note);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save site texts.');
+      setError(formatAdminError(err, isEn, 'Failed to save site texts.'));
     } finally {
       setBusy(false);
     }
@@ -487,7 +525,7 @@ export function AdminPanelModal({
       await onDataChanged();
       onToast(isEn ? 'Post saved to database.' : 'পোস্ট ডাটাবেসে সংরক্ষিত হয়েছে।');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save post.');
+      setError(formatAdminError(err, isEn, 'Failed to save post.'));
     } finally {
       setBusy(false);
     }
@@ -544,7 +582,7 @@ export function AdminPanelModal({
       await onDataChanged();
       onToast(isEn ? 'Gallery item saved.' : 'ছবি ডাটাবেসে সংরক্ষিত হয়েছে।');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save photo.');
+      setError(formatAdminError(err, isEn, 'Failed to save photo.'));
     } finally {
       setBusy(false);
     }
@@ -597,7 +635,7 @@ export function AdminPanelModal({
       await onDataChanged();
       onToast(isEn ? 'Video saved to database.' : 'ভিডিও ডাটাবেসে সংরক্ষিত হয়েছে।');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save video.');
+      setError(formatAdminError(err, isEn, 'Failed to save video.'));
     } finally {
       setBusy(false);
     }
@@ -657,7 +695,7 @@ export function AdminPanelModal({
       await onDataChanged();
       onToast(isEn ? 'Article saved to database.' : 'আর্টিকেল ডাটাবেসে সংরক্ষিত হয়েছে।');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save article.');
+      setError(formatAdminError(err, isEn, 'Failed to save article.'));
     } finally {
       setBusy(false);
     }
@@ -708,7 +746,7 @@ export function AdminPanelModal({
       await onDataChanged();
       onToast(isEn ? 'Milestone saved.' : 'শিক্ষা ও অর্জন সংরক্ষিত হয়েছে।');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save milestone.');
+      setError(formatAdminError(err, isEn, 'Failed to save milestone.'));
     } finally {
       setBusy(false);
     }
@@ -749,7 +787,7 @@ export function AdminPanelModal({
       await onDataChanged();
       onToast(isEn ? 'FAQ saved.' : 'প্রশ্নোত্তর সংরক্ষিত হয়েছে।');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save FAQ.');
+      setError(formatAdminError(err, isEn, 'Failed to save FAQ.'));
     } finally {
       setBusy(false);
     }
@@ -800,7 +838,7 @@ export function AdminPanelModal({
       await onDataChanged();
       onToast(isEn ? 'Care guide saved.' : 'যত্ন গাইড সংরক্ষিত হয়েছে।');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save care guide.');
+      setError(formatAdminError(err, isEn, 'Failed to save care guide.'));
     } finally {
       setBusy(false);
     }
@@ -847,7 +885,7 @@ export function AdminPanelModal({
       await onDataChanged();
       onToast(isEn ? 'Study resource saved.' : 'স্টাডি রিসোর্স সংরক্ষিত হয়েছে।');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save resource.');
+      setError(formatAdminError(err, isEn, 'Failed to save resource.'));
     } finally {
       setBusy(false);
     }
@@ -908,7 +946,7 @@ export function AdminPanelModal({
       setStatusNote(note);
       onToast(note);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to restore backup.');
+      setError(formatAdminError(err, isEn, 'Failed to restore backup.'));
     } finally {
       setBusy(false);
     }
@@ -931,7 +969,7 @@ export function AdminPanelModal({
           : isEn ? 'Moved to draft.' : 'খসড়ায় সরানো হয়েছে।'
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update publish status.');
+      setError(formatAdminError(err, isEn, 'Failed to update publish status.'));
     } finally {
       setBusy(false);
     }
@@ -955,7 +993,7 @@ export function AdminPanelModal({
       await onDataChanged();
       onToast(isEn ? 'Deleted from database.' : 'ডাটাবেস থেকে মুছে ফেলা হয়েছে।');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete item.');
+      setError(formatAdminError(err, isEn, 'Failed to delete item.'));
     } finally {
       setBusy(false);
     }
@@ -969,7 +1007,7 @@ export function AdminPanelModal({
         prev.map((m) => (m.id === msg.id ? { ...m, read: !m.read } : m))
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update message.');
+      setError(formatAdminError(err, isEn, 'Failed to update message.'));
     } finally {
       setBusy(false);
     }
@@ -1527,7 +1565,7 @@ export function AdminPanelModal({
                         <label className="block text-xs font-medium capitalize">
                           {field.replace('Url', '')} URL
                         </label>
-                        <input type="url" value={profileDraft[field]} onChange={(e) => setProfileDraft((p) => ({ ...p, [field]: e.target.value }))} className={inputClass} />
+                        <input type="text" inputMode="url" value={profileDraft[field]} onChange={(e) => setProfileDraft((p) => ({ ...p, [field]: e.target.value }))} className={inputClass} />
                       </div>
                     ))}
                   </div>
@@ -1540,15 +1578,15 @@ export function AdminPanelModal({
                     </div>
                     <div className="space-y-1.5">
                       <label className="block text-xs font-medium">Messenger URL</label>
-                      <input type="url" placeholder="https://m.me/username" value={profileDraft.messengerUrl ?? ''} onChange={(e) => setProfileDraft((p) => ({ ...p, messengerUrl: e.target.value }))} className={inputClass} />
+                      <input type="text" inputMode="url" placeholder="https://m.me/username" value={profileDraft.messengerUrl ?? ''} onChange={(e) => setProfileDraft((p) => ({ ...p, messengerUrl: e.target.value }))} className={inputClass} />
                     </div>
                     <div className="space-y-1.5">
                       <label className="block text-xs font-medium">WhatsApp URL</label>
-                      <input type="url" placeholder="https://wa.me/8801XXXXXXXXX" value={profileDraft.whatsappUrl ?? ''} onChange={(e) => setProfileDraft((p) => ({ ...p, whatsappUrl: e.target.value }))} className={inputClass} />
+                      <input type="text" inputMode="url" placeholder="https://wa.me/8801XXXXXXXXX" value={profileDraft.whatsappUrl ?? ''} onChange={(e) => setProfileDraft((p) => ({ ...p, whatsappUrl: e.target.value }))} className={inputClass} />
                     </div>
                     <div className="space-y-1.5">
                       <label className="block text-xs font-medium">Telegram URL</label>
-                      <input type="url" placeholder="https://t.me/username" value={profileDraft.telegramUrl ?? ''} onChange={(e) => setProfileDraft((p) => ({ ...p, telegramUrl: e.target.value }))} className={inputClass} />
+                      <input type="text" inputMode="url" placeholder="https://t.me/username" value={profileDraft.telegramUrl ?? ''} onChange={(e) => setProfileDraft((p) => ({ ...p, telegramUrl: e.target.value }))} className={inputClass} />
                     </div>
                   </div>
 
@@ -1867,7 +1905,7 @@ export function AdminPanelModal({
                         <option value="vlog">Vlog / ভ্লগ</option>
                       </select>
                       <input type="text" placeholder="Duration (e.g. 08:30)" value={videoForm.duration} onChange={(e) => setVideoForm((p) => ({ ...p, duration: e.target.value }))} className={inputClass} />
-                      <input type="url" placeholder="YouTube URL (optional)" value={videoForm.youtubeUrl} onChange={(e) => setVideoForm((p) => ({ ...p, youtubeUrl: e.target.value }))} className={`${inputClass} sm:col-span-2`} />
+                      <input type="text" inputMode="url" placeholder="YouTube URL (optional)" value={videoForm.youtubeUrl} onChange={(e) => setVideoForm((p) => ({ ...p, youtubeUrl: e.target.value }))} className={`${inputClass} sm:col-span-2`} />
                     </div>
                     <ImageUploadField
                       label={isEn ? 'Video Thumbnail (16:9 Ratio)' : 'ভিডিও থাম্বনেইল (১৬:৯ অনুপাত)'}
@@ -2115,7 +2153,7 @@ export function AdminPanelModal({
                         <option value="slides">Slides / স্লাইড</option>
                         <option value="link">Reference Link / লিংক</option>
                       </select>
-                      <input type="url" placeholder="https://drive.google.com/... (Resource URL)" value={resourceForm.url} onChange={(e) => setResourceForm((p) => ({ ...p, url: e.target.value }))} className={inputClass} />
+                      <input type="text" inputMode="url" placeholder="https://drive.google.com/... (Resource URL)" value={resourceForm.url} onChange={(e) => setResourceForm((p) => ({ ...p, url: e.target.value }))} className={inputClass} />
                       <input type="number" min={1} max={999} placeholder="Order (1, 2, 3...)" value={resourceForm.sortOrder} onChange={(e) => setResourceForm((p) => ({ ...p, sortOrder: Number(e.target.value) }))} className={inputClass} />
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-3">

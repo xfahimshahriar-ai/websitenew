@@ -42,11 +42,11 @@ export function CareGuidesSection({ guides, lang, siteTexts }: CareGuidesSection
       className="border-b border-slate-200 bg-slate-50 py-16 sm:py-20 dark:border-slate-800/80 dark:bg-[#0A0D12]"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="max-w-2xl space-y-2">
+        <div className="mx-auto max-w-2xl space-y-2 text-center">
           <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50">
             {copy.title}
           </h2>
-          <p className="text-sm leading-[1.75] text-slate-600 sm:text-base dark:text-slate-400">
+          <p className="text-sm leading-[1.78] text-slate-600 sm:text-base dark:text-slate-400">
             {copy.subtitle}
           </p>
         </div>

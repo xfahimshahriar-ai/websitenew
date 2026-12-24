@@ -81,17 +81,19 @@ export function ContactSection({
       className="bg-slate-50 py-16 sm:py-20 dark:bg-[#0A0D12]"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto mb-10 max-w-2xl space-y-2 text-center">
+          <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50">
+            {copy.title}
+          </h2>
+          <p className="text-sm leading-[1.78] text-slate-600 sm:text-base dark:text-slate-400">
+            {copy.subtitle}
+          </p>
+        </div>
+
         <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
           <div className="flex flex-col justify-between gap-8 lg:col-span-5">
             <div className="space-y-4">
-              <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50">
-                {copy.title}
-              </h2>
-              <p className="text-sm leading-[1.75] text-slate-600 sm:text-base dark:text-slate-400">
-                {copy.subtitle}
-              </p>
-
-              <div className="space-y-4 border-t border-slate-200 pt-6 dark:border-slate-800">
+              <div className="space-y-4 border-t border-slate-200 pt-6 lg:border-t-0 lg:pt-0 dark:border-slate-800">
                 <div className="flex items-start gap-3">
                   <Mail className="mt-0.5 h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
                   <div>
@@ -127,56 +129,66 @@ export function ContactSection({
               </div>
             </div>
 
-            <div className="border-t border-slate-200 pt-5 dark:border-slate-800">
-              <div className="flex flex-nowrap items-center gap-1 sm:gap-2 lg:gap-1.5">
-                {socials.map((social) => (
-                  <a
-                    key={social.id}
-                    href={social.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={social.label}
-                    title={social.label}
-                    className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:border-blue-600 hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 sm:h-10 sm:w-10 lg:h-9 lg:w-9 dark:border-slate-800 dark:bg-[#11161F] dark:text-slate-400 dark:hover:border-blue-400 dark:hover:text-blue-400"
-                  >
-                    <SocialIcon platform={social.platform} className="h-4 w-4" />
-                  </a>
-                ))}
-                {messagingLinks.map((item) => {
-                  const colorMap = {
-                    messenger: 'hover:border-[#0084FF] hover:text-[#0084FF] dark:hover:border-[#0084FF] dark:hover:text-[#0084FF]',
-                    whatsapp: 'hover:border-[#25D366] hover:text-[#25D366] dark:hover:border-[#25D366] dark:hover:text-[#25D366]',
-                    telegram: 'hover:border-[#229ED9] hover:text-[#229ED9] dark:hover:border-[#229ED9] dark:hover:text-[#229ED9]',
-                  } as const;
-                  const cls = `flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 sm:h-10 sm:w-10 lg:h-9 lg:w-9 dark:border-slate-800 dark:bg-[#11161F] dark:text-slate-400 ${colorMap[item.platform]}`;
-                  if (item.url) {
+            <div className="pt-2">
+              <div className="flex items-center justify-center gap-3">
+                <span
+                  aria-hidden="true"
+                  className="h-px flex-1 bg-gradient-to-r from-transparent via-slate-300 to-slate-300 dark:via-slate-700 dark:to-slate-700"
+                />
+                <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+                  {socials.map((social) => (
+                    <a
+                      key={social.id}
+                      href={social.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={social.label}
+                      title={social.label}
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition-colors hover:border-blue-600 hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-slate-800 dark:bg-[#11161F] dark:text-slate-400 dark:hover:border-blue-400 dark:hover:text-blue-400"
+                    >
+                      <SocialIcon platform={social.platform} className="h-4 w-4" />
+                    </a>
+                  ))}
+                  {messagingLinks.map((item) => {
+                    const colorMap = {
+                      messenger: 'hover:border-[#0084FF] hover:text-[#0084FF] dark:hover:border-[#0084FF] dark:hover:text-[#0084FF]',
+                      whatsapp: 'hover:border-[#25D366] hover:text-[#25D366] dark:hover:border-[#25D366] dark:hover:text-[#25D366]',
+                      telegram: 'hover:border-[#229ED9] hover:text-[#229ED9] dark:hover:border-[#229ED9] dark:hover:text-[#229ED9]',
+                    } as const;
+                    const cls = `flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-slate-800 dark:bg-[#11161F] dark:text-slate-400 ${colorMap[item.platform]}`;
+                    if (item.url) {
+                      return (
+                        <a
+                          key={item.id}
+                          href={item.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={item.label}
+                          title={item.label}
+                          className={cls}
+                        >
+                          <MessagingIcon platform={item.platform} className="h-4 w-4" />
+                        </a>
+                      );
+                    }
                     return (
-                      <a
+                      <button
                         key={item.id}
-                        href={item.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                        type="button"
+                        onClick={() => onUnconfiguredMessagingClick(item.label)}
                         aria-label={item.label}
                         title={item.label}
                         className={cls}
                       >
                         <MessagingIcon platform={item.platform} className="h-4 w-4" />
-                      </a>
+                      </button>
                     );
-                  }
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => onUnconfiguredMessagingClick(item.label)}
-                      aria-label={item.label}
-                      title={item.label}
-                      className={cls}
-                    >
-                      <MessagingIcon platform={item.platform} className="h-4 w-4" />
-                    </button>
-                  );
-                })}
+                  })}
+                </div>
+                <span
+                  aria-hidden="true"
+                  className="h-px flex-1 bg-gradient-to-l from-transparent via-slate-300 to-slate-300 dark:via-slate-700 dark:to-slate-700"
+                />
               </div>
             </div>
           </div>

@@ -55,11 +55,11 @@ export function ResourcesSection({ resources, lang, siteTexts }: ResourcesSectio
       className="border-b border-slate-200 bg-white py-16 sm:py-20 dark:border-slate-800/80 dark:bg-[#0D1117]"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="space-y-2">
+        <div className="mx-auto max-w-2xl space-y-2 text-center">
           <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50">
             {copy.title}
           </h2>
-          <p className="max-w-2xl text-sm leading-[1.75] text-slate-600 sm:text-base dark:text-slate-400">
+          <p className="text-sm leading-[1.78] text-slate-600 sm:text-base dark:text-slate-400">
             {copy.subtitle}
           </p>
         </div>
@@ -67,7 +67,7 @@ export function ResourcesSection({ resources, lang, siteTexts }: ResourcesSectio
         <div
           role="tablist"
           aria-label={lang === 'en' ? 'Study resource subject filter' : 'স্টাডি রিসোর্স বিষয় ফিল্টার'}
-          className="mt-6 flex flex-wrap items-center gap-1 border-b border-slate-200 pb-3 dark:border-slate-800"
+          className="mt-6 flex flex-wrap items-center justify-center gap-1 border-b border-slate-200 pb-3 dark:border-slate-800"
         >
           {RESOURCE_SUBJECTS.map((subject) => {
             const isActive = activeSubject === subject;

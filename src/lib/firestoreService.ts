@@ -75,7 +75,19 @@ function sanitizeImageField(raw: string | undefined): string {
   if (trimmed.startsWith('data:image/')) {
     return trimmed.length <= MAX_IMAGE_FIELD_LENGTH ? trimmed : '';
   }
-  return trimmed.slice(0, 600);
+  if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith('/')) {
+    return trimmed.slice(0, 600);
+  }
+  return `https://${trimmed}`.slice(0, 600);
+}
+
+export function normalizeOptionalUrl(raw: string | undefined, maxLen = 400): string {
+  const trimmed = (raw ?? '').trim();
+  if (!trimmed) return '';
+  if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith('/')) {
+    return trimmed.slice(0, maxLen);
+  }
+  return `https://${trimmed}`.slice(0, maxLen);
 }
 
 function requireDb() {
@@ -362,17 +374,17 @@ export async function saveSiteProfileToDb(profile: SiteProfile): Promise<void> {
       locationEn: profile.locationEn.trim().slice(0, 160),
       availabilityBn: profile.availabilityBn.trim().slice(0, 200),
       availabilityEn: profile.availabilityEn.trim().slice(0, 200),
-      email: profile.email.trim().slice(0, 160),
+      email: (profile.email.trim() || DEFAULT_PROFILE.email).slice(0, 160),
       avatarUrl: sanitizeImageField(profile.avatarUrl),
-      facebookUrl: profile.facebookUrl.trim().slice(0, 300),
-      instagramUrl: profile.instagramUrl.trim().slice(0, 300),
-      linkedinUrl: profile.linkedinUrl.trim().slice(0, 300),
-      tiktokUrl: profile.tiktokUrl.trim().slice(0, 300),
-      youtubeUrl: profile.youtubeUrl.trim().slice(0, 300),
-      xUrl: profile.xUrl.trim().slice(0, 300),
-      messengerUrl: (profile.messengerUrl ?? '').trim().slice(0, 300),
-      whatsappUrl: (profile.whatsappUrl ?? '').trim().slice(0, 300),
-      telegramUrl: (profile.telegramUrl ?? '').trim().slice(0, 300),
+      facebookUrl: normalizeOptionalUrl(profile.facebookUrl, 300),
+      instagramUrl: normalizeOptionalUrl(profile.instagramUrl, 300),
+      linkedinUrl: normalizeOptionalUrl(profile.linkedinUrl, 300),
+      tiktokUrl: normalizeOptionalUrl(profile.tiktokUrl, 300),
+      youtubeUrl: normalizeOptionalUrl(profile.youtubeUrl, 300),
+      xUrl: normalizeOptionalUrl(profile.xUrl, 300),
+      messengerUrl: normalizeOptionalUrl(profile.messengerUrl, 300),
+      whatsappUrl: normalizeOptionalUrl(profile.whatsappUrl, 300),
+      telegramUrl: normalizeOptionalUrl(profile.telegramUrl, 300),
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
@@ -467,7 +479,7 @@ export async function saveVideoToDb(
     dateLabelBn: video.dateLabelBn.trim().slice(0, 80),
     dateLabelEn: video.dateLabelEn.trim().slice(0, 80),
     thumbnailUrl: sanitizeImageField(video.thumbnailUrl),
-    youtubeUrl: (video.youtubeUrl ?? '').trim().slice(0, 400),
+    youtubeUrl: normalizeOptionalUrl(video.youtubeUrl, 400),
     published: Boolean(video.published),
     updatedAt: serverTimestamp(),
   };
@@ -642,7 +654,7 @@ export async function saveResourceToDb(
     titleEn: item.titleEn.trim().slice(0, 240),
     descriptionBn: item.descriptionBn.trim().slice(0, 1200),
     descriptionEn: item.descriptionEn.trim().slice(0, 1200),
-    url: item.url.trim().slice(0, 600),
+    url: normalizeOptionalUrl(item.url, 600),
     sortOrder: Math.max(0, Math.min(999, Math.floor(item.sortOrder || 1))),
     published: Boolean(item.published),
     updatedAt: serverTimestamp(),
@@ -989,7 +1001,7 @@ export async function restoreBackupToDb(authorUid: string, payload: SiteBackupPa
       dateLabelBn: String(v.dateLabelBn ?? '').slice(0, 80),
       dateLabelEn: String(v.dateLabelEn ?? '').slice(0, 80),
       thumbnailUrl: sanitizeImageField(v.thumbnailUrl),
-      youtubeUrl: String(v.youtubeUrl ?? '').slice(0, 400),
+      youtubeUrl: normalizeOptionalUrl(v.youtubeUrl, 400),
       published: v.published !== false,
       authorUid,
       createdAt: ts,
@@ -1089,7 +1101,7 @@ export async function restoreBackupToDb(authorUid: string, payload: SiteBackupPa
       titleEn: String(r.titleEn || r.titleBn || '').slice(0, 240),
       descriptionBn: String(r.descriptionBn ?? '').slice(0, 1200),
       descriptionEn: String(r.descriptionEn ?? '').slice(0, 1200),
-      url: String(r.url ?? '').slice(0, 600),
+      url: normalizeOptionalUrl(r.url, 600),
       sortOrder: Math.max(0, Math.min(999, Math.floor(r.sortOrder ?? i + 1))),
       published: r.published !== false,
       authorUid,

@@ -140,7 +140,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'category', 'titleBn', 'titleEn', 'locationBn', 'locationEn',
           'captionBn', 'captionEn', 'dateLabelBn', 'dateLabelEn',
-          'exif', 'imageUrl', 'featured', 'published',
+          'exif', 'imageUrl', 'artworkVariant', 'featured', 'published',
           'authorUid', 'createdAt', 'updatedAt'
         ])
         && data.category in ['campus', 'clinical', 'city', 'design']
@@ -154,6 +154,7 @@ service cloud.firestore {
         && isOptString(data, 'dateLabelEn', 80)
         && isOptString(data, 'exif', 200)
         && (!( 'imageUrl' in data ) || isValidImageUrl(data.imageUrl))
+        && isOptString(data, 'artworkVariant', 40)
         && isOptBool(data, 'featured')
         && data.published is bool
         && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
@@ -169,7 +170,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'category', 'titleBn', 'titleEn', 'descriptionBn', 'descriptionEn',
           'duration', 'dateLabelBn', 'dateLabelEn', 'viewsLabelBn', 'viewsLabelEn',
-          'thumbnailUrl', 'youtubeUrl', 'published',
+          'thumbnailUrl', 'youtubeUrl', 'artworkVariant', 'published',
           'authorUid', 'createdAt', 'updatedAt'
         ])
         && data.category in ['dental', 'tutorial', 'vlog']
@@ -184,6 +185,7 @@ service cloud.firestore {
         && isOptString(data, 'viewsLabelEn', 80)
         && (!( 'thumbnailUrl' in data ) || isValidImageUrl(data.thumbnailUrl))
         && (!( 'youtubeUrl' in data ) || isValidUrl(data.youtubeUrl, 400))
+        && isOptString(data, 'artworkVariant', 40)
         && data.published is bool
         && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
         && data.createdAt is timestamp
@@ -198,7 +200,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'category', 'titleBn', 'titleEn', 'subtitleBn', 'subtitleEn',
           'bodyBn', 'bodyEn', 'takeawaysBn', 'takeawaysEn',
-          'dateLabelBn', 'dateLabelEn', 'readMinutes', 'coverUrl', 'published',
+          'dateLabelBn', 'dateLabelEn', 'readMinutes', 'coverUrl', 'artworkVariant', 'published',
           'authorUid', 'createdAt', 'updatedAt'
         ])
         && data.category in ['dentistry', 'health', 'thoughts']
@@ -214,6 +216,7 @@ service cloud.firestore {
         && isOptString(data, 'dateLabelEn', 80)
         && data.readMinutes is int && data.readMinutes >= 1 && data.readMinutes <= 180
         && (!( 'coverUrl' in data ) || isValidImageUrl(data.coverUrl))
+        && isOptString(data, 'artworkVariant', 40)
         && data.published is bool
         && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
         && data.createdAt is timestamp
@@ -270,8 +273,8 @@ service cloud.firestore {
     function isValidSiteTexts(data) {
       return data.keys().hasAll(['bn', 'en', 'updatedAt'])
         && data.keys().hasOnly(['bn', 'en', 'updatedAt'])
-        && data.bn is map && data.bn.size() <= 60
-        && data.en is map && data.en.size() <= 60
+        && data.bn is map && data.bn.size() <= 200
+        && data.en is map && data.en.size() <= 200
         && data.updatedAt is timestamp;
     }
 
@@ -396,8 +399,8 @@ service cloud.firestore {
         && isAdmin();
       allow update: if isValidId(postId)
         && isValidPost(incoming())
-        && incoming().authorUid == existing().authorUid
-        && incoming().createdAt == existing().createdAt
+        && (!('authorUid' in existing()) || incoming().authorUid == existing().authorUid)
+        && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
         && incoming().updatedAt == request.time
         && isAdmin()
         && incoming().diff(existing()).affectedKeys().hasOnly([
@@ -420,14 +423,14 @@ service cloud.firestore {
         && isAdmin();
       allow update: if isValidId(itemId)
         && isValidGalleryItem(incoming())
-        && incoming().authorUid == existing().authorUid
-        && incoming().createdAt == existing().createdAt
+        && (!('authorUid' in existing()) || incoming().authorUid == existing().authorUid)
+        && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
         && incoming().updatedAt == request.time
         && isAdmin()
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'category', 'titleBn', 'titleEn', 'locationBn', 'locationEn',
           'captionBn', 'captionEn', 'dateLabelBn', 'dateLabelEn',
-          'exif', 'imageUrl', 'featured', 'published', 'updatedAt'
+          'exif', 'imageUrl', 'artworkVariant', 'featured', 'published', 'updatedAt'
         ]);
       allow delete: if isValidId(itemId) && isAdmin();
     }
@@ -445,14 +448,14 @@ service cloud.firestore {
         && isAdmin();
       allow update: if isValidId(videoId)
         && isValidVideoItem(incoming())
-        && incoming().authorUid == existing().authorUid
-        && incoming().createdAt == existing().createdAt
+        && (!('authorUid' in existing()) || incoming().authorUid == existing().authorUid)
+        && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
         && incoming().updatedAt == request.time
         && isAdmin()
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'category', 'titleBn', 'titleEn', 'descriptionBn', 'descriptionEn',
           'duration', 'dateLabelBn', 'dateLabelEn', 'viewsLabelBn', 'viewsLabelEn',
-          'thumbnailUrl', 'youtubeUrl', 'published', 'updatedAt'
+          'thumbnailUrl', 'youtubeUrl', 'artworkVariant', 'published', 'updatedAt'
         ]);
       allow delete: if isValidId(videoId) && isAdmin();
     }
@@ -470,14 +473,14 @@ service cloud.firestore {
         && isAdmin();
       allow update: if isValidId(articleId)
         && isValidArticleItem(incoming())
-        && incoming().authorUid == existing().authorUid
-        && incoming().createdAt == existing().createdAt
+        && (!('authorUid' in existing()) || incoming().authorUid == existing().authorUid)
+        && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
         && incoming().updatedAt == request.time
         && isAdmin()
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'category', 'titleBn', 'titleEn', 'subtitleBn', 'subtitleEn',
           'bodyBn', 'bodyEn', 'takeawaysBn', 'takeawaysEn',
-          'dateLabelBn', 'dateLabelEn', 'readMinutes', 'coverUrl', 'published', 'updatedAt'
+          'dateLabelBn', 'dateLabelEn', 'readMinutes', 'coverUrl', 'artworkVariant', 'published', 'updatedAt'
         ]);
       allow delete: if isValidId(articleId) && isAdmin();
     }
@@ -495,8 +498,8 @@ service cloud.firestore {
         && isAdmin();
       allow update: if isValidId(milestoneId)
         && isValidMilestoneItem(incoming())
-        && incoming().authorUid == existing().authorUid
-        && incoming().createdAt == existing().createdAt
+        && (!('authorUid' in existing()) || incoming().authorUid == existing().authorUid)
+        && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
         && incoming().updatedAt == request.time
         && isAdmin()
         && incoming().diff(existing()).affectedKeys().hasOnly([
@@ -520,8 +523,8 @@ service cloud.firestore {
         && isAdmin();
       allow update: if isValidId(faqId)
         && isValidFaqItem(incoming())
-        && incoming().authorUid == existing().authorUid
-        && incoming().createdAt == existing().createdAt
+        && (!('authorUid' in existing()) || incoming().authorUid == existing().authorUid)
+        && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
         && incoming().updatedAt == request.time
         && isAdmin()
         && incoming().diff(existing()).affectedKeys().hasOnly([
@@ -544,8 +547,8 @@ service cloud.firestore {
         && isAdmin();
       allow update: if isValidId(guideId)
         && isValidCareGuide(incoming())
-        && incoming().authorUid == existing().authorUid
-        && incoming().createdAt == existing().createdAt
+        && (!('authorUid' in existing()) || incoming().authorUid == existing().authorUid)
+        && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
         && incoming().updatedAt == request.time
         && isAdmin()
         && incoming().diff(existing()).affectedKeys().hasOnly([
@@ -569,8 +572,8 @@ service cloud.firestore {
         && isAdmin();
       allow update: if isValidId(resourceId)
         && isValidStudyResource(incoming())
-        && incoming().authorUid == existing().authorUid
-        && incoming().createdAt == existing().createdAt
+        && (!('authorUid' in existing()) || incoming().authorUid == existing().authorUid)
+        && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
         && incoming().updatedAt == request.time
         && isAdmin()
         && incoming().diff(existing()).affectedKeys().hasOnly([

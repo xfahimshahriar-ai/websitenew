@@ -246,5 +246,20 @@ test('searchDatabaseRecords matches care guides and study resources', () => {
   assert.ok(resResults.some((r) => r.type === 'resource'));
 });
 
-
-
+test('siteTitle default matches exact English browser title and accepts overrides', () => {
+  assert.equal(
+    resolveSiteText('siteTitle', 'bn', EMPTY_SITE_TEXTS),
+    'Fahim Shahriar | Dental Student | Chattogram Medical College'
+  );
+  assert.equal(
+    resolveSiteText('siteTitle', 'en', EMPTY_SITE_TEXTS),
+    'Fahim Shahriar | Dental Student | Chattogram Medical College'
+  );
+  const custom = {
+    bn: sanitizeSiteTextMap({ siteTitle: 'Custom Title', searchSuggestionsList: 'A, B, C' }),
+    en: sanitizeSiteTextMap({ contactNameLabel: 'Full Name' }),
+  };
+  assert.equal(resolveSiteText('siteTitle', 'bn', custom), 'Custom Title');
+  assert.equal(resolveSiteText('searchSuggestionsList', 'bn', custom), 'A, B, C');
+  assert.equal(resolveSiteText('contactNameLabel', 'en', custom), 'Full Name');
+});

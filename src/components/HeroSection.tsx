@@ -88,24 +88,34 @@ export function HeroSection({
             </button>
           </div>
 
-          <div className="mt-7 w-full max-w-lg border-t border-slate-200 pt-5 dark:border-slate-800">
-            <p className="mb-3 text-xs font-medium text-slate-500 dark:text-slate-400">
+          <div className="mt-7 w-full max-w-xl">
+            <p className="mb-3.5 text-center text-xs font-medium tracking-wide text-slate-500 dark:text-slate-400">
               {copy.socialsLabel}
             </p>
-            <div className="flex flex-nowrap items-center justify-center gap-2.5 sm:gap-3">
-              {socials.map((social) => (
-                <a
-                  key={social.id}
-                  href={social.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`${social.label} profile`}
-                  title={social.label}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-700 transition-colors hover:border-blue-600 hover:bg-blue-50 hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 sm:h-11 sm:w-11 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-blue-400 dark:hover:bg-blue-950/40 dark:hover:text-blue-400"
-                >
-                  <SocialIcon platform={social.platform} className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
-                </a>
-              ))}
+            <div className="flex items-center justify-center gap-3 sm:gap-4">
+              <span
+                aria-hidden="true"
+                className="h-px flex-1 bg-gradient-to-r from-transparent via-slate-300 to-slate-300 dark:via-slate-700 dark:to-slate-700"
+              />
+              <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
+                {socials.map((social) => (
+                  <a
+                    key={social.id}
+                    href={social.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${social.label} profile`}
+                    title={social.label}
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-700 transition-colors hover:border-blue-600 hover:bg-blue-50 hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 sm:h-10 sm:w-10 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-blue-400 dark:hover:bg-blue-950/40 dark:hover:text-blue-400"
+                  >
+                    <SocialIcon platform={social.platform} className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
+                  </a>
+                ))}
+              </div>
+              <span
+                aria-hidden="true"
+                className="h-px flex-1 bg-gradient-to-l from-transparent via-slate-300 to-slate-300 dark:via-slate-700 dark:to-slate-700"
+              />
             </div>
           </div>
         </div>

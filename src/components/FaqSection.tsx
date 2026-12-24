@@ -28,18 +28,17 @@ export function FaqSection({ faqs, lang, siteTexts }: FaqSectionProps) {
       className="border-b border-slate-200 bg-white py-16 sm:py-20 dark:border-slate-800/80 dark:bg-[#0D1117]"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="grid gap-10 lg:grid-cols-12 lg:gap-16">
-          <div className="space-y-2 lg:col-span-4">
-            <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50">
-              {copy.title}
-            </h2>
-            <p className="text-sm leading-[1.8] text-slate-600 sm:text-base dark:text-slate-300">
-              {copy.subtitle}
-            </p>
-          </div>
+        <div className="mx-auto max-w-2xl space-y-2 text-center">
+          <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50">
+            {copy.title}
+          </h2>
+          <p className="text-sm leading-[1.8] text-slate-600 sm:text-base dark:text-slate-300">
+            {copy.subtitle}
+          </p>
+        </div>
 
-          <div className="lg:col-span-8">
-            <div className="divide-y divide-slate-200 border-t border-b border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+        <div className="mx-auto mt-10 max-w-3xl">
+          <div className="divide-y divide-slate-200 border-t border-b border-slate-200 dark:divide-slate-800 dark:border-slate-800">
               {visible.map((item) => {
                 const isOpen = openId === item.id;
                 const question = pickLocalized(item.questionBn, item.questionEn, lang);
@@ -84,11 +83,10 @@ export function FaqSection({ faqs, lang, siteTexts }: FaqSectionProps) {
               })}
             </div>
 
-            <p className="mt-6 flex items-start gap-2.5 text-xs leading-[1.75] text-slate-500 sm:text-[13px] dark:text-slate-400">
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden="true" />
-              <span>{ui.medicalDisclaimer}</span>
-            </p>
-          </div>
+          <p className="mt-6 flex items-start gap-2.5 text-xs leading-[1.75] text-slate-500 sm:text-[13px] dark:text-slate-400">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden="true" />
+            <span>{ui.medicalDisclaimer}</span>
+          </p>
         </div>
       </div>
     </section>

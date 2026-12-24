@@ -171,6 +171,26 @@ export default function App() {
   }, [lang]);
 
   useEffect(() => {
+    document.title = copy.siteTitle || 'Fahim Shahriar | Dental Student | Chattogram Medical College';
+  }, [copy.siteTitle]);
+
+  useEffect(() => {
+    const raw = (profile.avatarUrl ?? '').trim();
+    if (!raw) return;
+    let faviconHref = raw;
+    if (raw.includes('res.cloudinary.com/') && raw.includes('/upload/')) {
+      const hasTransform = /\/upload\/[^/]*c_fill/.test(raw);
+      if (!hasTransform) {
+        faviconHref = raw.replace('/upload/', '/upload/c_fill,g_face,w_64,h_64,r_max/');
+      }
+    }
+    const existingIcon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (existingIcon) {
+      existingIcon.href = faviconHref;
+    }
+  }, [profile.avatarUrl]);
+
+  useEffect(() => {
     const checkRouteParams = () => {
       try {
         const params = new URLSearchParams(window.location.search);
