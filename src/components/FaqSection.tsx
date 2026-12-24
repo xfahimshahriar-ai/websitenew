@@ -4,6 +4,7 @@ import type { FaqItem, Language } from '../types/portfolio';
 import type { SiteTextsDoc } from '../data/siteTexts';
 import { pickLocalized } from '../utils/portfolioLogic';
 import { getUiCopy } from '../i18n/copy';
+import { RichText } from './RichText';
 
 interface FaqSectionProps {
   faqs: FaqItem[];
@@ -74,7 +75,7 @@ export function FaqSection({ faqs, lang, siteTexts }: FaqSectionProps) {
                         className="pb-6 pr-8"
                       >
                         <p className="max-w-[68ch] text-sm leading-[1.85] text-slate-600 sm:text-[15.5px] dark:text-slate-300">
-                          {answer}
+                          <RichText text={answer} preserveNewlines />
                         </p>
                       </div>
                     )}

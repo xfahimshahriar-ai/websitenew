@@ -300,7 +300,7 @@ export function ImageResizeModal({
       role="dialog"
       aria-modal="true"
       aria-label={isEn ? 'Resize & Crop Image' : 'ইমেজ রিসাইজ ও ক্রপ'}
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm sm:p-5"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/86 p-3 sm:p-5 md:bg-black/80 md:backdrop-blur-sm"
       onClick={onClose}
     >
       <div

@@ -3,6 +3,7 @@ import type { Language, MilestoneItem } from '../types/portfolio';
 import type { SiteTextsDoc } from '../data/siteTexts';
 import { pickLocalized } from '../utils/portfolioLogic';
 import { CATEGORY_LABELS, getUiCopy } from '../i18n/copy';
+import { RichText } from './RichText';
 
 interface EducationSectionProps {
   milestones: MilestoneItem[];
@@ -79,7 +80,7 @@ export function EducationSection({ milestones, lang, siteTexts }: EducationSecti
                           isLong && !isExpanded ? 'line-clamp-3' : ''
                         }`}
                       >
-                        {description}
+                        <RichText text={description} preserveNewlines />
                       </p>
                       {isLong && (
                         <button

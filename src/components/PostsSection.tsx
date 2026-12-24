@@ -9,6 +9,7 @@ import {
 } from '../utils/portfolioLogic';
 import { CATEGORY_LABELS, getUiCopy } from '../i18n/copy';
 import { SafeImage } from './SafeImage';
+import { RichText } from './RichText';
 
 interface PostsSectionProps {
   posts: PostItem[];
@@ -184,7 +185,7 @@ export function PostsSection({
                           isLong && !isPostExpanded ? 'line-clamp-3' : ''
                         }`}
                       >
-                        {content}
+                        <RichText text={content} preserveNewlines />
                       </p>
 
                       {isLong && (

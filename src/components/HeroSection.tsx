@@ -5,6 +5,7 @@ import { buildSocialLinks, pickLocalized } from '../utils/portfolioLogic';
 import { getUiCopy } from '../i18n/copy';
 import { SafeImage } from './SafeImage';
 import { SocialIcon } from './SocialIcon';
+import { RichText } from './RichText';
 
 interface HeroSectionProps {
   profile: SiteProfile;
@@ -60,12 +61,12 @@ export function HeroSection({
           </h1>
 
           <p className="mt-3 max-w-2xl text-[15px] leading-[1.8] text-slate-700 sm:text-base dark:text-slate-200/95">
-            {shortBio}
+            <RichText text={shortBio} preserveNewlines />
           </p>
 
           {fullBio && (
             <p className="mt-2.5 max-w-2xl text-sm leading-[1.8] text-slate-600 sm:text-[15px] dark:text-slate-300">
-              {fullBio}
+              <RichText text={fullBio} preserveNewlines />
             </p>
           )}
 

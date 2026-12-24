@@ -227,7 +227,7 @@ export function DatabaseSearchModal({
       role="dialog"
       aria-modal="true"
       aria-label={copy.title}
-      className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/60 px-3 pt-3 backdrop-blur-sm sm:px-5 sm:pt-5 md:pt-6"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/72 px-3 pt-3 sm:px-5 sm:pt-5 md:bg-slate-950/60 md:pt-6 md:backdrop-blur-sm"
       onClick={onClose}
     >
       <div

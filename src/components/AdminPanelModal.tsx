@@ -19,6 +19,7 @@ import {
   Image as ImageIcon,
   Inbox,
   Keyboard,
+  Link2,
   Loader2,
   LogOut,
   MessageSquareText,
@@ -205,6 +206,132 @@ export function AdminPanelModal({
   const [filterQuery, setFilterQuery] = useState('');
   const [confirmDeleteKey, setConfirmDeleteKey] = useState<string | null>(null);
   const backupInputRef = useRef<HTMLInputElement | null>(null);
+  const lastFieldRef = useRef<{
+    el: HTMLInputElement | HTMLTextAreaElement;
+    start: number;
+    end: number;
+  } | null>(null);
+  const [linkModalOpen, setLinkModalOpen] = useState(false);
+  const [linkLabelInput, setLinkLabelInput] = useState('');
+  const [linkUrlInput, setLinkUrlInput] = useState('');
+  const [linkError, setLinkError] = useState('');
+
+  const captureActiveField = (target: EventTarget | null) => {
+    if (
+      !(target instanceof HTMLTextAreaElement) &&
+      !(target instanceof HTMLInputElement)
+    ) {
+      return;
+    }
+    if (target instanceof HTMLInputElement) {
+      const allowedTypes = new Set(['text', 'search', '']);
+      if (!allowedTypes.has(target.type)) return;
+    }
+    lastFieldRef.current = {
+      el: target,
+      start: target.selectionStart ?? target.value.length,
+      end: target.selectionEnd ?? target.value.length,
+    };
+  };
+
+  const handleOpenLinkInserter = () => {
+    const active = lastFieldRef.current;
+    let selectedText = '';
+    if (active && document.contains(active.el) && active.end > active.start) {
+      selectedText = active.el.value.slice(active.start, active.end).trim();
+    }
+    setLinkLabelInput(selectedText);
+    setLinkUrlInput('');
+    setLinkError('');
+    setLinkModalOpen(true);
+  };
+
+  const handleInsertHyperlink = async (e: FormEvent) => {
+    e.preventDefault();
+    const rawUrl = linkUrlInput.trim();
+    if (!rawUrl) {
+      setLinkError(isEn ? 'Please enter a URL.' : 'অনুগ্রহ করে একটি লিংক (URL) দিন।');
+      return;
+    }
+    const candidate =
+      rawUrl.startsWith('#') ||
+      rawUrl.startsWith('/') ||
+      /^mailto:/i.test(rawUrl) ||
+      /^https?:\/\//i.test(rawUrl)
+        ? rawUrl
+        : `https://${rawUrl}`;
+    let validUrl: string | null = null;
+    try {
+      if (candidate.startsWith('#') || candidate.startsWith('/')) {
+        validUrl = candidate;
+      } else if (/^mailto:[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i.test(candidate)) {
+        validUrl = candidate;
+      } else {
+        const parsed = new URL(candidate);
+        if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+          validUrl = parsed.toString();
+        }
+      }
+    } catch {
+      validUrl = null;
+    }
+    if (!validUrl) {
+      setLinkError(
+        isEn
+          ? 'Please enter a valid link (e.g., https://example.com).'
+          : 'সঠিক লিংক দিন (যেমন: https://example.com)।'
+      );
+      return;
+    }
+
+    const label = linkLabelInput.trim() || rawUrl.replace(/^https?:\/\//i, '');
+    const markdown = `[${label}](${validUrl})`;
+    const active = lastFieldRef.current;
+
+    if (active && document.contains(active.el)) {
+      const el = active.el;
+      const before = el.value.slice(0, active.start);
+      const after = el.value.slice(active.end);
+      const nextValue = `${before}${markdown}${after}`;
+      const prototype =
+        el instanceof HTMLTextAreaElement
+          ? window.HTMLTextAreaElement.prototype
+          : window.HTMLInputElement.prototype;
+      const valueSetter = Object.getOwnPropertyDescriptor(prototype, 'value')?.set;
+      if (valueSetter) {
+        valueSetter.call(el, nextValue);
+      } else {
+        el.value = nextValue;
+      }
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      const caret = active.start + markdown.length;
+      el.focus();
+      try {
+        el.setSelectionRange(caret, caret);
+      } catch {
+        // ignore selection range errors on unsupported types
+      }
+      lastFieldRef.current = { el, start: caret, end: caret };
+      setStatusNote(
+        isEn
+          ? `Inserted link "${label}". Don't forget to save!`
+          : `"${label}" হাইপারলিংক যুক্ত হয়েছে—পরিবর্তন রাখতে Save চাপুন!`
+      );
+    } else {
+      try {
+        await navigator.clipboard.writeText(markdown);
+        setStatusNote(
+          isEn
+            ? `Copied link code: ${markdown} — paste it into any text field.`
+            : `লিংক কোড কপি হয়েছে: ${markdown} — যেকোনো লেখার ঘরে পেস্ট করুন।`
+        );
+      } catch {
+        setStatusNote(`${markdown}`);
+      }
+    }
+
+    setLinkModalOpen(false);
+  };
 
   const [profileDraft, setProfileDraft] = useState<SiteProfile>(currentProfile);
   const [siteTextsDraft, setSiteTextsDraft] = useState<SiteTextsDoc>(
@@ -1231,14 +1358,29 @@ export function AdminPanelModal({
             )}
           </button>
 
+          {user && isAuthorized && (
+            <button
+              type="button"
+              onClick={handleOpenLinkInserter}
+              aria-label={isEn ? 'Insert Hyperlink' : 'হাইপারলিংক যুক্ত করুন'}
+              title={isEn ? 'Insert Hyperlink into active field' : 'যেকোনো লেখায় হাইপারলিংক যুক্ত করুন'}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 text-xs font-semibold text-[#1D5ED7] transition-colors hover:bg-blue-100 dark:border-blue-800/70 dark:bg-blue-950/50 dark:text-[#60A5FA] dark:hover:bg-blue-900/50"
+            >
+              <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">{isEn ? 'Add Link' : 'লিংক যোগ'}</span>
+            </button>
+          )}
+
           {user && (
             <button
               type="button"
               onClick={handleSignOut}
-              className="hidden h-8 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-medium text-slate-700 hover:bg-slate-100 sm:inline-flex dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              aria-label={isEn ? 'Sign Out' : 'লগ আউট'}
+              title={isEn ? 'Sign Out' : 'লগ আউট'}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-100 sm:px-3 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-              {isEn ? 'Sign Out' : 'লগ আউট'}
+              <span className="hidden sm:inline">{isEn ? 'Sign Out' : 'লগ আউট'}</span>
             </button>
           )}
 
@@ -1377,7 +1519,12 @@ export function AdminPanelModal({
             </div>
           </aside>
 
-          <main className="min-h-0 flex-1 overflow-y-auto bg-slate-50/60 p-4 sm:p-6 lg:p-8 dark:bg-[#0A0D12]">
+          <main
+            onFocusCapture={(e) => captureActiveField(e.target)}
+            onMouseUpCapture={(e) => captureActiveField(e.target)}
+            onKeyUpCapture={(e) => captureActiveField(e.target)}
+            className="min-h-0 flex-1 overflow-y-auto bg-slate-50/60 p-4 sm:p-6 lg:p-8 dark:bg-[#0A0D12]"
+          >
             <div className="mx-auto max-w-5xl space-y-6">
               {error && (
                 <div className="sticky top-0 z-20 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700 shadow-sm dark:border-red-900/60 dark:bg-red-950/95 dark:text-red-200">
@@ -2413,6 +2560,102 @@ export function AdminPanelModal({
               )}
             </div>
           </main>
+        </div>
+      )}
+
+      {linkModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={isEn ? 'Insert Hyperlink' : 'হাইপারলিংক যুক্ত করুন'}
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/75 p-4 md:backdrop-blur-sm"
+          onClick={() => setLinkModalOpen(false)}
+        >
+          <form
+            onSubmit={(e) => void handleInsertHyperlink(e)}
+            onClick={(e) => e.stopPropagation()}
+            className="animate-modal-in w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-[#11161F] dark:text-slate-100"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="flex items-center gap-2 text-base font-semibold">
+                  <Link2 className="h-4 w-4 text-[#1D5ED7] dark:text-[#60A5FA]" aria-hidden="true" />
+                  {isEn ? 'Insert Hyperlink' : 'হাইপারলিংক যুক্ত করুন'}
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                  {isEn
+                    ? 'The text will turn premium blue and become clickable anywhere on your site.'
+                    : 'এই লেখাটি ওয়েবসাইটে প্রিমিয়াম নীল রঙে ক্লিকেবল হাইপারলিংক হিসেবে দেখাবে।'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLinkModalOpen(false)}
+                aria-label={isEn ? 'Close' : 'বন্ধ করুন'}
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-800"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="admin-link-label"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+              >
+                {isEn ? 'Clickable Text' : 'যে লেখায় লিংক হবে'}
+              </label>
+              <input
+                id="admin-link-label"
+                type="text"
+                value={linkLabelInput}
+                onChange={(e) => setLinkLabelInput(e.target.value)}
+                placeholder={isEn ? 'e.g., Read full guideline' : 'যেমন: বিস্তারিত দেখুন'}
+                className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 dark:border-slate-700 dark:bg-[#0A0D12] dark:text-slate-100"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="admin-link-url"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+              >
+                {isEn ? 'Link URL' : 'লিংক ঠিকানা (URL)'}
+              </label>
+              <input
+                id="admin-link-url"
+                type="text"
+                autoFocus
+                value={linkUrlInput}
+                onChange={(e) => {
+                  setLinkUrlInput(e.target.value);
+                  if (linkError) setLinkError('');
+                }}
+                placeholder="https://example.com"
+                className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 dark:border-slate-700 dark:bg-[#0A0D12] dark:text-slate-100"
+              />
+              {linkError && (
+                <p className="text-xs text-red-600 dark:text-red-400">{linkError}</p>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setLinkModalOpen(false)}
+                className="inline-flex h-9 items-center rounded-lg border border-slate-200 px-3.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                {isEn ? 'Cancel' : 'বাতিল'}
+              </button>
+              <button
+                type="submit"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#1D5ED7] px-4 text-xs font-semibold text-white hover:bg-[#1447AE] dark:bg-blue-500 dark:text-slate-950 dark:hover:bg-blue-400"
+              >
+                <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+                {isEn ? 'Insert Link' : 'ইনসার্ট করুন'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

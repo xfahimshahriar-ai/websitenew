@@ -14,8 +14,10 @@ import {
   isSafeHttpUrl,
   isValidImageSource,
   parseInlineBold,
+  parseInlineRichText,
   parseRichBlocks,
   pickLocalized,
+  sanitizeLinkUrl,
   searchDatabaseRecords,
   splitParagraphs,
   toggleIdInList,
@@ -263,3 +265,29 @@ test('siteTitle default matches exact English browser title and accepts override
   assert.equal(resolveSiteText('searchSuggestionsList', 'bn', custom), 'A, B, C');
   assert.equal(resolveSiteText('contactNameLabel', 'en', custom), 'Full Name');
 });
+
+test('sanitizeLinkUrl and parseInlineRichText support safe hyperlinks, auto-URLs, and bold while blocking javascript:', () => {
+  assert.equal(sanitizeLinkUrl('https://fahimshahriar.com.bd'), 'https://fahimshahriar.com.bd/');
+  assert.equal(sanitizeLinkUrl('www.example.com'), 'https://www.example.com/');
+  assert.equal(sanitizeLinkUrl('#contact'), '#contact');
+  assert.equal(sanitizeLinkUrl('mailto:fahim.shahriar@mail.com'), 'mailto:fahim.shahriar@mail.com');
+  assert.equal(sanitizeLinkUrl('javascript:alert(1)'), null);
+  assert.equal(sanitizeLinkUrl('data:text/html,<script>'), null);
+
+  const tokens = parseInlineRichText(
+    'দেখুন [বিস্তারিত](https://example.com) এবং **গুরুত্বপূর্ণ** লেখা https://cmc.edu.bd।'
+  );
+  assert.deepEqual(tokens, [
+    { type: 'text', text: 'দেখুন ', bold: false },
+    { type: 'link', text: 'বিস্তারিত', url: 'https://example.com/', bold: false },
+    { type: 'text', text: ' এবং ', bold: false },
+    { type: 'text', text: 'গুরুত্বপূর্ণ', bold: true },
+    { type: 'text', text: ' লেখা ', bold: false },
+    { type: 'link', text: 'https://cmc.edu.bd', url: 'https://cmc.edu.bd/', bold: false },
+    { type: 'text', text: '।', bold: false },
+  ]);
+
+  const unsafe = parseInlineRichText('[Click](javascript:alert(1))');
+  assert.deepEqual(unsafe, [{ type: 'text', text: 'Click', bold: false }]);
+});
+

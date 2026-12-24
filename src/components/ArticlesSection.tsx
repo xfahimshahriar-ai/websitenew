@@ -6,7 +6,6 @@ import {
   buildShareUrl,
   filterByCategoryAndQuery,
   formatNumberForLang,
-  parseInlineBold,
   parseRichBlocks,
   pickLocalized,
   safeLoadJson,
@@ -17,6 +16,7 @@ import {
 import { CATEGORY_LABELS, getUiCopy } from '../i18n/copy';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { SafeImage } from './SafeImage';
+import { RichText } from './RichText';
 
 interface ArticlesSectionProps {
   articles: ArticleItem[];
@@ -33,16 +33,8 @@ const ARTICLE_CATEGORIES: ArticleCategoryKey[] = ['all', 'dentistry', 'health', 
 const BOOKMARKS_KEY = 'fs_portfolio_bookmarks';
 const MAX_VISIBLE_ARTICLES = 5;
 
-function renderInlineBold(text: string) {
-  return parseInlineBold(text).map((part, idx) =>
-    part.bold ? (
-      <strong key={idx} className="font-semibold text-slate-900 dark:text-slate-100">
-        {part.text}
-      </strong>
-    ) : (
-      <span key={idx}>{part.text}</span>
-    )
-  );
+function renderInlineRich(text: string) {
+  return <RichText text={text} />;
 }
 
 export function ArticlesSection({
@@ -305,7 +297,7 @@ export function ArticlesSection({
                       </h3>
 
                       <p className="line-clamp-3 max-w-2xl text-sm leading-[1.78] text-slate-600 sm:text-base dark:text-slate-300">
-                        {subtitle}
+                        <RichText text={subtitle} />
                       </p>
 
                       <div className="mt-2 flex flex-wrap items-center gap-2.5">
@@ -450,7 +442,7 @@ export function ArticlesSection({
                   {pickLocalized(selectedArticle.titleBn, selectedArticle.titleEn, lang)}
                 </h2>
                 <p className="text-base leading-[1.8] text-slate-600 sm:text-[17px] dark:text-slate-300">
-                  {pickLocalized(selectedArticle.subtitleBn, selectedArticle.subtitleEn, lang)}
+                  <RichText text={pickLocalized(selectedArticle.subtitleBn, selectedArticle.subtitleEn, lang)} preserveNewlines />
                 </p>
 
                 {selectedArticle.coverUrl && (
@@ -472,9 +464,9 @@ export function ArticlesSection({
                       return (
                         <h4
                           key={index}
-                          className="pt-3 text-lg font-bold leading-snug text-slate-900 sm:text-xl dark:text-slate-100"
+                          className="pt-3 text-lg font-semibold leading-snug text-slate-900 sm:text-xl dark:text-slate-100"
                         >
-                          {renderInlineBold(block.text)}
+                          {renderInlineRich(block.text)}
                         </h4>
                       );
                     }
@@ -489,13 +481,13 @@ export function ArticlesSection({
                               >
                                 •
                               </span>
-                              <span>{renderInlineBold(item)}</span>
+                              <span>{renderInlineRich(item)}</span>
                             </li>
                           ))}
                         </ul>
                       );
                     }
-                    return <p key={index}>{renderInlineBold(block.text)}</p>;
+                    return <p key={index}>{renderInlineRich(block.text)}</p>;
                   })}
                 </div>
 
@@ -514,7 +506,7 @@ export function ArticlesSection({
                           <span aria-hidden="true" className="text-blue-600 dark:text-blue-400">
                             —
                           </span>
-                          <span>{point}</span>
+                          <span>{renderInlineRich(point)}</span>
                         </li>
                       ))}
                     </ul>

@@ -314,6 +314,123 @@ export function parseInlineBold(text: string): { text: string; bold: boolean }[]
   return parts.length > 0 ? parts : [{ text, bold: false }];
 }
 
+export interface InlineRichToken {
+  type: 'text' | 'link';
+  text: string;
+  url?: string;
+  bold?: boolean;
+}
+
+export function sanitizeLinkUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith('#') || trimmed.startsWith('/')) {
+    return trimmed;
+  }
+  if (/^mailto:[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i.test(trimmed)) {
+    return trimmed;
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.toString() : null;
+    } catch {
+      return null;
+    }
+  }
+  if (/^www\.[^\s.]+\.[^\s]+/i.test(trimmed)) {
+    try {
+      return new URL(`https://${trimmed}`).toString();
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+function parseAutoUrls(segment: string, bold: boolean): InlineRichToken[] {
+  const urlRegex = /(https?:\/\/[^\s<>"')]+|www\.[^\s<>"')]+)/gi;
+  const tokens: InlineRichToken[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = urlRegex.exec(segment)) !== null) {
+    let rawUrl = match[0];
+    let trailing = '';
+    while (rawUrl.length > 0 && /[.,!?;:।]/.test(rawUrl[rawUrl.length - 1])) {
+      trailing = rawUrl[rawUrl.length - 1] + trailing;
+      rawUrl = rawUrl.slice(0, -1);
+    }
+
+    if (match.index > lastIndex) {
+      tokens.push({ type: 'text', text: segment.slice(lastIndex, match.index), bold });
+    }
+
+    const safe = sanitizeLinkUrl(rawUrl);
+    if (safe) {
+      tokens.push({ type: 'link', text: rawUrl, url: safe, bold });
+    } else {
+      tokens.push({ type: 'text', text: rawUrl, bold });
+    }
+    if (trailing) {
+      tokens.push({ type: 'text', text: trailing, bold });
+    }
+    lastIndex = match.index + match[0].length;
+  }
+
+  if (lastIndex < segment.length) {
+    tokens.push({ type: 'text', text: segment.slice(lastIndex), bold });
+  }
+  return tokens;
+}
+
+export function parseInlineRichText(text: string): InlineRichToken[] {
+  if (!text) return [];
+  // Matches **bold**, [label](url), or **[label](url)** cleanly (including URLs with balanced parens)
+  const combinedRegex = /(\*\*\[([^\]]+)\]\(((?:[^\s()]+|\([^\s()]*\))+)\)\*\*|\[([^\]]+)\]\(((?:[^\s()]+|\([^\s()]*\))+)\)|\*\*([^*]+)\*\*)/g;
+  const tokens: InlineRichToken[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = combinedRegex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      tokens.push(...parseAutoUrls(text.slice(lastIndex, match.index), false));
+    }
+
+    if (match[2] !== undefined && match[3] !== undefined) {
+      // **[label](url)**
+      const safe = sanitizeLinkUrl(match[3]);
+      if (safe) {
+        tokens.push({ type: 'link', text: match[2], url: safe, bold: true });
+      } else {
+        tokens.push({ type: 'text', text: match[2], bold: true });
+      }
+    } else if (match[4] !== undefined && match[5] !== undefined) {
+      // [label](url)
+      const safe = sanitizeLinkUrl(match[5]);
+      const innerLabel = match[4];
+      const isInnerBold = /^\*\*[^*]+\*\*$/.test(innerLabel);
+      const cleanLabel = isInnerBold ? innerLabel.slice(2, -2) : innerLabel;
+      if (safe) {
+        tokens.push({ type: 'link', text: cleanLabel, url: safe, bold: isInnerBold });
+      } else {
+        tokens.push({ type: 'text', text: cleanLabel, bold: isInnerBold });
+      }
+    } else if (match[6] !== undefined) {
+      // **bold**
+      tokens.push(...parseAutoUrls(match[6], true));
+    }
+
+    lastIndex = match.index + match[0].length;
+  }
+
+  if (lastIndex < text.length) {
+    tokens.push(...parseAutoUrls(text.slice(lastIndex), false));
+  }
+
+  return tokens.length > 0 ? tokens : [{ type: 'text', text }];
+}
+
 export function buildShareUrl(kind: 'article' | 'post', id: string): string {
   if (typeof window === 'undefined') return '';
   const url = new URL(window.location.origin + window.location.pathname);

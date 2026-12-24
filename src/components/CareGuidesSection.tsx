@@ -4,6 +4,7 @@ import type { CareGuideItem, GuideUrgency, Language } from '../types/portfolio';
 import type { SiteTextsDoc } from '../data/siteTexts';
 import { pickLocalized, splitParagraphs } from '../utils/portfolioLogic';
 import { CATEGORY_LABELS, getUiCopy } from '../i18n/copy';
+import { RichText } from './RichText';
 
 interface CareGuidesSectionProps {
   guides: CareGuideItem[];
@@ -113,7 +114,7 @@ export function CareGuidesSection({ guides, lang, siteTexts }: CareGuidesSection
                             >
                               —
                             </span>
-                            <span>{step}</span>
+                            <span><RichText text={step} /></span>
                           </li>
                         ))}
                       </ul>
@@ -132,7 +133,7 @@ export function CareGuidesSection({ guides, lang, siteTexts }: CareGuidesSection
                             >
                               —
                             </span>
-                            <span>{item}</span>
+                            <span><RichText text={item} /></span>
                           </li>
                         ))}
                       </ul>

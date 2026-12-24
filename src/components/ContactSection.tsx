@@ -160,15 +160,11 @@ export function ContactSection({
                   aria-hidden="true"
                   className="h-px flex-1 bg-gradient-to-r from-transparent via-[#D2CBBF] to-[#D2CBBF] dark:via-slate-700 dark:to-slate-700"
                 />
-                <div className="flex items-center justify-center gap-3">
+                <div className="flex items-center justify-center gap-2 sm:gap-2.5">
                   {messagingLinks.map((item) => {
-                    const colorMap = {
-                      messenger: 'text-[#0084FF] hover:border-[#0084FF]/60 dark:text-[#40A4FF] dark:hover:border-[#0084FF]/60',
-                      whatsapp: 'text-[#128C7E] hover:border-[#25D366]/60 dark:text-[#25D366] dark:hover:border-[#25D366]/60',
-                      telegram: 'text-[#0E7FB5] hover:border-[#229ED9]/60 dark:text-[#38B6F0] dark:hover:border-[#229ED9]/60',
-                    } as const;
                     const displayLabel = messagingLabel(item.platform);
-                    const cls = `btn-glass flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${colorMap[item.platform]}`;
+                    const cls =
+                      'btn-glass flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-700 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400';
                     if (item.url) {
                       return (
                         <a
@@ -180,7 +176,7 @@ export function ContactSection({
                           title={displayLabel}
                           className={cls}
                         >
-                          <MessagingIcon platform={item.platform} className="h-5 w-5" />
+                          <MessagingIcon platform={item.platform} className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
                         </a>
                       );
                     }
@@ -193,7 +189,7 @@ export function ContactSection({
                         title={displayLabel}
                         className={cls}
                       >
-                        <MessagingIcon platform={item.platform} className="h-5 w-5" />
+                        <MessagingIcon platform={item.platform} className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
                       </button>
                     );
                   })}
@@ -231,7 +227,7 @@ export function ContactSection({
                   className="space-y-3 rounded-lg border border-red-200 bg-red-50 p-4 text-xs text-red-800 dark:border-red-900/70 dark:bg-red-950/40 dark:text-red-200"
                 >
                   <p className="leading-relaxed">{submitError}</p>
-                  <div className="flex items-center justify-center gap-2.5">
+                  <div className="flex items-center justify-center gap-2">
                     {messagingLinks.map((item) => {
                       const label = messagingLabel(item.platform);
                       if (!item.url) return null;
@@ -243,7 +239,7 @@ export function ContactSection({
                           rel="noopener noreferrer"
                           aria-label={label}
                           title={label}
-                          className="btn-glass flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+                          className="btn-glass flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-700 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400"
                         >
                           <MessagingIcon platform={item.platform} className="h-4 w-4" />
                         </a>

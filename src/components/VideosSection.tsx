@@ -10,6 +10,7 @@ import {
 import { CATEGORY_LABELS, getUiCopy } from '../i18n/copy';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { SafeImage } from './SafeImage';
+import { RichText } from './RichText';
 
 interface VideosSectionProps {
   videos: VideoItem[];
@@ -237,13 +238,13 @@ export function VideosSection({
                         isLong && !descExpanded ? 'line-clamp-3' : ''
                       }`}
                     >
-                      {desc}
+                      <RichText text={desc} preserveNewlines />
                     </p>
                     {isLong && (
                       <button
                         type="button"
                         onClick={() => setDescExpanded((prev) => !prev)}
-                        className="mt-1 inline-flex min-h-[32px] items-center rounded-lg border border-white/15 bg-white/[0.08] px-3 text-xs font-medium text-blue-300 backdrop-blur-md transition-colors hover:bg-white/[0.14]"
+                        className="mt-1 inline-flex min-h-[32px] items-center rounded-lg border border-white/15 bg-white/[0.08] px-3 text-xs font-medium text-blue-300 transition-colors hover:bg-white/[0.14] md:backdrop-blur-md"
                       >
                         {descExpanded ? ui.showLess : ui.showMore}
                       </button>

@@ -9,6 +9,7 @@ import type {
 import type { SiteTextsDoc } from '../data/siteTexts';
 import { isSafeHttpUrl, pickLocalized } from '../utils/portfolioLogic';
 import { CATEGORY_LABELS, getUiCopy } from '../i18n/copy';
+import { RichText } from './RichText';
 
 interface ResourcesSectionProps {
   resources: StudyResourceItem[];
@@ -128,7 +129,7 @@ export function ResourcesSection({ resources, lang, siteTexts }: ResourcesSectio
                         isLong && !isExpanded ? 'line-clamp-3' : ''
                       }`}
                     >
-                      {description}
+                      <RichText text={description} preserveNewlines />
                     </p>
                   </div>
 
