@@ -130,10 +130,19 @@ interface AdminPanelModalProps {
 function formatAdminError(err: unknown, isEn: boolean, fallback: string): string {
   const raw = err instanceof Error ? err.message : String(err ?? '');
   let detail = raw;
+  let contextLabel = '';
   try {
-    const parsed = JSON.parse(raw) as { error?: string; operationType?: string; path?: string };
+    const parsed = JSON.parse(raw) as {
+      error?: string;
+      operationType?: string;
+      path?: string;
+    };
     if (parsed && typeof parsed.error === 'string') {
       detail = parsed.error;
+    }
+    if (parsed?.path || parsed?.operationType) {
+      const parts = [parsed.operationType, parsed.path].filter(Boolean);
+      contextLabel = ` [${parts.join(': ')}]`;
     }
   } catch {
     // plain error message
@@ -146,8 +155,13 @@ function formatAdminError(err: unknown, isEn: boolean, fallback: string): string
   }
   if (lower.includes('missing or insufficient permissions') || lower.includes('permission-denied')) {
     return isEn
-      ? `Permission denied while saving. Please make sure the latest firestore.rules are published in Firebase Console and you are signed in with verified ${ADMIN_EMAIL}.`
-      : `সেভ করার অনুমতি মেলেনি (permission-denied)। অনুগ্রহ করে Firebase Console → Firestore Database → Rules-এ সর্বশেষ firestore.rules পেস্ট করে Publish করুন এবং ${ADMIN_EMAIL} দিয়ে আবার লগইন করুন।`;
+      ? `Permission denied while saving${contextLabel}. Make sure the latest firestore.rules are published in Firebase Console and you are signed in with verified ${ADMIN_EMAIL}.`
+      : `সেভ করার অনুমতি মেলেনি${contextLabel}। অনুগ্রহ করে Firebase Console → Firestore Database → Rules-এ সর্বশেষ firestore.rules পেস্ট করে Publish করুন এবং ${ADMIN_EMAIL} দিয়ে আবার লগইন করুন।`;
+  }
+  if (lower.includes('no document to update') || lower.includes('not-found')) {
+    return isEn
+      ? `Record not found in database${contextLabel}. Click "Seed Initial Data" in Overview first, or add it as a new item.`
+      : `ডাটাবেসে এই রেকর্ডটি পাওয়া যায়নি${contextLabel}। আগে Overview ট্যাব থেকে প্রাথমিক ডেটা সেভ করুন অথবা নতুন হিসেবে যোগ করুন।`;
   }
   if (lower.includes('unauthenticated') || lower.includes('requires-recent-login')) {
     return isEn
@@ -162,7 +176,7 @@ function formatAdminError(err: unknown, isEn: boolean, fallback: string): string
   if (lower.includes('popup-closed')) {
     return isEn ? 'Google sign-in popup was closed.' : 'Google লগইন পপআপটি বন্ধ হয়ে গেছে।';
   }
-  return detail || fallback;
+  return `${detail || fallback}${contextLabel}`;
 }
 
 export function AdminPanelModal({
@@ -1366,12 +1380,12 @@ export function AdminPanelModal({
           <main className="min-h-0 flex-1 overflow-y-auto bg-slate-50/60 p-4 sm:p-6 lg:p-8 dark:bg-[#0A0D12]">
             <div className="mx-auto max-w-5xl space-y-6">
               {error && (
-                <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
+                <div className="sticky top-0 z-20 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700 shadow-sm dark:border-red-900/60 dark:bg-red-950/95 dark:text-red-200">
                   {error}
                 </div>
               )}
               {statusNote && (
-                <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+                <div className="sticky top-0 z-20 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800 shadow-sm dark:border-emerald-900/60 dark:bg-emerald-950/95 dark:text-emerald-200">
                   <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{statusNote}</span>
                 </div>
