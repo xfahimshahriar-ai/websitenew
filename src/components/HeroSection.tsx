@@ -47,27 +47,33 @@ export function HeroSection({
             />
           </div>
 
-          <div className="flex flex-col items-center justify-center gap-1 text-sm text-slate-600 sm:flex-row sm:flex-wrap sm:gap-x-3 dark:text-slate-300">
-            <span>{role}</span>
-            <span aria-hidden="true" className="hidden sm:inline">·</span>
-            <span className="inline-flex items-center gap-1">
-              <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-              {location}
-            </span>
-          </div>
-
-          <h1 className="mt-3 text-[clamp(2.1rem,4.4vw,3.4rem)] font-semibold leading-[1.15] tracking-tight text-slate-900 dark:text-slate-50">
+          <h1 className="text-[clamp(2.1rem,4.4vw,3.4rem)] font-semibold leading-[1.15] tracking-tight text-slate-900 dark:text-slate-50">
             {name}
           </h1>
 
-          <p className="mt-3 max-w-2xl text-[15px] leading-[1.8] text-slate-700 sm:text-base dark:text-slate-200/95">
-            <RichText text={shortBio} preserveNewlines />
-          </p>
+          <div className="mt-2.5 flex flex-col items-center justify-center gap-1 text-sm font-medium text-slate-600 sm:flex-row sm:flex-wrap sm:gap-x-2.5 dark:text-slate-300">
+            <span>{role}</span>
+            <span aria-hidden="true" className="hidden sm:inline text-slate-400 dark:text-slate-500">·</span>
+            <span className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300">
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+              <span>{location}</span>
+            </span>
+          </div>
 
-          {fullBio && (
-            <p className="mt-2.5 max-w-2xl text-sm leading-[1.8] text-slate-600 sm:text-[15px] dark:text-slate-300">
-              <RichText text={fullBio} preserveNewlines />
-            </p>
+          {(shortBio || fullBio) && (
+            <div className="mt-5 w-full max-w-2xl space-y-3.5 rounded-2xl border border-[#E2DDD2]/80 bg-[#FAF8F3]/80 px-5 py-4 text-center sm:px-7 sm:py-5 dark:border-slate-800/80 dark:bg-[#11161F]/80">
+              {shortBio && (
+                <p className="text-[15px] leading-[1.82] text-slate-700 sm:text-base dark:text-slate-200/95">
+                  <RichText text={shortBio} preserveNewlines />
+                </p>
+              )}
+
+              {fullBio && (
+                <p className="text-[15px] leading-[1.82] text-slate-600 sm:text-[15.5px] dark:text-slate-300">
+                  <RichText text={fullBio} preserveNewlines />
+                </p>
+              )}
+            </div>
           )}
 
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
