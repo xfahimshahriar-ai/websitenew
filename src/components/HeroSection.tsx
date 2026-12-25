@@ -45,6 +45,7 @@ export function HeroSection({
               fallbackVariant="monolith"
               loading="eager"
               fetchPriority="high"
+              disablePlaceholderBg
               className="h-full w-full object-cover object-top"
             />
           </div>

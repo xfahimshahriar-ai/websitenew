@@ -8,7 +8,7 @@ interface RichTextProps {
 }
 
 const LINK_CLASSES =
-  'font-medium text-slate-950 underline decoration-slate-900/45 underline-offset-[3px] transition-colors hover:text-black hover:decoration-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/45 focus-visible:rounded-sm dark:text-slate-100 dark:decoration-slate-100/45 dark:hover:text-white dark:hover:decoration-white';
+  'font-bold no-underline text-slate-950 transition-colors hover:text-black hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/45 focus-visible:rounded-sm dark:text-slate-100 dark:hover:text-white';
 
 function renderTokens(tokens: ReturnType<typeof parseInlineRichText>, lineKey: string) {
   return tokens.map((token, idx) => {
@@ -22,7 +22,7 @@ function renderTokens(tokens: ReturnType<typeof parseInlineRichText>, lineKey: s
           target={isExternal ? '_blank' : undefined}
           rel={isExternal ? 'noopener noreferrer' : undefined}
           onClick={(e) => e.stopPropagation()}
-          className={`${LINK_CLASSES}${token.bold ? ' font-semibold' : ''}`}
+          className={LINK_CLASSES}
         >
           {token.text}
         </a>

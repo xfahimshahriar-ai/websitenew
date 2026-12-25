@@ -472,6 +472,31 @@ function parseAutoUrls(segment: string, bold: boolean): InlineRichToken[] {
   return tokens;
 }
 
+function parseLinksInSegment(segment: string, bold: boolean): InlineRichToken[] {
+  const mdLinkRegex = /\[([^\]]+)\]\(((?:[^\s()]+|\([^\s()]*\))+)\)/g;
+  const tokens: InlineRichToken[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = mdLinkRegex.exec(segment)) !== null) {
+    if (match.index > lastIndex) {
+      tokens.push(...parseAutoUrls(segment.slice(lastIndex, match.index), bold));
+    }
+    const safe = sanitizeLinkUrl(match[2]);
+    if (safe) {
+      tokens.push({ type: 'link', text: match[1], url: safe, bold });
+    } else {
+      tokens.push({ type: 'text', text: match[1], bold });
+    }
+    lastIndex = match.index + match[0].length;
+  }
+
+  if (lastIndex < segment.length) {
+    tokens.push(...parseAutoUrls(segment.slice(lastIndex), bold));
+  }
+  return tokens;
+}
+
 export function parseInlineRichText(text: string): InlineRichToken[] {
   if (!text) return [];
   // Matches **bold**, [label](url), or **[label](url)** cleanly (including URLs with balanced parens)
@@ -505,8 +530,8 @@ export function parseInlineRichText(text: string): InlineRichToken[] {
         tokens.push({ type: 'text', text: cleanLabel, bold: isInnerBold });
       }
     } else if (match[6] !== undefined) {
-      // **bold**
-      tokens.push(...parseAutoUrls(match[6], true));
+      // **bold** (including nested markdown links and auto-URLs)
+      tokens.push(...parseLinksInSegment(match[6], true));
     }
 
     lastIndex = match.index + match[0].length;

@@ -433,7 +433,7 @@ export function ResourceViewerModal({
                   href={previewItem.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-medium text-slate-900 underline underline-offset-4 hover:text-black dark:text-slate-100 dark:hover:text-white"
+                  className="inline-flex items-center gap-1 font-bold no-underline text-slate-900 hover:text-black hover:no-underline dark:text-slate-100 dark:hover:text-white"
                 >
                   <span>{isEn ? 'Open in new tab' : 'নতুন ট্যাবে খুলুন'}</span>
                   <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />

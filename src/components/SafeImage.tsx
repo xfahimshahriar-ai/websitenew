@@ -24,6 +24,7 @@ interface SafeImageProps {
   fallbackVariant?: 'grid' | 'waves' | 'horizon' | 'monolith' | 'studio' | 'code' | 'lens' | 'motion' | 'editorial' | 'blueprint' | 'type' | 'system';
   loading?: 'lazy' | 'eager';
   fetchPriority?: 'high' | 'low' | 'auto';
+  disablePlaceholderBg?: boolean;
 }
 
 export function SafeImage({
@@ -32,6 +33,7 @@ export function SafeImage({
   className = '',
   loading = 'lazy',
   fetchPriority,
+  disablePlaceholderBg = false,
 }: SafeImageProps) {
   const trimmedSrc = (src ?? '').trim();
   const [failed, setFailed] = useState(false);
@@ -55,6 +57,15 @@ export function SafeImage({
   }, [trimmedSrc]);
 
   if (!trimmedSrc || failed) {
+    if (disablePlaceholderBg) {
+      return (
+        <span
+          role="img"
+          aria-label={alt}
+          className={`${className} block bg-transparent`}
+        />
+      );
+    }
     return (
       <img
         src={COMMON_PLACEHOLDER_IMAGE}
@@ -65,6 +76,11 @@ export function SafeImage({
       />
     );
   }
+
+  const bgClasses =
+    loaded || disablePlaceholderBg
+      ? 'bg-transparent'
+      : "bg-[#ECE7DC] bg-[url('/placeholder-image.svg')] bg-cover bg-center dark:bg-slate-800/80";
 
   return (
     <img
@@ -77,8 +93,8 @@ export function SafeImage({
       referrerPolicy="no-referrer"
       onLoad={() => setLoaded(true)}
       onError={() => setFailed(true)}
-      className={`${className} bg-[#ECE7DC] bg-[url('/placeholder-image.svg')] bg-cover bg-center transition-opacity duration-300 ease-out dark:bg-slate-800/80 ${
-        loaded ? 'opacity-100' : 'opacity-85'
+      className={`${className} ${bgClasses} transition-opacity duration-300 ease-out ${
+        loaded ? 'opacity-100' : disablePlaceholderBg ? 'opacity-0' : 'opacity-85'
       }`}
     />
   );

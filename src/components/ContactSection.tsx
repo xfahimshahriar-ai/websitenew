@@ -39,15 +39,7 @@ export function ContactSection({
     !profile.email || profile.email.trim() === 'fahiim.shahriiar@gmail.com'
       ? PUBLIC_CONTACT_EMAIL
       : profile.email.trim();
-  const displayResponseTime =
-    copy.responseValue === 'সাধারণত ২৪ ঘণ্টার মধ্যে' ||
-    copy.responseValue === 'Usually within 24 hours' ||
-    copy.responseValue === '১–২ ঘণ্টা' ||
-    copy.responseValue === '1–2 Hours'
-      ? lang === 'en'
-        ? 'Within 3 hours'
-        : '৩ ঘণ্টার মধ্যে'
-      : copy.responseValue;
+  const displayResponseTime = copy.responseValue;
   const messagingLinks = buildMessagingLinks(profile);
   const messagingLabel = (platform: 'messenger' | 'whatsapp' | 'telegram') => {
     if (lang === 'en') {
@@ -117,7 +109,7 @@ export function ContactSection({
                     <p className="text-xs text-slate-500 dark:text-slate-400">{copy.email}</p>
                     <a
                       href={`mailto:${displayEmail}`}
-                      className="text-sm font-medium text-slate-900 hover:text-black hover:underline underline-offset-4 dark:text-slate-100 dark:hover:text-white"
+                      className="text-sm font-bold no-underline text-slate-900 hover:text-black hover:no-underline dark:text-slate-100 dark:hover:text-white"
                     >
                       {displayEmail}
                     </a>
@@ -132,7 +124,7 @@ export function ContactSection({
                       href={CONTACT_MAPS_URL}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-sm font-medium text-slate-900 underline-offset-4 hover:text-black hover:underline dark:text-slate-100 dark:hover:text-white"
+                      className="text-sm font-bold no-underline text-slate-900 hover:text-black hover:no-underline dark:text-slate-100 dark:hover:text-white"
                     >
                       {pickLocalized(profile.locationBn, profile.locationEn, lang)}
                     </a>

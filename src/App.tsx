@@ -361,16 +361,29 @@ export default function App() {
     const raw = (profile.avatarUrl ?? '').trim();
     if (!raw) return;
     let faviconHref = raw;
+    let appleHref = raw;
     if (raw.includes('res.cloudinary.com/') && raw.includes('/upload/')) {
       const hasTransform = /\/upload\/[^/]*c_fill/.test(raw);
       if (!hasTransform) {
-        faviconHref = raw.replace('/upload/', '/upload/c_fill,g_face,w_64,h_64,r_max/');
+        faviconHref = raw.replace(
+          '/upload/',
+          '/upload/c_fill,g_face,w_64,h_64,b_rgb:F5F2EB/r_max/f_png/'
+        );
+        appleHref = raw.replace(
+          '/upload/',
+          '/upload/c_fill,g_face,w_180,h_180,b_rgb:F5F2EB/f_png/'
+        );
       }
     }
-    const existingIcon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-    if (existingIcon) {
-      existingIcon.href = faviconHref;
-    }
+    const updateIconLink = (selector: string, href: string) => {
+      const nodes = document.querySelectorAll<HTMLLinkElement>(selector);
+      nodes.forEach((link) => {
+        link.href = href;
+      });
+    };
+    updateIconLink('link[rel="icon"]', faviconHref);
+    updateIconLink('link[rel="shortcut icon"]', faviconHref);
+    updateIconLink('link[rel="apple-touch-icon"]', appleHref);
   }, [profile.avatarUrl]);
 
   useEffect(() => {

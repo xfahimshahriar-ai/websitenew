@@ -3299,8 +3299,8 @@ export function AdminPanelModal({
                 </h3>
                 <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                   {isEn
-                    ? 'The text will become a bold underlined clickable link anywhere on your site.'
-                    : 'এই লেখাটি ওয়েবসাইটে আন্ডারলাইনসহ ক্লিকেবল হাইপারলিংক হিসেবে দেখাবে।'}
+                    ? 'The text will become a bold clickable link (without underline) anywhere on your site.'
+                    : 'এই লেখাটি ওয়েবসাইটে আন্ডারলাইন ছাড়া বোল্ড ক্লিকেবল হাইপারলিংক হিসেবে দেখাবে।'}
                 </p>
               </div>
               <button

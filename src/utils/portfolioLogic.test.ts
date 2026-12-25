@@ -436,6 +436,13 @@ test('sanitizeLinkUrl and parseInlineRichText support safe hyperlinks, auto-URLs
 
   const unsafe = parseInlineRichText('[Click](javascript:alert(1))');
   assert.deepEqual(unsafe, [{ type: 'text', text: 'Click', bold: false }]);
+
+  const nestedBoldLink = parseInlineRichText('**দেখুন [এখানে](https://example.com) আরও**');
+  assert.deepEqual(nestedBoldLink, [
+    { type: 'text', text: 'দেখুন ', bold: true },
+    { type: 'link', text: 'এখানে', url: 'https://example.com/', bold: true },
+    { type: 'text', text: ' আরও', bold: true },
+  ]);
 });
 
 test('customCategories reads strictly from Firebase siteTexts without hardcoded default tags', () => {

@@ -148,6 +148,7 @@ export function Header({
               fallbackTitle={name}
               fallbackVariant="monolith"
               loading="eager"
+              disablePlaceholderBg
               className="h-full w-full object-cover object-top"
             />
           </span>
