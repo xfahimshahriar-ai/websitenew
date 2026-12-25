@@ -16,6 +16,10 @@ import { getUiCopy } from '../i18n/copy';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { SafeImage } from './SafeImage';
 import { RichText } from './RichText';
+import { SectionHeading } from './SectionHeading';
+import { TagFilterBar } from './TagFilterBar';
+import { LoveButton } from './LoveButton';
+import type { ItemLikesApi } from '../hooks/useItemLikes';
 
 interface VideosSectionProps {
   videos: VideoItem[];
@@ -23,6 +27,7 @@ interface VideosSectionProps {
   siteTexts?: SiteTextsDoc;
   focusedId?: string | null;
   onClearFocus?: () => void;
+  likes: ItemLikesApi;
 }
 
 export function VideosSection({
@@ -31,6 +36,7 @@ export function VideosSection({
   siteTexts,
   focusedId,
   onClearFocus,
+  likes,
 }: VideosSectionProps) {
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [activeVideo, setActiveVideo] = useState<VideoItem | null>(null);
@@ -93,45 +99,23 @@ export function VideosSection({
   return (
     <section
       id="videos"
-      className="border-b border-[#E2DDD2] bg-[#EFECE3] py-16 sm:py-20 dark:border-slate-800/80 dark:bg-[#0A0D12]"
+      className="border-b border-[#E2DDD2] bg-[#EFECE3] py-10 sm:py-12 dark:border-slate-800/80 dark:bg-[#0A0D12]"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col items-center gap-5 text-center">
-          <div className="mx-auto max-w-2xl space-y-2">
-            <h2 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50">
-              {copy.title}
-            </h2>
-            <p className="text-sm text-slate-600 sm:text-base dark:text-slate-400">
-              {copy.subtitle}
-            </p>
-          </div>
+        <div className="flex flex-col items-center gap-4 text-center">
+          <SectionHeading title={copy.title} />
 
-          <div
-            role="tablist"
-            aria-label={lang === 'en' ? 'Video category filter' : 'ভিডিও ক্যাটাগরি ফিল্টার'}
-            className="glass-tablist flex flex-wrap items-center justify-center gap-1 rounded-xl p-1"
-          >
-            {[{ id: 'all', label: allTabLabel }, ...categoryOptions].map((category) => {
-              const isActive = activeCategory === category.id;
-              return (
-                <button
-                  key={category.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => setActiveCategory(category.id)}
-                  className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium ${
-                    isActive ? 'btn-glass-tab-active' : 'btn-glass-tab'
-                  }`}
-                >
-                  {category.label}
-                </button>
-              );
-            })}
-          </div>
+          <TagFilterBar
+            items={[{ id: 'all', label: allTabLabel }, ...categoryOptions]}
+            activeId={activeCategory}
+            onSelect={setActiveCategory}
+            ariaLabel={lang === 'en' ? 'Video category filter' : 'ভিডিও ক্যাটাগরি ফিল্টার'}
+            lang={lang}
+            variant="glass"
+          />
         </div>
 
-        <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-6 grid gap-4 sm:gap-5 md:grid-cols-2 lg:grid-cols-3">
           {filteredVideos.map((video) => {
             const title = pickLocalized(video.titleBn, video.titleEn, lang);
             const description = pickLocalized(video.descriptionBn, video.descriptionEn, lang);
@@ -142,14 +126,16 @@ export function VideosSection({
                 : video.thumbnailUrl;
 
             return (
-              <button
+              <article
                 key={video.id}
-                type="button"
-                onClick={() => setActiveVideo(video)}
-                aria-label={title}
-                className="group flex flex-col overflow-hidden rounded-xl border border-[#E2DDD2] bg-[#FAF8F3] text-left transition-colors hover:border-[#CFC8BA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-slate-800 dark:bg-[#11161F] dark:hover:border-slate-700"
+                className="group flex flex-col overflow-hidden rounded-xl border border-[#E2DDD2] bg-[#FAF8F3] text-left transition-colors hover:border-[#CFC8BA] dark:border-slate-800 dark:bg-[#11161F] dark:hover:border-slate-700"
               >
-                <div className="relative aspect-video w-full overflow-hidden bg-slate-900">
+                <button
+                  type="button"
+                  onClick={() => setActiveVideo(video)}
+                  aria-label={title}
+                  className="relative aspect-video w-full overflow-hidden bg-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-600"
+                >
                   <SafeImage
                     src={ytThumb}
                     alt={title}
@@ -166,26 +152,41 @@ export function VideosSection({
                   <span className="absolute bottom-2.5 right-2.5 rounded-md bg-black/75 px-2 py-0.5 font-mono text-xs text-white md:backdrop-blur-sm tabular-nums">
                     {video.duration}
                   </span>
-                </div>
+                </button>
 
                 <div className="flex flex-1 flex-col gap-2.5 p-5">
-                  <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                    <span className="font-medium text-blue-600 dark:text-blue-400">
-                      {resolveItemCategoryLabel('video', video.id, video.category, siteTexts, lang)}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span>{dateLabel}</span>
+                  <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="truncate font-medium text-blue-600 dark:text-blue-400">
+                        {resolveItemCategoryLabel('video', video.id, video.category, siteTexts, lang)}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span className="truncate">{dateLabel}</span>
+                    </div>
+                    <LoveButton
+                      loved={likes.isLoved('video', video.id)}
+                      count={likes.getCount('video', video.id)}
+                      lang={lang}
+                      compact
+                      onToggle={() => void likes.toggleLike('video', video.id)}
+                    />
                   </div>
 
-                  <h3 className="line-clamp-2 text-lg font-semibold leading-snug text-slate-900 group-hover:text-blue-600 dark:text-slate-100 dark:group-hover:text-blue-400">
-                    {title}
+                  <h3 className="text-lg font-semibold leading-snug text-slate-900 dark:text-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => setActiveVideo(video)}
+                      className="line-clamp-2 text-left transition-colors group-hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:group-hover:text-blue-400"
+                    >
+                      {title}
+                    </button>
                   </h3>
 
                   <p className="line-clamp-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                     {description}
                   </p>
                 </div>
-              </button>
+              </article>
             );
           })}
         </div>
@@ -214,14 +215,23 @@ export function VideosSection({
                   {pickLocalized(activeVideo.titleBn, activeVideo.titleEn, lang)}
                 </h3>
               </div>
-              <button
-                type="button"
-                onClick={() => setActiveVideo(null)}
-                aria-label={copy.close}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-700 text-slate-300 transition-colors hover:bg-slate-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-              >
-                <X className="h-5 w-5" aria-hidden="true" />
-              </button>
+              <div className="flex shrink-0 items-center gap-2">
+                <LoveButton
+                  loved={likes.isLoved('video', activeVideo.id)}
+                  count={likes.getCount('video', activeVideo.id)}
+                  lang={lang}
+                  variant="overlay"
+                  onToggle={() => void likes.toggleLike('video', activeVideo.id)}
+                />
+                <button
+                  type="button"
+                  onClick={() => setActiveVideo(null)}
+                  aria-label={copy.close}
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-700 text-slate-300 transition-colors hover:bg-slate-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
+                  <X className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </div>
             </div>
 
             <div className="relative aspect-video w-full bg-black">

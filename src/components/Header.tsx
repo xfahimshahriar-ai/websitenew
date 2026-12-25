@@ -17,7 +17,17 @@ interface HeaderProps {
   onOpenSearch: () => void;
 }
 
-const SECTION_IDS = ['posts', 'gallery', 'videos', 'articles', 'resources', 'contact'] as const;
+const SECTION_IDS = [
+  'posts',
+  'gallery',
+  'videos',
+  'articles',
+  'guides',
+  'resources',
+  'education',
+  'faq',
+  'contact',
+] as const;
 
 export function Header({
   name,
@@ -38,7 +48,10 @@ export function Header({
     { id: 'gallery', href: '#gallery', label: copy.gallery },
     { id: 'videos', href: '#videos', label: copy.videos },
     { id: 'articles', href: '#articles', label: copy.articles },
+    { id: 'guides', href: '#guides', label: copy.guides },
     { id: 'resources', href: '#resources', label: copy.resources },
+    { id: 'education', href: '#education', label: copy.education },
+    { id: 'faq', href: '#faq', label: copy.faq },
     { id: 'contact', href: '#contact', label: copy.contact },
   ];
 
@@ -124,7 +137,7 @@ export function Header({
 
         <nav
           aria-label={lang === 'en' ? 'Primary navigation' : 'প্রধান নেভিগেশন'}
-          className="hidden md:flex items-center gap-4 lg:gap-6 text-sm font-medium text-slate-600 dark:text-slate-300"
+          className="hidden lg:flex items-center gap-3.5 xl:gap-5 text-[13.5px] xl:text-sm font-medium text-slate-600 dark:text-slate-300"
         >
           {navLinks.map((link) => {
             const isActive = activeSection === link.id;
@@ -189,7 +202,7 @@ export function Header({
             aria-expanded={menuOpen}
             aria-controls="mobile-nav"
             aria-label={menuOpen ? copy.closeMenu : copy.openMenu}
-            className="btn-glass flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-10 sm:w-10 md:hidden"
+            className="btn-glass flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-10 sm:w-10 lg:hidden"
           >
             {menuOpen ? (
               <X className="h-5 w-5" aria-hidden="true" />
@@ -204,7 +217,7 @@ export function Header({
         <nav
           id="mobile-nav"
           aria-label={lang === 'en' ? 'Mobile navigation' : 'মোবাইল নেভিগেশন'}
-          className="border-t border-[#E2DDD2] bg-[#FAF8F3] px-4 py-4 md:hidden dark:border-slate-800 dark:bg-[#0D1117]"
+          className="border-t border-[#E2DDD2] bg-[#FAF8F3] px-4 py-3 lg:hidden dark:border-slate-800 dark:bg-[#0D1117]"
         >
           <div className="flex flex-col gap-1">
             {navLinks.map((link) => {

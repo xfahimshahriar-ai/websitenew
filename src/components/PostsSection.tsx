@@ -15,6 +15,10 @@ import {
 import { getUiCopy } from '../i18n/copy';
 import { SafeImage } from './SafeImage';
 import { RichText } from './RichText';
+import { SectionHeading } from './SectionHeading';
+import { TagFilterBar } from './TagFilterBar';
+import { LoveButton } from './LoveButton';
+import type { ItemLikesApi } from '../hooks/useItemLikes';
 
 interface PostsSectionProps {
   posts: PostItem[];
@@ -23,6 +27,7 @@ interface PostsSectionProps {
   focusedId?: string | null;
   onClearFocus?: () => void;
   onToast?: (message: string) => void;
+  likes: ItemLikesApi;
 }
 
 const MAX_VISIBLE_POSTS = 5;
@@ -34,6 +39,7 @@ export function PostsSection({
   focusedId,
   onClearFocus,
   onToast,
+  likes,
 }: PostsSectionProps) {
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [expanded, setExpanded] = useState(false);
@@ -124,54 +130,32 @@ export function PostsSection({
   return (
     <section
       id="posts"
-      className="border-b border-[#E2DDD2] bg-[#EFECE3] py-16 sm:py-20 dark:border-slate-800/80 dark:bg-[#0A0D12]"
+      className="border-b border-[#E2DDD2] bg-[#EFECE3] py-10 sm:py-12 dark:border-slate-800/80 dark:bg-[#0A0D12]"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col items-center gap-5 text-center">
-          <div className="mx-auto max-w-2xl space-y-2">
-            <h2 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50">
-              {copy.title}
-            </h2>
-            <p className="text-sm text-slate-600 sm:text-base dark:text-slate-400">
-              {copy.subtitle}
-            </p>
-          </div>
+        <div className="flex flex-col items-center gap-4 text-center">
+          <SectionHeading title={copy.title} />
 
-          <div
-            role="tablist"
-            aria-label={lang === 'en' ? 'Post category filter' : 'পোস্ট ক্যাটাগরি ফিল্টার'}
-            className="glass-tablist flex flex-wrap items-center justify-center gap-1 rounded-xl p-1"
-          >
-            {[{ id: 'all', label: allTabLabel }, ...categoryOptions].map((category) => {
-              const isActive = activeCategory === category.id;
-              return (
-                <button
-                  key={category.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => {
-                    setActiveCategory(category.id);
-                    setExpanded(false);
-                  }}
-                  className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium ${
-                    isActive ? 'btn-glass-tab-active' : 'btn-glass-tab'
-                  }`}
-                >
-                  {category.label}
-                </button>
-              );
-            })}
-          </div>
+          <TagFilterBar
+            items={[{ id: 'all', label: allTabLabel }, ...categoryOptions]}
+            activeId={activeCategory}
+            onSelect={(id) => {
+              setActiveCategory(id);
+              setExpanded(false);
+            }}
+            ariaLabel={lang === 'en' ? 'Post category filter' : 'পোস্ট ক্যাটাগরি ফিল্টার'}
+            lang={lang}
+            variant="glass"
+          />
         </div>
 
         {filteredPosts.length === 0 ? (
-          <div className="mt-10 rounded-xl border border-dashed border-[#D2CBBF] bg-[#FAF8F3] p-12 text-center dark:border-slate-700 dark:bg-[#11161F]">
+          <div className="mt-6 rounded-xl border border-dashed border-[#D2CBBF] bg-[#FAF8F3] p-8 text-center dark:border-slate-700 dark:bg-[#11161F]">
             <p className="text-sm text-slate-600 dark:text-slate-400">{copy.empty}</p>
           </div>
         ) : (
           <>
-            <div className="mt-10 grid gap-6 md:grid-cols-2">
+            <div className="mt-6 grid gap-4 sm:gap-5 md:grid-cols-2">
               {visiblePosts.map((post) => {
                 const title = pickLocalized(post.titleBn, post.titleEn, lang);
                 const content = pickLocalized(post.contentBn, post.contentEn, lang);
@@ -210,15 +194,24 @@ export function PostsSection({
                             </>
                           )}
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => void handleSharePost(post)}
-                          aria-label={ui.articles.copyLink}
-                          title={ui.articles.copyLink}
-                          className="btn-glass flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400"
-                        >
-                          <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
+                        <div className="flex items-center gap-1.5">
+                          <LoveButton
+                            loved={likes.isLoved('post', post.id)}
+                            count={likes.getCount('post', post.id, post.likes)}
+                            lang={lang}
+                            compact
+                            onToggle={() => void likes.toggleLike('post', post.id, post.likes)}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => void handleSharePost(post)}
+                            aria-label={ui.articles.copyLink}
+                            title={ui.articles.copyLink}
+                            className="btn-glass flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400"
+                          >
+                            <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
                       </div>
 
                       <h3 className="line-clamp-2 text-xl font-semibold leading-snug text-slate-900 dark:text-slate-100">

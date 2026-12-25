@@ -232,6 +232,18 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["subject", "resourceType", "titleBn", "titleEn", "descriptionBn", "descriptionEn", "url", "sortOrder", "published", "authorUid", "createdAt", "updatedAt"]
+    },
+    "ItemLikeCounter": {
+      "title": "ItemLikeCounter",
+      "description": "Public aggregate love/heart reaction counter for a post, gallery item, video, or article. No PII stored.",
+      "type": "object",
+      "properties": {
+        "targetType": { "type": "string", "enum": ["post", "gallery", "video", "article"] },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "count": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["targetType", "targetId", "count", "updatedAt"]
     }
   },
   "firestore": {
@@ -278,6 +290,10 @@
     "/resources/{resourceId}": {
       "schema": { "$ref": "#/entities/StudyResourceItem" },
       "description": "Publicly listable published study resources; drafts and writes admin-only."
+    },
+    "/item_likes/{itemKey}": {
+      "schema": { "$ref": "#/entities/ItemLikeCounter" },
+      "description": "Public aggregate love counters keyed by '{targetType}_{targetId}'. Atomic +/-1 updates only; deletes admin-only."
     }
   }
 }

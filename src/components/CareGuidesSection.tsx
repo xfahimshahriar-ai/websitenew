@@ -5,6 +5,7 @@ import type { SiteTextsDoc } from '../data/siteTexts';
 import { pickLocalized, splitParagraphs } from '../utils/portfolioLogic';
 import { CATEGORY_LABELS, getUiCopy } from '../i18n/copy';
 import { RichText } from './RichText';
+import { SectionHeading } from './SectionHeading';
 
 interface CareGuidesSectionProps {
   guides: CareGuideItem[];
@@ -31,7 +32,7 @@ const URGENCY_STYLES: Record<
 };
 
 export function CareGuidesSection({ guides, lang, siteTexts }: CareGuidesSectionProps) {
-  const [openId, setOpenId] = useState<string | null>(guides[0]?.id ?? null);
+  const [openId, setOpenId] = useState<string | null>(null);
   const ui = getUiCopy(lang, siteTexts);
   const copy = ui.guides;
 
@@ -40,19 +41,12 @@ export function CareGuidesSection({ guides, lang, siteTexts }: CareGuidesSection
   return (
     <section
       id="guides"
-      className="border-b border-[#E2DDD2] bg-[#EFECE3] py-16 sm:py-20 dark:border-slate-800/80 dark:bg-[#0A0D12]"
+      className="border-b border-[#E2DDD2] bg-[#EFECE3] py-10 sm:py-12 dark:border-slate-800/80 dark:bg-[#0A0D12]"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-2xl space-y-2 text-center">
-          <h2 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50">
-            {copy.title}
-          </h2>
-          <p className="text-sm leading-[1.78] text-slate-600 sm:text-base dark:text-slate-400">
-            {copy.subtitle}
-          </p>
-        </div>
+        <SectionHeading title={copy.title} />
 
-        <div className="mt-8 divide-y divide-[#E2DDD2] overflow-hidden rounded-2xl border border-[#E2DDD2] bg-[#FAF8F3] dark:divide-slate-800 dark:border-slate-800 dark:bg-[#11161F]">
+        <div className="mt-6 divide-y divide-[#E2DDD2] overflow-hidden rounded-2xl border border-[#E2DDD2] bg-[#FAF8F3] dark:divide-slate-800 dark:border-slate-800 dark:bg-[#11161F]">
           {guides.map((guide) => {
             const isOpen = openId === guide.id;
             const title = pickLocalized(guide.titleBn, guide.titleEn, lang);
@@ -145,7 +139,7 @@ export function CareGuidesSection({ guides, lang, siteTexts }: CareGuidesSection
           })}
         </div>
 
-        <p className="mt-6 flex items-start gap-2.5 text-xs leading-[1.75] text-slate-500 sm:text-[13px] dark:text-slate-400">
+        <p className="mt-4 flex items-start gap-2.5 text-xs leading-[1.75] text-slate-500 sm:text-[13px] dark:text-slate-400">
           <Info
             className="mt-0.5 h-4 w-4 shrink-0 text-slate-400 dark:text-slate-500"
             aria-hidden="true"

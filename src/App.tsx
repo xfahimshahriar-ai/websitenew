@@ -48,6 +48,7 @@ import { FaqSection } from './components/FaqSection';
 import { ContactSection } from './components/ContactSection';
 import { Footer } from './components/Footer';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { useItemLikes } from './hooks/useItemLikes';
 
 const DatabaseSearchModal = lazy(() =>
   import('./components/DatabaseSearchModal').then((m) => ({
@@ -113,6 +114,8 @@ export default function App() {
   const [focusedArticleId, setFocusedArticleId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [showScrollTop, setShowScrollTop] = useState(false);
+
+  const itemLikes = useItemLikes(posts);
 
   const copy = useMemo(() => getUiCopy(lang, siteTexts), [lang, siteTexts]);
 
@@ -402,6 +405,7 @@ export default function App() {
           focusedId={focusedPostId}
           onClearFocus={handleClearPostFocus}
           onToast={showToast}
+          likes={itemLikes}
         />
 
         <GallerySection
@@ -410,6 +414,7 @@ export default function App() {
           siteTexts={siteTexts}
           focusedId={focusedGalleryId}
           onClearFocus={handleClearGalleryFocus}
+          likes={itemLikes}
         />
 
         <VideosSection
@@ -418,6 +423,7 @@ export default function App() {
           siteTexts={siteTexts}
           focusedId={focusedVideoId}
           onClearFocus={handleClearVideoFocus}
+          likes={itemLikes}
         />
 
         <ArticlesSection
@@ -427,6 +433,7 @@ export default function App() {
           focusedId={focusedArticleId}
           onClearFocus={handleClearArticleFocus}
           onToast={showToast}
+          likes={itemLikes}
         />
 
         <CareGuidesSection

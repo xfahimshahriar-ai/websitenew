@@ -14,6 +14,7 @@ import {
 } from '../utils/portfolioLogic';
 import { getUiCopy } from '../i18n/copy';
 import { MessagingIcon } from './MessagingIcon';
+import { SectionHeading } from './SectionHeading';
 
 interface ContactSectionProps {
   profile: SiteProfile;
@@ -98,19 +99,12 @@ export function ContactSection({
   return (
     <section
       id="contact"
-      className="bg-[#EFECE3] py-16 sm:py-20 dark:bg-[#0A0D12]"
+      className="bg-[#EFECE3] py-10 sm:py-12 dark:bg-[#0A0D12]"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto mb-10 max-w-2xl space-y-2 text-center">
-          <h2 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50">
-            {copy.title}
-          </h2>
-          <p className="text-sm leading-[1.78] text-slate-600 sm:text-base dark:text-slate-400">
-            {copy.subtitle}
-          </p>
-        </div>
+        <SectionHeading title={copy.title} className="mb-6" />
 
-        <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
+        <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
           <div className="flex flex-col justify-between gap-8 lg:col-span-5">
             <div className="space-y-4">
               <div className="space-y-4 border-t border-[#E2DDD2] pt-6 lg:border-t-0 lg:pt-0 dark:border-slate-800">

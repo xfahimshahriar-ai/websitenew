@@ -4,6 +4,7 @@ import type { SiteTextsDoc } from '../data/siteTexts';
 import { pickLocalized } from '../utils/portfolioLogic';
 import { CATEGORY_LABELS, getUiCopy } from '../i18n/copy';
 import { RichText } from './RichText';
+import { SectionHeading } from './SectionHeading';
 
 interface EducationSectionProps {
   milestones: MilestoneItem[];
@@ -24,19 +25,12 @@ export function EducationSection({ milestones, lang, siteTexts }: EducationSecti
   return (
     <section
       id="education"
-      className="border-b border-[#E2DDD2] bg-[#EFECE3] py-16 sm:py-20 dark:border-slate-800/80 dark:bg-[#0A0D12]"
+      className="border-b border-[#E2DDD2] bg-[#EFECE3] py-10 sm:py-12 dark:border-slate-800/80 dark:bg-[#0A0D12]"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-2xl space-y-2 text-center">
-          <h2 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50">
-            {copy.title}
-          </h2>
-          <p className="text-sm leading-[1.78] text-slate-600 sm:text-base dark:text-slate-300">
-            {copy.subtitle}
-          </p>
-        </div>
+        <SectionHeading title={copy.title} />
 
-        <ol className="mt-10 divide-y divide-[#E2DDD2] border-t border-b border-[#E2DDD2] dark:divide-slate-800 dark:border-slate-800">
+        <ol className="mt-6 divide-y divide-[#E2DDD2] border-t border-b border-[#E2DDD2] dark:divide-slate-800 dark:border-slate-800">
           {visible.map((item, idx) => {
             const period = pickLocalized(item.periodBn, item.periodEn, lang);
             const title = pickLocalized(item.titleBn, item.titleEn, lang);
@@ -49,7 +43,7 @@ export function EducationSection({ milestones, lang, siteTexts }: EducationSecti
             return (
               <li
                 key={item.id}
-                className="grid gap-4 py-7 md:grid-cols-12 md:gap-8"
+                className="grid gap-3 py-5 md:grid-cols-12 md:gap-8"
               >
                 <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-xs text-slate-500 md:col-span-4 md:flex-col md:items-start dark:text-slate-400">
                   <span className="font-mono text-xs font-medium text-blue-600 tabular-nums dark:text-blue-400">

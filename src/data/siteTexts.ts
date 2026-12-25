@@ -25,7 +25,10 @@ export type SiteTextKey =
   | 'navGallery'
   | 'navVideos'
   | 'navArticles'
+  | 'navGuides'
   | 'navResources'
+  | 'navEducation'
+  | 'navFaq'
   | 'navContact'
   | 'navSearch'
   | 'heroPrimaryCta'
@@ -133,7 +136,10 @@ export const SITE_TEXT_FIELDS: SiteTextFieldMeta[] = [
   { key: 'navGallery', group: 'nav', labelBn: 'মেনু: গ্যালারি', labelEn: 'Menu: Gallery', defaultBn: 'গ্যালারি', defaultEn: 'Gallery' },
   { key: 'navVideos', group: 'nav', labelBn: 'মেনু: ভিডিও', labelEn: 'Menu: Videos', defaultBn: 'ভিডিও', defaultEn: 'Videos' },
   { key: 'navArticles', group: 'nav', labelBn: 'মেনু: আর্টিকেল', labelEn: 'Menu: Articles', defaultBn: 'আর্টিকেল', defaultEn: 'Articles' },
+  { key: 'navGuides', group: 'nav', labelBn: 'মেনু: যত্ন গাইড', labelEn: 'Menu: Guides', defaultBn: 'গাইড', defaultEn: 'Guides' },
   { key: 'navResources', group: 'nav', labelBn: 'মেনু: রিসোর্স', labelEn: 'Menu: Resources', defaultBn: 'রিসোর্স', defaultEn: 'Resources' },
+  { key: 'navEducation', group: 'nav', labelBn: 'মেনু: শিক্ষা ও অর্জন', labelEn: 'Menu: Education', defaultBn: 'শিক্ষা', defaultEn: 'Education' },
+  { key: 'navFaq', group: 'nav', labelBn: 'মেনু: সাধারণ জিজ্ঞাসা', labelEn: 'Menu: FAQ', defaultBn: 'জিজ্ঞাসা', defaultEn: 'FAQ' },
   { key: 'navContact', group: 'nav', labelBn: 'মেনু: যোগাযোগ', labelEn: 'Menu: Contact', defaultBn: 'যোগাযোগ', defaultEn: 'Contact' },
   { key: 'navSearch', group: 'nav', labelBn: 'সার্চ লেবেল', labelEn: 'Search Label', defaultBn: 'সার্চ', defaultEn: 'Search' },
 

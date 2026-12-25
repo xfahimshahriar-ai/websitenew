@@ -22,6 +22,10 @@ import { getUiCopy } from '../i18n/copy';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { SafeImage } from './SafeImage';
 import { RichText } from './RichText';
+import { SectionHeading } from './SectionHeading';
+import { TagFilterBar } from './TagFilterBar';
+import { LoveButton } from './LoveButton';
+import type { ItemLikesApi } from '../hooks/useItemLikes';
 
 interface ArticlesSectionProps {
   articles: ArticleItem[];
@@ -30,6 +34,7 @@ interface ArticlesSectionProps {
   focusedId?: string | null;
   onClearFocus?: () => void;
   onToast?: (message: string) => void;
+  likes: ItemLikesApi;
 }
 
 type ArticleFilterKey = string;
@@ -48,6 +53,7 @@ export function ArticlesSection({
   focusedId,
   onClearFocus,
   onToast,
+  likes,
 }: ArticlesSectionProps) {
   const [activeCategory, setActiveCategory] = useState<ArticleFilterKey>('all');
   const [query, setQuery] = useState('');
@@ -194,18 +200,11 @@ export function ArticlesSection({
   return (
     <section
       id="articles"
-      className="border-b border-[#E2DDD2] bg-[#F5F2EB] py-16 sm:py-20 dark:border-slate-800/80 dark:bg-[#0D1117]"
+      className="border-b border-[#E2DDD2] bg-[#F5F2EB] py-10 sm:py-12 dark:border-slate-800/80 dark:bg-[#0D1117]"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col items-center gap-5 text-center">
-          <div className="mx-auto max-w-2xl space-y-2">
-            <h2 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50">
-              {copy.title}
-            </h2>
-            <p className="text-sm text-slate-600 sm:text-base dark:text-slate-400">
-              {copy.subtitle}
-            </p>
-          </div>
+        <div className="flex flex-col items-center gap-4 text-center">
+          <SectionHeading title={copy.title} />
 
           <div className="relative w-full max-w-xs">
             <Search
@@ -226,60 +225,35 @@ export function ArticlesSection({
           </div>
         </div>
 
-        <div
-          role="tablist"
-          aria-label={lang === 'en' ? 'Article category filter' : 'আর্টিকেল ক্যাটাগরি ফিল্টার'}
-          className="mt-6 flex flex-wrap items-center justify-center gap-1.5 border-b border-[#E2DDD2] pb-3.5 dark:border-slate-800"
-        >
-          {[{ id: 'all', label: allTabLabel }, ...categoryOptions].map((category) => {
-            const isActive = activeCategory === category.id;
-            return (
-              <button
-                key={category.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => {
-                  setActiveCategory(category.id);
-                  setExpanded(false);
-                }}
-                className={`whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-medium ${
-                  isActive ? 'btn-glass-tab-active' : 'btn-glass-tab'
-                }`}
-              >
-                {category.label}
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeCategory === 'saved'}
-            onClick={() => {
-              setActiveCategory('saved');
-              setExpanded(false);
-            }}
-            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-medium ${
-              activeCategory === 'saved' ? 'btn-glass-tab-active' : 'btn-glass-tab'
-            }`}
-          >
-            <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{copy.savedFilter}</span>
-            {bookmarks.length > 0 && (
-              <span className="tabular-nums opacity-75">
-                ({formatNumberForLang(bookmarks.length, lang)})
-              </span>
-            )}
-          </button>
-        </div>
+        <TagFilterBar
+          className="mt-4"
+          items={[
+            { id: 'all', label: allTabLabel },
+            ...categoryOptions,
+            {
+              id: 'saved',
+              label: copy.savedFilter,
+              icon: <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />,
+              count: bookmarks.length,
+            },
+          ]}
+          activeId={activeCategory}
+          onSelect={(id) => {
+            setActiveCategory(id);
+            setExpanded(false);
+          }}
+          ariaLabel={lang === 'en' ? 'Article category filter' : 'আর্টিকেল ক্যাটাগরি ফিল্টার'}
+          lang={lang}
+          variant="bordered"
+        />
 
         {filteredArticles.length === 0 ? (
-          <div className="mt-10 rounded-xl border border-dashed border-[#D2CBBF] bg-[#FAF8F3] p-12 text-center dark:border-slate-700 dark:bg-[#11161F]">
+          <div className="mt-6 rounded-xl border border-dashed border-[#D2CBBF] bg-[#FAF8F3] p-8 text-center dark:border-slate-700 dark:bg-[#11161F]">
             <p className="text-sm text-slate-600 dark:text-slate-400">{copy.empty}</p>
           </div>
         ) : (
           <>
-            <div className="mt-4 divide-y divide-[#E2DDD2] dark:divide-slate-800">
+            <div className="mt-2 divide-y divide-[#E2DDD2] dark:divide-slate-800">
               {visibleArticles.map((article) => {
                 const title = pickLocalized(article.titleBn, article.titleEn, lang);
                 const subtitle = pickLocalized(article.subtitleBn, article.subtitleEn, lang);
@@ -288,7 +262,7 @@ export function ArticlesSection({
                 return (
                   <article
                     key={article.id}
-                    className="grid gap-6 py-8 md:grid-cols-12 md:items-center"
+                    className="grid gap-5 py-5 sm:py-6 md:grid-cols-12 md:items-center"
                   >
                     <div className="overflow-hidden rounded-xl border border-[#DDD7CB] bg-[#EAE5DA] md:col-span-4 dark:border-slate-800 dark:bg-slate-900">
                       <div className="aspect-[4/3] w-full">
@@ -358,6 +332,13 @@ export function ArticlesSection({
                           </span>
                         </button>
 
+                        <LoveButton
+                          loved={likes.isLoved('article', article.id)}
+                          count={likes.getCount('article', article.id)}
+                          lang={lang}
+                          onToggle={() => void likes.toggleLike('article', article.id)}
+                        />
+
                         <button
                           type="button"
                           onClick={() => void handleShareArticle(article)}
@@ -387,7 +368,7 @@ export function ArticlesSection({
           </>
         )}
 
-        <p className="mt-8 flex items-start gap-2.5 border-t border-[#E2DDD2] pt-5 text-xs leading-[1.75] text-slate-500 sm:text-[13px] dark:border-slate-800 dark:text-slate-400">
+        <p className="mt-5 flex items-start gap-2.5 border-t border-[#E2DDD2] pt-4 text-xs leading-[1.75] text-slate-500 sm:text-[13px] dark:border-slate-800 dark:text-slate-400">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden="true" />
           <span>{ui.medicalDisclaimer}</span>
         </p>
@@ -411,6 +392,13 @@ export function ArticlesSection({
               </span>
 
               <div className="flex items-center gap-2">
+                <LoveButton
+                  loved={likes.isLoved('article', selectedArticle.id)}
+                  count={likes.getCount('article', selectedArticle.id)}
+                  lang={lang}
+                  onToggle={() => void likes.toggleLike('article', selectedArticle.id)}
+                />
+
                 <button
                   type="button"
                   onClick={() => handleToggleBookmark(selectedArticle.id)}

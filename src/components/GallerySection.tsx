@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
+import { Heart, X } from 'lucide-react';
 import type { GalleryItem, Language } from '../types/portfolio';
 import type { SiteTextsDoc } from '../data/siteTexts';
 import {
@@ -15,6 +15,10 @@ import {
 import { getUiCopy } from '../i18n/copy';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { SafeImage } from './SafeImage';
+import { SectionHeading } from './SectionHeading';
+import { TagFilterBar } from './TagFilterBar';
+import { LoveButton } from './LoveButton';
+import type { ItemLikesApi } from '../hooks/useItemLikes';
 
 interface GallerySectionProps {
   items: GalleryItem[];
@@ -22,6 +26,7 @@ interface GallerySectionProps {
   siteTexts?: SiteTextsDoc;
   focusedId?: string | null;
   onClearFocus?: () => void;
+  likes: ItemLikesApi;
 }
 
 const SWIPE_DISTANCE_RATIO = 0.14;
@@ -35,6 +40,7 @@ export function GallerySection({
   siteTexts,
   focusedId,
   onClearFocus,
+  likes,
 }: GallerySectionProps) {
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
@@ -314,50 +320,30 @@ export function GallerySection({
   return (
     <section
       id="gallery"
-      className="border-b border-[#E2DDD2] bg-[#F5F2EB] py-16 sm:py-20 dark:border-slate-800/80 dark:bg-[#0D1117]"
+      className="border-b border-[#E2DDD2] bg-[#F5F2EB] py-10 sm:py-12 dark:border-slate-800/80 dark:bg-[#0D1117]"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col items-center gap-5 text-center">
-          <div className="mx-auto max-w-2xl space-y-2">
-            <h2 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50">
-              {copy.title}
-            </h2>
-            <p className="text-sm text-slate-600 sm:text-base dark:text-slate-400">
-              {copy.subtitle}
-            </p>
-          </div>
+        <div className="flex flex-col items-center gap-4 text-center">
+          <SectionHeading title={copy.title} />
 
-          <div
-            role="tablist"
-            aria-label={lang === 'en' ? 'Gallery category filter' : 'গ্যালারি ক্যাটাগরি ফিল্টার'}
-            className="glass-tablist flex flex-wrap items-center justify-center gap-1 rounded-xl p-1"
-          >
-            {[{ id: 'all', label: allTabLabel }, ...categoryOptions].map((category) => {
-              const isActive = activeCategory === category.id;
-              return (
-                <button
-                  key={category.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => {
-                    setActiveCategory(category.id);
-                    closeLightbox();
-                  }}
-                  className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium ${
-                    isActive ? 'btn-glass-tab-active' : 'btn-glass-tab'
-                  }`}
-                >
-                  {category.label}
-                </button>
-              );
-            })}
-          </div>
+          <TagFilterBar
+            items={[{ id: 'all', label: allTabLabel }, ...categoryOptions]}
+            activeId={activeCategory}
+            onSelect={(id) => {
+              setActiveCategory(id);
+              closeLightbox();
+            }}
+            ariaLabel={lang === 'en' ? 'Gallery category filter' : 'গ্যালারি ক্যাটাগরি ফিল্টার'}
+            lang={lang}
+            variant="glass"
+          />
         </div>
 
-        <div className="mt-10 grid grid-cols-3 gap-2 sm:gap-3.5 lg:gap-4">
+        <div className="mt-6 grid grid-cols-3 gap-2 sm:gap-3 lg:gap-3.5">
           {filteredItems.map((item, idx) => {
             const title = pickLocalized(item.titleBn, item.titleEn, lang);
+            const loveCount = likes.getCount('gallery', item.id);
+            const isItemLoved = likes.isLoved('gallery', item.id);
             return (
               <button
                 key={item.id}
@@ -373,6 +359,17 @@ export function GallerySection({
                   fallbackVariant={item.artworkVariant ?? 'monolith'}
                   className="h-full w-full object-cover md:transition-transform md:duration-300 md:group-hover:scale-[1.03]"
                 />
+                {loveCount > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-medium text-white/95 tabular-nums md:backdrop-blur-sm"
+                  >
+                    <Heart
+                      className={`h-3 w-3 ${isItemLoved ? 'fill-rose-400 text-rose-400' : ''}`}
+                    />
+                    {formatNumberForLang(loveCount, lang)}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -451,11 +448,25 @@ export function GallerySection({
             </button>
 
             <div
-              aria-live="polite"
+              onClick={(e) => e.stopPropagation()}
               style={{ transform: 'translate(-50%, 0) translateZ(0)' }}
-              className="pointer-events-none fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 z-[110] rounded-full border border-white/15 bg-black/60 px-4 py-1.5 text-sm font-medium tracking-wider text-white/95 tabular-nums md:backdrop-blur-md"
+              className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 z-[120] flex items-center gap-2.5"
             >
-              {counterText}
+              <span
+                aria-live="polite"
+                className="pointer-events-none rounded-full border border-white/15 bg-black/60 px-4 py-1.5 text-sm font-medium tracking-wider text-white/95 tabular-nums md:backdrop-blur-md"
+              >
+                {counterText}
+              </span>
+              <LoveButton
+                loved={likes.isLoved('gallery', activeItem.id)}
+                count={likes.getCount('gallery', activeItem.id)}
+                lang={lang}
+                variant="overlay"
+                compact
+                className="rounded-full px-3.5 py-1.5 text-sm"
+                onToggle={() => void likes.toggleLike('gallery', activeItem.id)}
+              />
             </div>
           </div>,
           document.body

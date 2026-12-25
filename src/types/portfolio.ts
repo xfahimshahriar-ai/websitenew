@@ -247,3 +247,6 @@ export interface SearchResultItem {
   categoryLabel: string;
   dateLabel: string;
 }
+
+export type LikeTargetType = 'post' | 'gallery' | 'video' | 'article';
+

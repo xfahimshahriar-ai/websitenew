@@ -342,6 +342,18 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidLikeCounter(data, itemKey) {
+      return data.keys().hasAll(['targetType', 'targetId', 'count', 'updatedAt'])
+        && data.keys().hasOnly(['targetType', 'targetId', 'count', 'updatedAt'])
+        && data.targetType in ['post', 'gallery', 'video', 'article']
+        && isValidId(data.targetId)
+        && itemKey == data.targetType + '_' + data.targetId
+        && data.count is int
+        && data.count >= 0
+        && data.count <= 10000000
+        && data.updatedAt is timestamp;
+    }
+
     // Admin registry (read-only for self-check; managed via Firebase Console)
     match /admins/{uid} {
       allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
@@ -602,6 +614,27 @@ service cloud.firestore {
         && isAdmin()
         && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
       allow delete: if isValidId(messageId) && isAdmin();
+    }
+
+    // Aggregate love counters for public content (strict atomic +/-1; no PII)
+    match /item_likes/{itemKey} {
+      allow get: if isValidId(itemKey);
+      allow list: if true;
+      allow create: if isValidId(itemKey)
+        && isValidLikeCounter(incoming(), itemKey)
+        && incoming().count == 1
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(itemKey)
+        && isValidLikeCounter(incoming(), itemKey)
+        && incoming().targetType == existing().targetType
+        && incoming().targetId == existing().targetId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['count', 'updatedAt'])
+        && (
+          incoming().count == existing().count + 1
+          || (existing().count > 0 && incoming().count == existing().count - 1)
+        );
+      allow delete: if isValidId(itemKey) && isAdmin();
     }
   }
 }

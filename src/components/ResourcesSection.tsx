@@ -10,6 +10,8 @@ import type { SiteTextsDoc } from '../data/siteTexts';
 import { isSafeHttpUrl, pickLocalized } from '../utils/portfolioLogic';
 import { CATEGORY_LABELS, getUiCopy } from '../i18n/copy';
 import { RichText } from './RichText';
+import { SectionHeading } from './SectionHeading';
+import { TagFilterBar } from './TagFilterBar';
 
 interface ResourcesSectionProps {
   resources: StudyResourceItem[];
@@ -55,48 +57,30 @@ export function ResourcesSection({ resources, lang, siteTexts }: ResourcesSectio
   return (
     <section
       id="resources"
-      className="border-b border-[#E2DDD2] bg-[#F5F2EB] py-16 sm:py-20 dark:border-slate-800/80 dark:bg-[#0D1117]"
+      className="border-b border-[#E2DDD2] bg-[#F5F2EB] py-10 sm:py-12 dark:border-slate-800/80 dark:bg-[#0D1117]"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-2xl space-y-2 text-center">
-          <h2 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50">
-            {copy.title}
-          </h2>
-          <p className="text-sm leading-[1.78] text-slate-600 sm:text-base dark:text-slate-400">
-            {copy.subtitle}
-          </p>
-        </div>
+        <SectionHeading title={copy.title} />
 
-        <div
-          role="tablist"
-          aria-label={lang === 'en' ? 'Study resource subject filter' : 'স্টাডি রিসোর্স বিষয় ফিল্টার'}
-          className="mt-6 flex flex-wrap items-center justify-center gap-1.5 border-b border-[#E2DDD2] pb-3.5 dark:border-slate-800"
-        >
-          {RESOURCE_SUBJECTS.map((subject) => {
-            const isActive = activeSubject === subject;
-            return (
-              <button
-                key={subject}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => setActiveSubject(subject)}
-                className={`whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-medium ${
-                  isActive ? 'btn-glass-tab-active' : 'btn-glass-tab'
-                }`}
-              >
-                {CATEGORY_LABELS.resourceSubject[subject][lang]}
-              </button>
-            );
-          })}
-        </div>
+        <TagFilterBar
+          className="mt-4"
+          items={RESOURCE_SUBJECTS.map((subject) => ({
+            id: subject,
+            label: CATEGORY_LABELS.resourceSubject[subject][lang],
+          }))}
+          activeId={activeSubject}
+          onSelect={(id) => setActiveSubject(id as ResourceSubjectKey)}
+          ariaLabel={lang === 'en' ? 'Study resource subject filter' : 'স্টাডি রিসোর্স বিষয় ফিল্টার'}
+          lang={lang}
+          variant="bordered"
+        />
 
         {filtered.length === 0 ? (
-          <div className="mt-8 rounded-xl border border-dashed border-[#D2CBBF] bg-[#FAF8F3] p-10 text-center dark:border-slate-700 dark:bg-[#11161F]">
+          <div className="mt-6 rounded-xl border border-dashed border-[#D2CBBF] bg-[#FAF8F3] p-8 text-center dark:border-slate-700 dark:bg-[#11161F]">
             <p className="text-sm text-slate-600 dark:text-slate-400">{copy.empty}</p>
           </div>
         ) : (
-          <div className="mt-8 grid gap-5 md:grid-cols-2">
+          <div className="mt-6 grid gap-4 sm:gap-5 md:grid-cols-2">
             {filtered.map((item) => {
               const title = pickLocalized(item.titleBn, item.titleEn, lang);
               const description = pickLocalized(item.descriptionBn, item.descriptionEn, lang);

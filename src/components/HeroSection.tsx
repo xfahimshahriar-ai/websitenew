@@ -33,9 +33,9 @@ export function HeroSection({
       id="top"
       className="border-b border-[#E2DDD2] bg-[#F5F2EB] dark:border-slate-800/80 dark:bg-[#0D1117]"
     >
-      <div className="mx-auto max-w-4xl px-4 py-10 text-center sm:px-6 md:py-14 lg:px-8 lg:py-16">
+      <div className="mx-auto max-w-4xl px-4 py-8 text-center sm:px-6 md:py-10 lg:px-8 lg:py-12">
         <div className="flex flex-col items-center">
-          <div className="relative mb-5 aspect-square w-36 overflow-hidden rounded-full border-4 border-[#FAF8F3] bg-gradient-to-br from-[#FAF8F3] via-blue-50/60 to-[#E8E3D8] shadow-lg ring-1 ring-[#DDD7CB] sm:w-44 md:w-52 dark:border-slate-800 dark:from-slate-800 dark:via-slate-900 dark:to-blue-950/60 dark:ring-slate-700">
+          <div className="relative mb-4 aspect-square w-32 overflow-hidden rounded-full border-4 border-[#FAF8F3] bg-gradient-to-br from-[#FAF8F3] via-blue-50/60 to-[#E8E3D8] shadow-lg ring-1 ring-[#DDD7CB] sm:w-40 md:w-44 dark:border-slate-800 dark:from-slate-800 dark:via-slate-900 dark:to-blue-950/60 dark:ring-slate-700">
             <SafeImage
               src={optimizeCloudinaryUrl(profile.avatarUrl, 520, true)}
               alt={name}
@@ -47,7 +47,7 @@ export function HeroSection({
             />
           </div>
 
-          <h1 className="text-[clamp(2.1rem,4.4vw,3.4rem)] font-semibold leading-[1.24] tracking-tight text-slate-900 dark:text-slate-50">
+          <h1 className="text-balance text-[clamp(2rem,4.2vw,3.2rem)] font-semibold leading-[1.32] tracking-tight text-slate-900 dark:text-slate-50">
             {name}
           </h1>
 
@@ -61,25 +61,25 @@ export function HeroSection({
           </div>
 
           {(shortBio || fullBio) && (
-            <div className="mt-5 w-full max-w-2xl space-y-3.5 rounded-2xl border border-[#E2DDD2]/80 bg-[#FAF8F3]/80 px-5 py-4 text-center sm:px-7 sm:py-5 dark:border-slate-800/80 dark:bg-[#11161F]/80">
+            <div className="mt-4 w-full max-w-2xl space-y-2.5 rounded-2xl border border-[#E2DDD2]/80 bg-[#FAF8F3]/80 px-5 py-3.5 text-center sm:px-6 sm:py-4 dark:border-slate-800/80 dark:bg-[#11161F]/80">
               {shortBio && (
-                <p className="text-[15px] leading-[1.82] text-slate-700 sm:text-base dark:text-slate-200/95">
+                <p className="text-[15px] leading-[1.78] text-slate-700 sm:text-base dark:text-slate-200/95">
                   <RichText text={shortBio} preserveNewlines />
                 </p>
               )}
 
               {fullBio && (
-                <p className="text-[15px] leading-[1.82] text-slate-600 sm:text-[15.5px] dark:text-slate-300">
+                <p className="text-[15px] leading-[1.78] text-slate-600 sm:text-[15.5px] dark:text-slate-300">
                   <RichText text={fullBio} preserveNewlines />
                 </p>
               )}
             </div>
           )}
 
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
             <a
               href="#contact"
-              className="btn-glass-primary inline-flex min-h-[44px] whitespace-nowrap items-center justify-center gap-2 rounded-xl px-5 py-2 text-sm font-medium"
+              className="btn-glass-primary inline-flex min-h-[42px] whitespace-nowrap items-center justify-center gap-2 rounded-xl px-5 py-2 text-sm font-medium"
             >
               <Mail className="h-4 w-4" aria-hidden="true" />
               {copy.primaryCta}
@@ -88,15 +88,15 @@ export function HeroSection({
             <button
               type="button"
               onClick={onOpenSearch}
-              className="btn-glass inline-flex min-h-[44px] whitespace-nowrap items-center justify-center gap-2 rounded-xl px-5 py-2 text-sm font-medium"
+              className="btn-glass inline-flex min-h-[42px] whitespace-nowrap items-center justify-center gap-2 rounded-xl px-5 py-2 text-sm font-medium"
             >
               <Search className="h-4 w-4" aria-hidden="true" />
               {copy.searchCta}
             </button>
           </div>
 
-          <div className="mt-7 w-full max-w-xl">
-            <p className="mb-3.5 text-center text-xs font-medium tracking-wide text-slate-500 dark:text-slate-400">
+          <div className="mt-5 w-full max-w-xl">
+            <p className="mb-2.5 text-center text-xs font-medium tracking-wide text-slate-500 dark:text-slate-400">
               {copy.socialsLabel}
             </p>
             <div className="flex items-center justify-center gap-3 sm:gap-4">

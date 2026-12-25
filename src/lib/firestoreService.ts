@@ -7,6 +7,7 @@ import {
   getDocs,
   limit,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -23,6 +24,7 @@ import type {
   FaqItem,
   GalleryItem,
   Language,
+  LikeTargetType,
   MilestoneItem,
   PostItem,
   SiteProfile,
@@ -1116,3 +1118,73 @@ export async function restoreBackupToDb(authorUid: string, payload: SiteBackupPa
   await batch.commit();
   return count;
 }
+
+const VALID_ITEM_ID_RE = /^[a-zA-Z0-9_-]{1,128}$/;
+
+export function makeLikeKey(targetType: LikeTargetType, targetId: string): string {
+  const safeId = targetId.trim().replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
+  return `${targetType}_${safeId}`;
+}
+
+export async function fetchItemLikesMap(): Promise<Record<string, number>> {
+  if (!db) return {};
+  try {
+    const q = query(collection(db, 'item_likes'), limit(200));
+    const snap = await getDocs(q);
+    const out: Record<string, number> = {};
+    snap.docs.forEach((d) => {
+      const rawCount = (d.data() as Record<string, unknown>).count;
+      if (typeof rawCount === 'number' && Number.isFinite(rawCount) && rawCount >= 0) {
+        out[d.id] = Math.floor(rawCount);
+      }
+    });
+    return out;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'item_likes');
+  }
+}
+
+export async function toggleItemLikeInDb(
+  targetType: LikeTargetType,
+  targetId: string,
+  shouldLike: boolean
+): Promise<number> {
+  const cleanId = targetId.trim();
+  if (!VALID_ITEM_ID_RE.test(cleanId)) {
+    throw new Error('Invalid item ID for like counter.');
+  }
+  const database = requireDb();
+  const key = makeLikeKey(targetType, cleanId);
+  const likeRef = doc(database, 'item_likes', key);
+
+  try {
+    return await runTransaction(database, async (tx) => {
+      const snap = await tx.get(likeRef);
+      if (!snap.exists()) {
+        if (!shouldLike) return 0;
+        tx.set(likeRef, {
+          targetType,
+          targetId: cleanId,
+          count: 1,
+          updatedAt: serverTimestamp(),
+        });
+        return 1;
+      }
+      const data = snap.data() as Record<string, unknown>;
+      const current =
+        typeof data.count === 'number' && Number.isFinite(data.count) && data.count >= 0
+          ? Math.floor(data.count)
+          : 0;
+      const next = shouldLike ? Math.min(10000000, current + 1) : Math.max(0, current - 1);
+      if (next === current) return current;
+      tx.update(likeRef, {
+        count: next,
+        updatedAt: serverTimestamp(),
+      });
+      return next;
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `item_likes/${key}`);
+  }
+}
+
