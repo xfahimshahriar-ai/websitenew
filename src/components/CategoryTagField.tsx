@@ -113,7 +113,7 @@ export function CategoryTagField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled}
-        className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-slate-900 focus:outline-none dark:border-slate-700 dark:bg-[#0A0D12] dark:text-slate-100 dark:focus:border-slate-200"
+        className="glass-input h-10 w-full rounded-lg px-3 text-sm text-slate-900 focus:outline-none dark:text-slate-100"
       >
         {options.map((opt) => (
           <option key={opt.id} value={opt.id}>
@@ -126,7 +126,7 @@ export function CategoryTagField({
       </select>
 
       {adding && (
-        <div className="rounded-xl border border-slate-300 bg-slate-100/70 p-3 dark:border-slate-700 dark:bg-slate-800/40">
+        <div className="glass-row rounded-xl p-3">
           <div className="grid gap-2 sm:grid-cols-2">
             <input
               type="text"
@@ -139,7 +139,7 @@ export function CategoryTagField({
                   void handleAdd();
                 }
               }}
-              className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-900 focus:border-slate-900 focus:outline-none dark:border-slate-700 dark:bg-[#0A0D12] dark:text-slate-100 dark:focus:border-slate-200"
+              className="glass-input h-9 w-full rounded-lg px-3 text-xs text-slate-900 focus:outline-none dark:text-slate-100"
             />
             <input
               type="text"
@@ -152,7 +152,7 @@ export function CategoryTagField({
                   void handleAdd();
                 }
               }}
-              className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-900 focus:border-slate-900 focus:outline-none dark:border-slate-700 dark:bg-[#0A0D12] dark:text-slate-100 dark:focus:border-slate-200"
+              className="glass-input h-9 w-full rounded-lg px-3 text-xs text-slate-900 focus:outline-none dark:text-slate-100"
             />
           </div>
           {inlineError && (
@@ -167,7 +167,7 @@ export function CategoryTagField({
                 setAdding(false);
                 setInlineError('');
               }}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-[#11161F] dark:text-slate-300"
+              className="btn-glass rounded-lg px-3 py-1.5 text-[11px] font-medium text-slate-700 dark:text-slate-200"
             >
               {isEn ? 'Cancel' : 'বাতিল'}
             </button>

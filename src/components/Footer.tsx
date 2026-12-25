@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { Language, SiteProfile } from '../types/portfolio';
 import type { SiteTextsDoc } from '../data/siteTexts';
 import { getUiCopy } from '../i18n/copy';
+import { pickLocalized } from '../utils/portfolioLogic';
 
 interface FooterProps {
   profile: SiteProfile;
@@ -18,6 +19,7 @@ export function Footer({
 }: FooterProps) {
   const year = new Date().getFullYear();
   const copy = getUiCopy(lang, siteTexts);
+  const displayName = pickLocalized(profile.nameBn, profile.nameEn, lang);
 
   const tapCountRef = useRef(0);
   const tapTimerRef = useRef<number | null>(null);
@@ -52,7 +54,7 @@ export function Footer({
           onClick={handleCopyrightTap}
           className="select-none text-sm text-slate-500 dark:text-slate-400"
         >
-          © {year} {profile.nameEn} · {copy.footer.rights}
+          © {year} {displayName} · {copy.footer.rights}
         </p>
       </div>
     </footer>

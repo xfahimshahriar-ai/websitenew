@@ -55,7 +55,7 @@ export function AdminCategoriesTab({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const inputClass =
-    'h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-900 focus:border-slate-900 focus:outline-none dark:border-slate-700 dark:bg-[#0A0D12] dark:text-slate-100 dark:focus:border-slate-200';
+    'glass-input h-9 w-full rounded-lg px-3 text-xs text-slate-900 focus:outline-none dark:text-slate-100';
 
   const allTab = getAllCategoryLabelsRaw(activeSection, siteTextsDraft);
   const allOptions = getSectionCategoryOptions(activeSection, siteTextsDraft, lang, {
@@ -84,7 +84,7 @@ export function AdminCategoriesTab({
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#11161F]">
+      <div className="glass-panel rounded-2xl p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             <h3 className="inline-flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
@@ -128,7 +128,7 @@ export function AdminCategoriesTab({
                 className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                   active
                     ? 'btn-glass-tab-active'
-                    : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-[#0A0D12] dark:text-slate-300 dark:hover:bg-slate-800'
+                    : 'btn-glass text-slate-700 dark:text-slate-200'
                 }`}
               >
                 {isEn ? tab.labelEn : tab.labelBn}
@@ -141,7 +141,7 @@ export function AdminCategoriesTab({
       {/* Add new custom tag */}
       <form
         onSubmit={handleAddTag}
-        className="space-y-3 rounded-2xl border border-slate-300 bg-slate-100/70 p-5 dark:border-slate-700 dark:bg-slate-800/40"
+        className="glass-panel space-y-3 rounded-2xl p-5"
       >
         <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100">
           {isEn ? 'Add New Custom Tag' : 'নতুন কাস্টম ট্যাগ যোগ করুন'}
@@ -178,14 +178,14 @@ export function AdminCategoriesTab({
       </form>
 
       {/* Default tags + "All" tab */}
-      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#11161F]">
+      <div className="glass-panel space-y-3 rounded-2xl p-5">
         <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100">
           {isEn ? 'Default Filter Tabs' : 'ডিফল্ট ট্যাগসমূহ (নাম পরিবর্তন বা লুকান)'}
         </h4>
 
         <div className="space-y-2.5">
           {/* Special "all" tab label */}
-          <div className="grid items-center gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 sm:grid-cols-[1fr_1fr_auto] dark:border-slate-800 dark:bg-[#0A0D12]/60">
+          <div className="glass-row grid items-center gap-2.5 rounded-xl p-3 sm:grid-cols-[1fr_1fr_auto]">
             <div>
               <span className="mb-1 block text-[10px] font-semibold text-slate-500 dark:text-slate-400">
                 {isEn ? '"All" tab (Bangla)' : '"সব" ট্যাব (বাংলা)'}
@@ -224,7 +224,7 @@ export function AdminCategoriesTab({
                   onUpdateSiteTexts(resetDefaultCategory(siteTextsDraft, activeSection, 'all'))
                 }
                 title={isEn ? 'Reset to default' : 'ডিফল্টে ফেরান'}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-35 dark:border-slate-700 dark:bg-[#11161F] dark:text-slate-300"
+                className="btn-glass inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-700 disabled:opacity-35 dark:text-slate-200"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -234,10 +234,8 @@ export function AdminCategoriesTab({
           {defaultOptions.map((opt) => (
             <div
               key={opt.id}
-              className={`grid items-center gap-2.5 rounded-xl border p-3 sm:grid-cols-[1fr_1fr_auto] ${
-                opt.isHidden
-                  ? 'border-dashed border-slate-300 bg-slate-100/70 opacity-75 dark:border-slate-700 dark:bg-slate-900/50'
-                  : 'border-slate-200/80 bg-slate-50/70 dark:border-slate-800 dark:bg-[#0A0D12]/60'
+              className={`glass-row grid items-center gap-2.5 rounded-xl p-3 sm:grid-cols-[1fr_1fr_auto] ${
+                opt.isHidden ? 'border-dashed opacity-70' : ''
               }`}
             >
               <div>
@@ -295,7 +293,7 @@ export function AdminCategoriesTab({
                       ? isEn ? 'Show tab' : 'দেখান'
                       : isEn ? 'Hide tab' : 'লুকান'
                   }
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-[#11161F] dark:text-slate-300"
+                  className="btn-glass inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-700 dark:text-slate-200"
                 >
                   {opt.isHidden ? (
                     <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
@@ -310,7 +308,7 @@ export function AdminCategoriesTab({
                     onUpdateSiteTexts(resetDefaultCategory(siteTextsDraft, activeSection, opt.id))
                   }
                   title={isEn ? 'Reset to default' : 'ডিফল্টে ফেরান'}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-35 dark:border-slate-700 dark:bg-[#11161F] dark:text-slate-300"
+                  className="btn-glass inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-700 disabled:opacity-35 dark:text-slate-200"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -321,14 +319,14 @@ export function AdminCategoriesTab({
       </div>
 
       {/* Custom added tags */}
-      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#11161F]">
+      <div className="glass-panel space-y-3 rounded-2xl p-5">
         <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100">
           {isEn
             ? `Your Custom Tags (${customOptions.length})`
             : `আপনার কাস্টম ট্যাগসমূহ (${customOptions.length})`}
         </h4>
         {customOptions.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-slate-200 p-5 text-center text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
+          <p className="glass-row rounded-xl border-dashed p-5 text-center text-xs text-slate-500 dark:text-slate-400">
             {isEn
               ? 'No custom tags yet for this section. Add one above or directly while posting.'
               : 'এই সেকশনে এখনো কোনো কাস্টম ট্যাগ নেই। উপর থেকে অথবা পোস্ট করার সময় সরাসরি যোগ করতে পারবেন।'}
@@ -338,7 +336,7 @@ export function AdminCategoriesTab({
             {customOptions.map((opt) => (
               <div
                 key={opt.id}
-                className="grid items-center gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 sm:grid-cols-[1fr_1fr_auto] dark:border-slate-800 dark:bg-[#0A0D12]/60"
+                className="glass-row grid items-center gap-2.5 rounded-xl p-3 sm:grid-cols-[1fr_1fr_auto]"
               >
                 <div>
                   <span className="mb-1 block text-[10px] font-semibold text-slate-900 dark:text-slate-100">
@@ -387,10 +385,10 @@ export function AdminCategoriesTab({
                     type="button"
                     onClick={() => handleDeleteCustom(opt.id)}
                     title={isEn ? 'Delete tag' : 'ট্যাগ মুছুন'}
-                    className={`inline-flex h-9 items-center justify-center rounded-lg border px-2.5 text-[11px] font-semibold transition-colors ${
+                    className={`inline-flex h-9 items-center justify-center rounded-lg px-2.5 text-[11px] font-semibold transition-colors ${
                       confirmDeleteId === opt.id
-                        ? 'border-red-500 bg-red-600 text-white hover:bg-red-700'
-                        : 'border-slate-200 bg-white text-red-600 hover:bg-red-50 dark:border-slate-700 dark:bg-[#11161F] dark:text-red-400 dark:hover:bg-red-950/30'
+                        ? 'border border-red-500 bg-red-600 text-white hover:bg-red-700'
+                        : 'btn-glass text-red-600 dark:text-red-400'
                     }`}
                   >
                     {confirmDeleteId === opt.id ? (

@@ -315,10 +315,10 @@ export function ImageResizeModal({
       onClick={onClose}
     >
       <div
-        className="animate-modal-in flex max-h-[95vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-[#11161F] dark:text-slate-100"
+        className="glass-modal animate-modal-in flex max-h-[95vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl text-slate-900 dark:text-slate-100"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5 dark:border-slate-800">
+        <div className="flex items-center justify-between border-b border-white/60 px-5 py-3.5 dark:border-white/10">
           <div className="flex items-center gap-2">
             <Crop className="h-5 w-5 text-slate-900 dark:text-slate-100" aria-hidden="true" />
             <div>
@@ -336,7 +336,7 @@ export function ImageResizeModal({
             type="button"
             onClick={onClose}
             aria-label={isEn ? 'Close image resizer' : 'রিসাইজ পপআপ বন্ধ করুন'}
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="btn-glass flex h-8 w-8 items-center justify-center rounded-lg text-slate-700 dark:text-slate-200"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -344,7 +344,7 @@ export function ImageResizeModal({
 
         <div className="grid flex-1 gap-5 overflow-y-auto p-5 lg:grid-cols-[1.25fr_1fr]">
           <div className="flex flex-col gap-3">
-            <div className="relative flex min-h-[260px] flex-1 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-100 p-3 dark:border-slate-800 dark:bg-[#0A0D12]">
+            <div className="glass-row relative flex min-h-[260px] flex-1 items-center justify-center overflow-hidden rounded-xl p-3">
               {loading ? (
                 <div className="flex items-center gap-2 text-xs text-slate-500">
                   <Loader2 className="h-4 w-4 animate-spin text-slate-900 dark:text-slate-100" aria-hidden="true" />
@@ -367,7 +367,7 @@ export function ImageResizeModal({
             </div>
 
             {encodedUrl && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-slate-800 dark:bg-[#0D1117]">
+              <div className="glass-row flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs">
                 <span className="tabular-nums text-slate-700 dark:text-slate-300">
                   {outDims.w}×{outDims.h} px ·{' '}
                   <strong
@@ -397,7 +397,7 @@ export function ImageResizeModal({
                   <button
                     type="button"
                     onClick={() => setShowCode((v) => !v)}
-                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                    className="btn-glass inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200"
                   >
                     <Code2 className="h-3 w-3" aria-hidden="true" />
                     {showCode ? (isEn ? 'Hide Code' : 'কোড লুকান') : isEn ? 'View Code' : 'কোড দেখুন'}
@@ -460,10 +460,10 @@ export function ImageResizeModal({
                       setOffsetX(0);
                       setOffsetY(0);
                     }}
-                    className={`rounded-lg border px-2 py-1.5 text-xs font-medium transition-colors ${
+                    className={`rounded-lg px-2 py-1.5 text-xs font-medium transition-colors ${
                       aspect === opt.id
                         ? 'btn-glass-tab-active'
-                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-[#0A0D12] dark:text-slate-300'
+                        : 'btn-glass text-slate-700 dark:text-slate-200'
                     }`}
                   >
                     {opt.label}
@@ -542,10 +542,10 @@ export function ImageResizeModal({
                     key={f.id}
                     type="button"
                     onClick={() => setFormat(f.id)}
-                    className={`rounded-lg border px-3 py-2 text-xs font-medium ${
+                    className={`rounded-lg px-3 py-2 text-xs font-medium ${
                       format === f.id
                         ? 'btn-glass-tab-active'
-                        : 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-[#0A0D12] dark:text-slate-300'
+                        : 'btn-glass text-slate-700 dark:text-slate-200'
                     }`}
                   >
                     {f.label}
@@ -562,11 +562,11 @@ export function ImageResizeModal({
               </p>
             )}
 
-            <div className="mt-auto flex items-center justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-800">
+            <div className="mt-auto flex items-center justify-end gap-2 border-t border-white/60 pt-4 dark:border-white/10">
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                className="btn-glass rounded-xl px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200"
               >
                 {isEn ? 'Cancel' : 'বাতিল'}
               </button>

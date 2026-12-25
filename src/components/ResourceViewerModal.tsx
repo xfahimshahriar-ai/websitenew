@@ -196,11 +196,24 @@ export function ResourceViewerModal({ resource, lang, onClose }: ResourceViewerM
       return;
     }
 
+    let isSameOriginOrLocal = rawDl.startsWith('blob:') || rawDl.startsWith('data:');
+    if (!isSameOriginOrLocal) {
+      try {
+        const parsed = new URL(rawDl, window.location.origin);
+        isSameOriginOrLocal = parsed.origin === window.location.origin;
+      } catch {
+        isSameOriginOrLocal = false;
+      }
+    }
+
     const a = document.createElement('a');
     a.href = rawDl;
-    a.download = filename;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
+    if (isSameOriginOrLocal) {
+      a.download = filename;
+    } else {
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+    }
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -345,8 +358,8 @@ export function ResourceViewerModal({ resource, lang, onClose }: ResourceViewerM
             <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-white/60 bg-[#f4efe4]/55 px-4 py-2.5 text-xs text-slate-700 sm:px-6 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300">
               <span>
                 {isEn
-                  ? 'If the preview looks blank, open in a new tab or download.'
-                  : 'প্রিভিউ লোড না হলে নতুন ট্যাবে খুলুন অথবা ডাউনলোড করুন।'}
+                  ? 'Mobile browsers may only show page 1 inline—open in a new tab or download for the full PDF.'
+                  : 'মোবাইল ব্রাউজারে অনেক সময় শুধু প্রথম পৃষ্ঠা দেখায়—সম্পূর্ণ পিডিএফ দেখতে নতুন ট্যাবে খুলুন অথবা ডাউনলোড করুন।'}
               </span>
               {previewItem.url && !isPdfDataUrl(previewItem.url) && (
                 <a
@@ -420,7 +433,7 @@ export function ResourceViewerModal({ resource, lang, onClose }: ResourceViewerM
                         <div className="min-w-0 flex-1">
                           <p
                             title={name}
-                            className="truncate text-[13px] font-semibold leading-snug text-slate-900 sm:text-[14.5px] dark:text-slate-100"
+                            className="line-clamp-2 break-words text-[13px] font-semibold leading-snug text-slate-900 sm:truncate sm:text-[14.5px] dark:text-slate-100"
                           >
                             {name}
                           </p>

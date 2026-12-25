@@ -110,6 +110,7 @@ import {
   type CustomizableSection,
 } from '../utils/customCategories';
 import { CATEGORY_LABELS } from '../i18n/copy';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { AdminCategoriesTab } from './AdminCategoriesTab';
 import { CategoryTagField } from './CategoryTagField';
 import { ImageUploadField } from './ImageUploadField';
@@ -214,6 +215,8 @@ export function AdminPanelModal({
   const isAuthorized = Boolean(
     user && user.email === ADMIN_EMAIL && user.emailVerified
   );
+
+  useBodyScrollLock(isOpen);
 
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
   const [categorySection, setCategorySection] = useState<CustomizableSection>('post');
@@ -1181,7 +1184,7 @@ export function AdminPanelModal({
     if (!parsed) return;
     setResourceForm((prev) => ({
       ...prev,
-      resourceType: prev.resourceType === 'software' ? 'pdf' : 'pdf',
+      resourceType: 'pdf',
       url: parsed.dataUrl,
       fileName: file.name,
       fileSizeLabel: parsed.sizeLabel,
@@ -1540,14 +1543,14 @@ export function AdminPanelModal({
   ];
 
   const inputClass =
-    'h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-slate-900 focus:outline-none dark:border-slate-700 dark:bg-[#0A0D12] dark:text-slate-100 dark:focus:border-slate-200';
+    'glass-input h-10 w-full rounded-lg px-3 text-sm text-slate-900 focus:outline-none dark:text-slate-100';
   const textareaClass =
-    'w-full rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-900 focus:border-slate-900 focus:outline-none dark:border-slate-700 dark:bg-[#0A0D12] dark:text-slate-100 dark:focus:border-slate-200';
+    'glass-input w-full rounded-lg p-3 text-sm text-slate-900 focus:outline-none dark:text-slate-100';
 
   const renderFilterBar = (placeholder: string) => (
     <div className="relative">
       <Search
-        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500 dark:text-slate-400"
         aria-hidden="true"
       />
       <input
@@ -1555,7 +1558,7 @@ export function AdminPanelModal({
         value={filterQuery}
         onChange={(e) => setFilterQuery(e.target.value)}
         placeholder={placeholder}
-        className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-xs text-slate-900 focus:border-slate-900 focus:outline-none dark:border-slate-700 dark:bg-[#0A0D12] dark:text-slate-100 dark:focus:border-slate-200 [&::-webkit-search-cancel-button]:hidden"
+        className="glass-input h-9 w-full rounded-lg pl-9 pr-3 text-xs text-slate-900 focus:outline-none dark:text-slate-100 [&::-webkit-search-cancel-button]:hidden"
       />
     </div>
   );
@@ -1578,7 +1581,7 @@ export function AdminPanelModal({
           className={`flex h-8 items-center gap-1 rounded-lg border px-2 text-[11px] font-medium ${
             published
               ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300'
-              : 'border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+              : 'btn-glass text-slate-700 dark:text-slate-300'
           }`}
         >
           {published ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
@@ -1590,7 +1593,7 @@ export function AdminPanelModal({
           type="button"
           aria-label={isEn ? 'Edit item' : 'এডিট করুন'}
           onClick={onEdit}
-          className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+          className="btn-glass flex h-8 w-8 items-center justify-center rounded-lg text-slate-800 dark:text-slate-200"
         >
           <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
@@ -1598,10 +1601,10 @@ export function AdminPanelModal({
           type="button"
           aria-label={confirming ? (isEn ? 'Confirm delete' : 'মুছে ফেলা নিশ্চিত করুন') : (isEn ? 'Delete item' : 'মুছুন')}
           onClick={() => handleDelete(col, id)}
-          className={`flex h-8 items-center justify-center gap-1 rounded-lg border px-2 text-[11px] font-semibold transition-colors ${
+          className={`flex h-8 items-center justify-center gap-1 rounded-lg px-2 text-[11px] font-semibold transition-colors ${
             confirming
-              ? 'border-red-600 bg-red-600 text-white'
-              : 'border-slate-200 text-red-600 hover:bg-red-50 dark:border-slate-700 dark:hover:bg-red-950/40'
+              ? 'border border-red-600 bg-red-600 text-white'
+              : 'btn-glass text-red-600 dark:text-red-400'
           }`}
         >
           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1616,19 +1619,19 @@ export function AdminPanelModal({
       role="dialog"
       aria-modal="true"
       aria-label={isEn ? 'Admin Panel' : 'এডমিন প্যানেল'}
-      className="fixed inset-0 z-50 flex h-screen w-screen flex-col overflow-hidden bg-white text-slate-900 dark:bg-[#0A0D12] dark:text-slate-100"
+      className="water-bg fixed inset-0 z-50 flex h-screen w-screen flex-col overflow-hidden text-slate-900 dark:text-slate-100"
     >
       {/* Top Full-Screen Command Header */}
-      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 sm:px-6 dark:border-slate-800 dark:bg-[#0D1117]">
+      <header className="glass-header flex shrink-0 items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950">
+          <div className="glass-avatar-ring flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-900 dark:text-slate-100">
             <ShieldCheck className="h-5 w-5" aria-hidden="true" />
           </div>
           <div className="min-w-0">
             <h2 className="truncate text-sm font-bold sm:text-base">
               {isEn ? 'Full-Screen Admin Workspace' : 'এডমিন প্যানেল (ফুল-স্ক্রিন ওয়ার্কস্পেস)'}
             </h2>
-            <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="truncate text-[11px] text-slate-600 dark:text-slate-400">
               {user ? user.email : isEn ? 'Protected Owner Access' : 'সংরক্ষিত এডমিন অ্যাক্সেস'}
             </p>
           </div>
@@ -1639,7 +1642,7 @@ export function AdminPanelModal({
             type="button"
             onClick={() => onSetLang(lang === 'bn' ? 'en' : 'bn')}
             aria-label={isEn ? 'Switch language to Bangla' : 'ভাষা ইংরেজিতে পরিবর্তন করুন'}
-            className="inline-flex h-8 min-w-[40px] shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-[11px] font-bold tracking-wide text-slate-800 transition-colors hover:border-slate-300 hover:bg-slate-100 dark:border-slate-700 dark:bg-[#0A0D12] dark:text-slate-100 dark:hover:bg-slate-800"
+            className="btn-glass inline-flex h-8 min-w-[40px] shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-2.5 text-[11px] font-bold tracking-wide text-slate-900 dark:text-slate-100"
           >
             {lang === 'bn' ? 'BN' : 'EN'}
           </button>
@@ -1648,7 +1651,7 @@ export function AdminPanelModal({
             type="button"
             onClick={onToggleTheme}
             aria-label={theme === 'dark' ? (isEn ? 'Light mode' : 'লাইট মোড') : (isEn ? 'Dark mode' : 'ডার্ক মোড')}
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="btn-glass flex h-8 w-8 items-center justify-center rounded-lg text-slate-700 dark:text-slate-200"
           >
             {theme === 'dark' ? (
               <Sun className="h-4 w-4 text-amber-400" aria-hidden="true" />
@@ -1676,7 +1679,7 @@ export function AdminPanelModal({
               onClick={handleSignOut}
               aria-label={isEn ? 'Sign Out' : 'লগ আউট'}
               title={isEn ? 'Sign Out' : 'লগ আউট'}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-100 sm:px-3 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="btn-glass inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-slate-800 sm:px-3 dark:text-slate-200"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">{isEn ? 'Sign Out' : 'লগ আউট'}</span>
@@ -1687,7 +1690,7 @@ export function AdminPanelModal({
             type="button"
             onClick={onClose}
             aria-label={isEn ? 'Close admin panel' : 'এডমিন প্যানেল বন্ধ করুন'}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
+            className="btn-glass-primary inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold"
           >
             <ExternalLink className="h-3.5 w-3.5 hidden sm:inline" aria-hidden="true" />
             <span className="hidden sm:inline">{isEn ? 'View Site' : 'সাইট দেখুন'}</span>
@@ -1701,8 +1704,8 @@ export function AdminPanelModal({
           <Loader2 className="h-7 w-7 animate-spin text-slate-900 dark:text-slate-100" aria-hidden="true" />
         </div>
       ) : !isAuthorized ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-4 bg-slate-50 px-6 text-center dark:bg-[#0A0D12]">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-200/80 text-slate-900 dark:bg-slate-800 dark:text-slate-100">
+        <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
+          <div className="glass-panel flex h-14 w-14 items-center justify-center rounded-2xl text-slate-900 dark:text-slate-100">
             <ShieldCheck className="h-8 w-8" aria-hidden="true" />
           </div>
           <h3 className="text-2xl font-bold">
@@ -1744,7 +1747,7 @@ export function AdminPanelModal({
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex min-h-[44px] items-center rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="btn-glass inline-flex min-h-[44px] items-center rounded-xl px-5 py-2.5 text-sm font-medium text-slate-800 dark:text-slate-200"
             >
               {isEn ? 'Back to Site' : 'ফিরে যান'}
             </button>
@@ -1755,7 +1758,7 @@ export function AdminPanelModal({
         </div>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-          <aside className="flex shrink-0 gap-1 overflow-x-auto border-b border-slate-200 bg-slate-50 p-3 md:w-60 md:flex-col md:overflow-y-auto md:border-b-0 md:border-r dark:border-slate-800 dark:bg-[#0D1117]">
+          <aside className="flex shrink-0 gap-1 overflow-x-auto border-b border-white/60 bg-[#f4efe4]/55 p-3 md:w-60 md:flex-col md:overflow-y-auto md:border-b-0 md:border-r dark:border-white/10 dark:bg-white/[0.03]">
             {tabs.map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.id;
@@ -1788,7 +1791,7 @@ export function AdminPanelModal({
               );
             })}
 
-            <div className="mt-auto hidden rounded-xl border border-slate-200 bg-white p-3 text-[11px] text-slate-600 md:block dark:border-slate-800 dark:bg-[#11161F] dark:text-slate-400">
+            <div className="glass-panel mt-auto hidden rounded-xl p-3 text-[11px] text-slate-700 md:block dark:text-slate-300">
               <div className="mb-1.5 flex items-center gap-1.5 font-semibold text-slate-900 dark:text-slate-200">
                 <Keyboard className="h-3.5 w-3.5" aria-hidden="true" />
                 {isEn ? 'Shortcuts' : 'শর্টকাট'}
@@ -1822,7 +1825,7 @@ export function AdminPanelModal({
             onFocusCapture={(e) => captureActiveField(e.target)}
             onMouseUpCapture={(e) => captureActiveField(e.target)}
             onKeyUpCapture={(e) => captureActiveField(e.target)}
-            className="min-h-0 flex-1 overflow-y-auto bg-slate-50/60 p-4 sm:p-6 lg:p-8 dark:bg-[#0A0D12]"
+            className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8"
           >
             <div className="mx-auto max-w-5xl space-y-6">
               {error && (
@@ -1839,7 +1842,7 @@ export function AdminPanelModal({
 
               {activeTab === 'overview' && (
                 <div className="space-y-6">
-                  <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#11161F]">
+                  <div className="glass-panel rounded-2xl p-6">
                     <h3 className="text-lg font-bold">
                       {isEn ? 'Quick Actions' : 'দ্রুত অ্যাকশন'}
                     </h3>
@@ -1870,7 +1873,7 @@ export function AdminPanelModal({
                             key={action.id}
                             type="button"
                             onClick={() => setActiveTab(action.id)}
-                            className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-left text-xs font-semibold text-slate-800 transition-colors hover:border-slate-900/40 hover:bg-slate-100 dark:border-slate-700 dark:bg-[#0A0D12] dark:text-slate-200 dark:hover:border-slate-400/60 dark:hover:bg-slate-800/70"
+                            className="btn-glass flex items-center gap-3 rounded-xl px-4 py-3.5 text-left text-xs font-semibold text-slate-900 dark:text-slate-100"
                           >
                             <Icon className="h-4 w-4 text-slate-900 dark:text-slate-100" aria-hidden="true" />
                             <span>{action.label}</span>
@@ -1880,7 +1883,7 @@ export function AdminPanelModal({
                     </div>
                   </div>
 
-                  <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#11161F]">
+                  <div className="glass-panel rounded-2xl p-6">
                     <h3 className="text-base font-bold">
                       {isEn ? 'Database Setup' : 'ডাটাবেস প্রাথমিক সেটআপ'}
                     </h3>
@@ -1901,7 +1904,7 @@ export function AdminPanelModal({
                     </button>
                   </div>
 
-                  <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#11161F]">
+                  <div className="glass-panel rounded-2xl p-6">
                     <h3 className="text-base font-bold">
                       {isEn ? 'Backup & Restore (JSON)' : 'ব্যাকআপ ও রিস্টোর (JSON)'}
                     </h3>
@@ -1915,7 +1918,7 @@ export function AdminPanelModal({
                         type="button"
                         disabled={busy}
                         onClick={handleExportBackup}
-                        className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 transition-colors hover:border-slate-900 hover:text-black disabled:opacity-60 dark:border-slate-700 dark:bg-[#0A0D12] dark:text-slate-100 dark:hover:border-slate-200 dark:hover:text-white"
+                        className="btn-glass inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-slate-900 disabled:opacity-60 dark:text-slate-100"
                       >
                         <Download className="h-4 w-4" aria-hidden="true" />
                         {isEn ? 'Export JSON Backup' : 'JSON ব্যাকআপ ডাউনলোড'}
@@ -1932,7 +1935,7 @@ export function AdminPanelModal({
                         type="button"
                         disabled={busy}
                         onClick={() => backupInputRef.current?.click()}
-                        className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 transition-colors hover:border-slate-900 hover:text-black disabled:opacity-60 dark:border-slate-700 dark:bg-[#0A0D12] dark:text-slate-100 dark:hover:border-slate-200 dark:hover:text-white"
+                        className="btn-glass inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-slate-900 disabled:opacity-60 dark:text-slate-100"
                       >
                         <Upload className="h-4 w-4" aria-hidden="true" />
                         {isEn ? 'Import & Restore JSON' : 'JSON ব্যাকআপ রিস্টোর'}
@@ -1940,7 +1943,7 @@ export function AdminPanelModal({
                     </div>
                   </div>
 
-                  <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#11161F]">
+                  <div className="glass-panel rounded-2xl p-6">
                     <h3 className="flex items-center gap-2 text-base font-bold">
                       <Keyboard className="h-4 w-4 text-slate-900 dark:text-slate-100" aria-hidden="true" />
                       {isEn ? 'Hidden Access & Keyboard Shortcuts' : 'হাইড করা এডমিন অ্যাক্সেস ও শর্টকাট'}
@@ -1960,7 +1963,7 @@ export function AdminPanelModal({
               {activeTab === 'profile' && (
                 <form
                   onSubmit={handleSaveProfile}
-                  className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#11161F]"
+                  className="space-y-6 glass-panel rounded-2xl p-6"
                 >
                   <ImageUploadField
                     label={isEn ? 'Profile Image (1:1 Ratio — Upload, Crop & Encode)' : 'প্রোফাইল ছবি (১:১ সাইজ — আপলোড, ক্রপ ও কোড)'}
@@ -2063,7 +2066,7 @@ export function AdminPanelModal({
 
               {activeTab === 'texts' && (
                 <form onSubmit={handleSaveSiteTexts} className="space-y-6">
-                  <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#11161F]">
+                  <div className="flex flex-wrap items-center justify-between gap-4 glass-panel rounded-2xl p-5">
                     <div>
                       <h3 className="text-lg font-bold">
                         {isEn ? 'All Website Texts (Bangla & English)' : 'ওয়েবসাইটের সকল লেখা (বাংলা ও ইংরেজি)'}
@@ -2078,7 +2081,7 @@ export function AdminPanelModal({
                       <button
                         type="button"
                         onClick={handleResetSiteTexts}
-                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-[#0A0D12] dark:text-slate-200 dark:hover:bg-slate-800"
+                        className="btn-glass inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200"
                       >
                         <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                         {isEn ? 'Reset Defaults' : 'ডিফল্টে রিসেট'}
@@ -2099,7 +2102,7 @@ export function AdminPanelModal({
                     return (
                       <div
                         key={group.id}
-                        className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#11161F]"
+                        className="space-y-4 glass-panel rounded-2xl p-5"
                       >
                         <h4 className="border-b border-slate-200 pb-2.5 text-sm font-bold text-slate-900 dark:border-slate-800 dark:text-slate-100">
                           {isEn ? group.labelEn : group.labelBn}
@@ -2189,7 +2192,7 @@ export function AdminPanelModal({
 
               {activeTab === 'posts' && (
                 <div className="space-y-6">
-                  <form onSubmit={handleSavePost} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#11161F]">
+                  <form onSubmit={handleSavePost} className="space-y-4 glass-panel rounded-2xl p-5">
                     <div className="flex items-center justify-between">
                       <h3 className="text-sm font-bold">
                         {editingPostId ? (isEn ? 'Edit Post' : 'পোস্ট এডিট করুন') : (isEn ? 'Add New Post' : 'নতুন পোস্ট যোগ করুন')}
@@ -2250,7 +2253,7 @@ export function AdminPanelModal({
 
                   <div className="space-y-2">
                     {filteredPosts.map((post) => (
-                      <div key={post.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#11161F]">
+                      <div key={post.id} className="glass-row flex items-center justify-between gap-3 rounded-xl p-4">
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold">{isEn ? post.titleEn : post.titleBn}</p>
                           <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -2277,7 +2280,7 @@ export function AdminPanelModal({
 
               {activeTab === 'gallery' && (
                 <div className="space-y-6">
-                  <form onSubmit={handleSaveGallery} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#11161F]">
+                  <form onSubmit={handleSaveGallery} className="space-y-4 glass-panel rounded-2xl p-5">
                     <div className="flex items-center justify-between">
                       <h3 className="text-sm font-bold">
                         {editingGalleryId ? (isEn ? 'Edit Photo' : 'ছবি এডিট করুন') : (isEn ? 'Add Photo' : 'নতুন ছবি যোগ করুন')}
@@ -2337,7 +2340,7 @@ export function AdminPanelModal({
 
                   <div className="space-y-2">
                     {filteredGallery.map((item) => (
-                      <div key={item.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#11161F]">
+                      <div key={item.id} className="glass-row flex items-center justify-between gap-3 rounded-xl p-4">
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold">{isEn ? item.titleEn : item.titleBn}</p>
                           <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -2368,7 +2371,7 @@ export function AdminPanelModal({
 
               {activeTab === 'videos' && (
                 <div className="space-y-6">
-                  <form onSubmit={handleSaveVideo} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#11161F]">
+                  <form onSubmit={handleSaveVideo} className="space-y-4 glass-panel rounded-2xl p-5">
                     <div className="flex items-center justify-between">
                       <h3 className="text-sm font-bold">
                         {editingVideoId ? (isEn ? 'Edit Video' : 'ভিডিও এডিট করুন') : (isEn ? 'Add Video' : 'নতুন ভিডিও যোগ করুন')}
@@ -2421,7 +2424,7 @@ export function AdminPanelModal({
 
                   <div className="space-y-2">
                     {filteredVideos.map((video) => (
-                      <div key={video.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#11161F]">
+                      <div key={video.id} className="glass-row flex items-center justify-between gap-3 rounded-xl p-4">
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold">{isEn ? video.titleEn : video.titleBn}</p>
                           <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -2450,7 +2453,7 @@ export function AdminPanelModal({
 
               {activeTab === 'articles' && (
                 <div className="space-y-6">
-                  <form onSubmit={handleSaveArticle} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#11161F]">
+                  <form onSubmit={handleSaveArticle} className="space-y-4 glass-panel rounded-2xl p-5">
                     <div className="flex items-center justify-between">
                       <h3 className="text-sm font-bold">
                         {editingArticleId ? (isEn ? 'Edit Article' : 'আর্টিকেল এডিট করুন') : (isEn ? 'Add Article' : 'নতুন আর্টিকেল যোগ করুন')}
@@ -2510,7 +2513,7 @@ export function AdminPanelModal({
 
                   <div className="space-y-2">
                     {filteredArticles.map((article) => (
-                      <div key={article.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#11161F]">
+                      <div key={article.id} className="glass-row flex items-center justify-between gap-3 rounded-xl p-4">
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold">{isEn ? article.titleEn : article.titleBn}</p>
                           <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -2541,7 +2544,7 @@ export function AdminPanelModal({
 
               {activeTab === 'guides' && (
                 <div className="space-y-6">
-                  <form onSubmit={handleSaveCareGuide} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#11161F]">
+                  <form onSubmit={handleSaveCareGuide} className="space-y-4 glass-panel rounded-2xl p-5">
                     <div className="flex items-center justify-between">
                       <h3 className="text-sm font-bold">
                         {editingGuideId
@@ -2586,7 +2589,7 @@ export function AdminPanelModal({
 
                   <div className="space-y-2">
                     {filteredGuides.map((guide) => (
-                      <div key={guide.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#11161F]">
+                      <div key={guide.id} className="glass-row flex items-center justify-between gap-3 rounded-xl p-4">
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold">{isEn ? guide.titleEn : guide.titleBn}</p>
                           <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -2617,7 +2620,7 @@ export function AdminPanelModal({
 
               {activeTab === 'resources' && (
                 <div className="space-y-6">
-                  <form onSubmit={handleSaveResource} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#11161F]">
+                  <form onSubmit={handleSaveResource} className="space-y-4 glass-panel rounded-2xl p-5">
                     <div className="flex items-center justify-between">
                       <h3 className="text-sm font-bold">
                         {editingResourceId
@@ -2653,7 +2656,7 @@ export function AdminPanelModal({
                     </div>
 
                     {/* Primary File / Link & PDF Upload */}
-                    <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-[#0D1117]">
+                    <div className="glass-row space-y-3 rounded-xl p-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                           {isEn ? 'Primary File / Link' : 'মূল ফাইল / লিংক'}
@@ -2671,7 +2674,7 @@ export function AdminPanelModal({
                       </div>
 
                       {isPdfDataUrl(resourceForm.url) ? (
-                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-[#11161F]">
+                        <div className="glass-row flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs">
                           <div className="flex min-w-0 items-center gap-2 text-slate-900 dark:text-slate-100">
                             <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
                             <span className="truncate font-medium">
@@ -2745,7 +2748,7 @@ export function AdminPanelModal({
                     </div>
 
                     {/* Sub-resources inside the same popup */}
-                    <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-[#0D1117]">
+                    <div className="glass-row space-y-3 rounded-xl p-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
@@ -2774,7 +2777,7 @@ export function AdminPanelModal({
                           {resourceForm.attachments.map((att, idx) => (
                             <div
                               key={att.id}
-                              className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-[#11161F]"
+                              className="glass-row space-y-2.5 rounded-xl p-3"
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
@@ -2786,7 +2789,7 @@ export function AdminPanelModal({
                                     disabled={idx === 0}
                                     aria-label={isEn ? 'Move up' : 'উপরে নিন'}
                                     onClick={() => handleMoveAttachment(idx, -1)}
-                                    className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 text-slate-600 hover:text-black disabled:opacity-35 dark:border-slate-700 dark:text-slate-400 dark:hover:text-white"
+                                    className="btn-glass inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-700 disabled:opacity-35 dark:text-slate-300"
                                   >
                                     <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
                                   </button>
@@ -2795,7 +2798,7 @@ export function AdminPanelModal({
                                     disabled={idx === resourceForm.attachments.length - 1}
                                     aria-label={isEn ? 'Move down' : 'নিচে নিন'}
                                     onClick={() => handleMoveAttachment(idx, 1)}
-                                    className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 text-slate-600 hover:text-black disabled:opacity-35 dark:border-slate-700 dark:text-slate-400 dark:hover:text-white"
+                                    className="btn-glass inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-700 disabled:opacity-35 dark:text-slate-300"
                                   >
                                     <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
                                   </button>
@@ -2818,7 +2821,7 @@ export function AdminPanelModal({
                                         attachments: p.attachments.filter((item) => item.id !== att.id),
                                       }))
                                     }
-                                    className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 text-slate-600 hover:text-black dark:border-slate-700 dark:text-slate-400 dark:hover:text-white"
+                                    className="btn-glass inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-700 dark:text-slate-300"
                                   >
                                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                                   </button>
@@ -2891,7 +2894,7 @@ export function AdminPanelModal({
                               </div>
 
                               {isPdfDataUrl(att.url) ? (
-                                <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-[#0D1117]">
+                                <div className="glass-row flex items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-xs">
                                   <span className="inline-flex items-center gap-1.5 font-medium text-slate-900 dark:text-slate-100">
                                     <FileText className="h-3.5 w-3.5" aria-hidden="true" />
                                     {isEn ? 'Uploaded PDF attached' : 'আপলোডকৃত PDF যুক্ত আছে'}
@@ -2965,7 +2968,7 @@ export function AdminPanelModal({
                           placeholder="Order"
                           value={resourceForm.sortOrder}
                           onChange={(e) => setResourceForm((p) => ({ ...p, sortOrder: Number(e.target.value) }))}
-                          className="w-24 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-slate-900 focus:outline-none dark:border-slate-700 dark:bg-[#0D1117] dark:text-slate-100 dark:focus:border-slate-200"
+                          className="glass-input w-24 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none dark:text-slate-100"
                         />
                       </div>
                       <button type="submit" disabled={busy} className="btn-glass-primary inline-flex items-center gap-1.5 rounded-xl px-5 py-2 text-xs font-semibold disabled:opacity-60">
@@ -2982,7 +2985,7 @@ export function AdminPanelModal({
                       const extraCount = Array.isArray(res.attachments) ? res.attachments.length : 0;
                       const totalItems = (res.url || res.downloadUrl ? 1 : 0) + extraCount;
                       return (
-                        <div key={res.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#11161F]">
+                        <div key={res.id} className="glass-row flex items-center justify-between gap-3 rounded-xl p-4">
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-semibold">{isEn ? res.titleEn : res.titleBn}</p>
                             <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-slate-500 dark:text-slate-400">
@@ -3035,7 +3038,7 @@ export function AdminPanelModal({
 
               {activeTab === 'milestones' && (
                 <div className="space-y-6">
-                  <form onSubmit={handleSaveMilestone} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#11161F]">
+                  <form onSubmit={handleSaveMilestone} className="space-y-4 glass-panel rounded-2xl p-5">
                     <div className="flex items-center justify-between">
                       <h3 className="text-sm font-bold">
                         {editingMilestoneId
@@ -3081,7 +3084,7 @@ export function AdminPanelModal({
 
                   <div className="space-y-2">
                     {filteredMilestones.map((item) => (
-                      <div key={item.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#11161F]">
+                      <div key={item.id} className="glass-row flex items-center justify-between gap-3 rounded-xl p-4">
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold">{isEn ? item.titleEn : item.titleBn}</p>
                           <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -3112,7 +3115,7 @@ export function AdminPanelModal({
 
               {activeTab === 'faqs' && (
                 <div className="space-y-6">
-                  <form onSubmit={handleSaveFaq} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#11161F]">
+                  <form onSubmit={handleSaveFaq} className="space-y-4 glass-panel rounded-2xl p-5">
                     <div className="flex items-center justify-between">
                       <h3 className="text-sm font-bold">
                         {editingFaqId ? (isEn ? 'Edit FAQ' : 'প্রশ্নোত্তর এডিট করুন') : (isEn ? 'Add FAQ' : 'নতুন প্রশ্নোত্তর যোগ করুন')}
@@ -3146,7 +3149,7 @@ export function AdminPanelModal({
 
                   <div className="space-y-2">
                     {filteredFaqs.map((faq) => (
-                      <div key={faq.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#11161F]">
+                      <div key={faq.id} className="glass-row flex items-center justify-between gap-3 rounded-xl p-4">
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold">{isEn ? faq.questionEn : faq.questionBn}</p>
                           <p className="truncate text-xs text-slate-500 dark:text-slate-400">
@@ -3175,7 +3178,7 @@ export function AdminPanelModal({
                   {renderFilterBar(isEn ? 'Filter messages...' : 'বার্তা খুঁজুন...')}
 
                   {filteredMessages.length === 0 ? (
-                    <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-[#11161F]">
+                    <div className="glass-panel rounded-2xl border-dashed p-12 text-center text-sm text-slate-600 dark:text-slate-400">
                       {isEn ? 'No contact messages yet.' : 'এখনো কোনো বার্তা আসেনি।'}
                     </div>
                   ) : (
@@ -3184,10 +3187,10 @@ export function AdminPanelModal({
                       return (
                         <div
                           key={msg.id}
-                          className={`rounded-2xl border bg-white p-5 dark:bg-[#11161F] ${
+                          className={`glass-panel rounded-2xl p-5 ${
                             msg.read
-                              ? 'border-slate-200 dark:border-slate-800'
-                              : 'border-slate-400 bg-slate-100/70 dark:border-slate-500 dark:bg-slate-800/40'
+                              ? 'opacity-90'
+                              : 'ring-1 ring-slate-900/20 dark:ring-white/25'
                           }`}
                         >
                           <div className="flex flex-wrap items-start justify-between gap-2">
@@ -3202,7 +3205,7 @@ export function AdminPanelModal({
                               <button
                                 type="button"
                                 onClick={() => handleToggleMsgRead(msg)}
-                                className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-xs hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+                                className="btn-glass inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs"
                               >
                                 {msg.read ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                                 {msg.read ? (isEn ? 'Unread' : 'অপঠিত') : (isEn ? 'Mark Read' : 'পড়া হয়েছে')}
@@ -3211,10 +3214,10 @@ export function AdminPanelModal({
                                 type="button"
                                 onClick={() => handleDelete('messages', msg.id)}
                                 aria-label="Delete message"
-                                className={`flex h-8 items-center justify-center gap-1 rounded-lg border px-2 text-xs font-semibold ${
+                                className={`flex h-8 items-center justify-center gap-1 rounded-lg px-2 text-xs font-semibold ${
                                   confirming
-                                    ? 'border-red-600 bg-red-600 text-white'
-                                    : 'border-slate-200 text-red-600 hover:bg-red-50 dark:border-slate-700 dark:hover:bg-red-950/40'
+                                    ? 'border border-red-600 bg-red-600 text-white'
+                                    : 'btn-glass text-red-600 dark:text-red-400'
                                 }`}
                               >
                                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -3255,17 +3258,17 @@ export function AdminPanelModal({
                   <Link2 className="h-4 w-4 text-slate-900 dark:text-slate-100" aria-hidden="true" />
                   {isEn ? 'Insert Hyperlink' : 'হাইপারলিংক যুক্ত করুন'}
                 </h3>
-                <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                   {isEn
-                    ? 'The text will turn premium blue and become clickable anywhere on your site.'
-                    : 'এই লেখাটি ওয়েবসাইটে প্রিমিয়াম নীল রঙে ক্লিকেবল হাইপারলিংক হিসেবে দেখাবে।'}
+                    ? 'The text will become a bold underlined clickable link anywhere on your site.'
+                    : 'এই লেখাটি ওয়েবসাইটে আন্ডারলাইনসহ ক্লিকেবল হাইপারলিংক হিসেবে দেখাবে।'}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setLinkModalOpen(false)}
                 aria-label={isEn ? 'Close' : 'বন্ধ করুন'}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-800"
+                className="btn-glass flex h-8 w-8 items-center justify-center rounded-lg text-slate-700 dark:text-slate-200"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -3284,7 +3287,7 @@ export function AdminPanelModal({
                 value={linkLabelInput}
                 onChange={(e) => setLinkLabelInput(e.target.value)}
                 placeholder={isEn ? 'e.g., Read full guideline' : 'যেমন: বিস্তারিত দেখুন'}
-                className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/15 dark:border-slate-700 dark:bg-[#0A0D12] dark:text-slate-100 dark:focus:border-slate-200 dark:focus:ring-slate-200/20"
+                className="glass-input h-10 w-full rounded-lg px-3 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-400"
               />
             </div>
 
@@ -3305,7 +3308,7 @@ export function AdminPanelModal({
                   if (linkError) setLinkError('');
                 }}
                 placeholder="https://example.com"
-                className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/15 dark:border-slate-700 dark:bg-[#0A0D12] dark:text-slate-100 dark:focus:border-slate-200 dark:focus:ring-slate-200/20"
+                className="glass-input h-10 w-full rounded-lg px-3 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-400"
               />
               {linkError && (
                 <p className="text-xs text-red-600 dark:text-red-400">{linkError}</p>
@@ -3316,7 +3319,7 @@ export function AdminPanelModal({
               <button
                 type="button"
                 onClick={() => setLinkModalOpen(false)}
-                className="inline-flex h-9 items-center rounded-lg border border-slate-200 px-3.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                className="btn-glass inline-flex h-9 items-center rounded-xl px-3.5 text-xs font-medium text-slate-800 dark:text-slate-200"
               >
                 {isEn ? 'Cancel' : 'বাতিল'}
               </button>

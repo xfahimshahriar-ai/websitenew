@@ -41,12 +41,19 @@ function buildPreviewText(raw: string, maxChars: number, maxLines: number): {
     };
   }
 
-  // Find a safe cut point near maxChars that is not inside a markdown link `[...](...)`
+  // Find a safe cut point near maxChars that is not inside a markdown link `[...](...)` or `**bold**` span
   let cut = maxChars;
-  const lastOpenBracket = candidate.lastIndexOf('[', cut);
-  const lastCloseParen = candidate.lastIndexOf(')', cut);
-  if (lastOpenBracket !== -1 && lastOpenBracket > lastCloseParen) {
-    cut = lastOpenBracket;
+
+  const linkRegex = /\[[^\]]+\]\([^)]+\)/g;
+  let linkMatch: RegExpExecArray | null;
+  while ((linkMatch = linkRegex.exec(candidate)) !== null) {
+    const start = linkMatch.index;
+    const end = start + linkMatch[0].length;
+    if (cut > start && cut < end) {
+      cut = start;
+      break;
+    }
+    if (start >= cut) break;
   }
 
   const lastSpace = candidate.lastIndexOf(' ', cut);
@@ -57,8 +64,20 @@ function buildPreviewText(raw: string, maxChars: number, maxLines: number): {
   }
 
   let sliced = candidate.slice(0, cut).trimEnd();
+
+  // If cutting left an unclosed `**` bold marker, back up to before that opening `**`
+  const boldMarkers = sliced.match(/\*\*/g);
+  if (boldMarkers && boldMarkers.length % 2 === 1) {
+    const lastBoldOpen = sliced.lastIndexOf('**');
+    if (lastBoldOpen > 0) {
+      sliced = sliced.slice(0, lastBoldOpen).trimEnd();
+    } else {
+      sliced = sliced.replace(/\*\*+$/, '').trimEnd();
+    }
+  }
+
   // Clean up dangling punctuation/asterisks at the end before ellipsis
-  sliced = sliced.replace(/[,;:\-–—]+$/, '').trimEnd();
+  sliced = sliced.replace(/[,;:\-–—*]+$/, '').trimEnd();
 
   return {
     preview: sliced,

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { BookOpen, Eye, FileText, Link2, Package, Presentation } from 'lucide-react';
 import type {
   Language,
@@ -22,6 +22,8 @@ interface ResourcesSectionProps {
   resources: StudyResourceItem[];
   lang: Language;
   siteTexts?: SiteTextsDoc;
+  focusedId?: string | null;
+  onClearFocus?: () => void;
 }
 
 const RESOURCE_SUBJECTS: ResourceSubjectKey[] = [
@@ -48,12 +50,36 @@ function ResourceIcon({ type }: { type: ResourceTypeKey }) {
   }
 }
 
-export function ResourcesSection({ resources, lang, siteTexts }: ResourcesSectionProps) {
+export function ResourcesSection({
+  resources,
+  lang,
+  siteTexts,
+  focusedId,
+  onClearFocus,
+}: ResourcesSectionProps) {
   const [activeSubject, setActiveSubject] = useState<ResourceSubjectKey>('all');
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
   const [activeResource, setActiveResource] = useState<StudyResourceItem | null>(null);
   const ui = getUiCopy(lang, siteTexts);
   const copy = ui.resources;
+
+  useEffect(() => {
+    if (!focusedId) return;
+    const match = resources.find((item) => item.id === focusedId);
+    if (!match) {
+      onClearFocus?.();
+      return;
+    }
+    setActiveSubject('all');
+    const timer = window.setTimeout(() => {
+      document
+        .getElementById(`item-resource-${focusedId}`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setActiveResource(match);
+      onClearFocus?.();
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [focusedId, resources, onClearFocus]);
 
   const filtered = useMemo(() => {
     if (activeSubject === 'all') return resources;

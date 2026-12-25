@@ -201,10 +201,10 @@ export function VideosSection({
           onClick={() => setActiveVideo(null)}
         >
           <div
-            className="animate-modal-in flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-white/20 bg-[#0b1017]/88 text-slate-100 shadow-2xl backdrop-blur-xl"
+            className="animate-modal-in flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-white/25 bg-[linear-gradient(155deg,rgba(20,24,31,0.92)_0%,rgba(11,14,19,0.96)_100%)] text-slate-100 shadow-[inset_0_1.5px_1px_rgba(255,255,255,0.22),inset_0_-1px_1px_rgba(255,255,255,0.06),0_28px_72px_-16px_rgba(0,0,0,0.72)] md:bg-[linear-gradient(155deg,rgba(20,24,31,0.78)_0%,rgba(11,14,19,0.88)_100%)] md:backdrop-blur-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-4 border-b border-white/12 bg-white/[0.03] px-5 py-4">
+            <div className="flex items-start justify-between gap-4 border-b border-white/15 bg-white/[0.04] px-5 py-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
               <div className="min-w-0 flex-1">
                 <p className="text-xs text-slate-300">
                   {resolveItemCategoryLabel('video', activeVideo.id, activeVideo.category, siteTexts, lang)} ·{' '}
@@ -227,7 +227,7 @@ export function VideosSection({
                   type="button"
                   onClick={() => setActiveVideo(null)}
                   aria-label={copy.close}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/[0.08] text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-colors hover:bg-white/[0.16] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-200"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/28 bg-[linear-gradient(155deg,rgba(255,255,255,0.18)_0%,rgba(255,255,255,0.06)_100%)] text-slate-100 shadow-[inset_0_1.5px_1px_rgba(255,255,255,0.3),inset_0_-1px_1px_rgba(0,0,0,0.22),0_6px_16px_-6px_rgba(0,0,0,0.45)] transition-[transform,background-color] duration-150 hover:-translate-y-px hover:bg-white/[0.2] hover:text-white active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-200"
                 >
                   <X className="h-5 w-5" aria-hidden="true" />
                 </button>

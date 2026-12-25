@@ -112,7 +112,7 @@ export function TagFilterBar({
     for (let i = row2Start; i <= row2End; i += 1) {
       const w = nodes[i]!.offsetWidth;
       const nextWidth = row2Width === 0 ? w : row2Width + gap + w;
-      if (i === row2Start || nextWidth + gap + MORE_BUTTON_RESERVE_PX <= availableWidth) {
+      if (nextWidth + gap + MORE_BUTTON_RESERVE_PX <= availableWidth) {
         row2Width = nextWidth;
         keptEnd = i;
       } else {
@@ -151,9 +151,7 @@ export function TagFilterBar({
 
   const buttonPadding = 'px-3 py-2 sm:px-4';
   const containerClass =
-    variant === 'glass'
-      ? 'glass-tablist flex w-full flex-wrap items-center justify-center gap-1.5 rounded-xl p-1.5 sm:gap-2'
-      : 'glass-tablist flex w-full flex-wrap items-center justify-center gap-1.5 rounded-xl p-1.5 sm:gap-2';
+    'glass-tablist flex w-full flex-wrap items-center justify-center gap-1.5 rounded-xl p-1.5 sm:gap-2';
 
   const moreLabel = lang === 'en' ? 'More' : 'আরও';
   const lessLabel = lang === 'en' ? 'Less' : 'কম দেখুন';

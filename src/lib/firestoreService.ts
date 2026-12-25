@@ -151,9 +151,12 @@ export async function fetchPublicProfile(): Promise<SiteProfile | null> {
       tiktokUrl: String(data.tiktokUrl ?? DEFAULT_PROFILE.tiktokUrl),
       youtubeUrl: String(data.youtubeUrl ?? DEFAULT_PROFILE.youtubeUrl),
       xUrl: String(data.xUrl ?? DEFAULT_PROFILE.xUrl),
-      messengerUrl: String(data.messengerUrl || DEFAULT_PROFILE.messengerUrl),
-      whatsappUrl: String(data.whatsappUrl || DEFAULT_PROFILE.whatsappUrl),
-      telegramUrl: String(data.telegramUrl || DEFAULT_PROFILE.telegramUrl),
+      messengerUrl:
+        typeof data.messengerUrl === 'string' ? data.messengerUrl : DEFAULT_PROFILE.messengerUrl,
+      whatsappUrl:
+        typeof data.whatsappUrl === 'string' ? data.whatsappUrl : DEFAULT_PROFILE.whatsappUrl,
+      telegramUrl:
+        typeof data.telegramUrl === 'string' ? data.telegramUrl : DEFAULT_PROFILE.telegramUrl,
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, path);
@@ -197,8 +200,8 @@ export async function fetchCollection<T>(
   try {
     const ref = collection(db, name);
     const q = includeDrafts
-      ? query(ref, limit(50))
-      : query(ref, where('published', '==', true), limit(50));
+      ? query(ref, limit(200))
+      : query(ref, where('published', '==', true), limit(200));
     const snap = await getDocs(q);
     return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Record<string, unknown>) }) as T);
   } catch (error) {
@@ -1005,169 +1008,209 @@ export async function restoreBackupToDb(authorUid: string, payload: SiteBackupPa
 
   (payload.posts ?? []).slice(0, 40).forEach((p, i) => {
     const id = sanitizeDocId(p.id, 'post', i);
-    batch.set(doc(database, 'posts', id), {
-      category: p.category,
-      titleBn: String(p.titleBn || p.titleEn || '').slice(0, 240),
-      titleEn: String(p.titleEn || p.titleBn || '').slice(0, 240),
-      contentBn: String(p.contentBn || p.contentEn || '').slice(0, 4000),
-      contentEn: String(p.contentEn || p.contentBn || '').slice(0, 4000),
-      dateLabelBn: String(p.dateLabelBn ?? '').slice(0, 80),
-      dateLabelEn: String(p.dateLabelEn ?? '').slice(0, 80),
-      imageUrl: sanitizeImageField(p.imageUrl),
-      published: p.published !== false,
-      authorUid,
-      createdAt: ts,
-      updatedAt: ts,
-    });
+    batch.set(
+      doc(database, 'posts', id),
+      {
+        category: p.category,
+        titleBn: String(p.titleBn || p.titleEn || '').slice(0, 240),
+        titleEn: String(p.titleEn || p.titleBn || '').slice(0, 240),
+        contentBn: String(p.contentBn || p.contentEn || '').slice(0, 4000),
+        contentEn: String(p.contentEn || p.contentBn || '').slice(0, 4000),
+        dateLabelBn: String(p.dateLabelBn ?? '').slice(0, 80),
+        dateLabelEn: String(p.dateLabelEn ?? '').slice(0, 80),
+        imageUrl: sanitizeImageField(p.imageUrl),
+        ...(typeof p.likes === 'number' && Number.isFinite(p.likes) && p.likes >= 0
+          ? { likes: Math.min(10000000, Math.floor(p.likes)) }
+          : {}),
+        published: p.published !== false,
+        authorUid,
+        createdAt: ts,
+        updatedAt: ts,
+      },
+      { merge: true }
+    );
     count += 1;
   });
 
   (payload.gallery ?? []).slice(0, 40).forEach((g, i) => {
     const id = sanitizeDocId(g.id, 'gal', i);
-    batch.set(doc(database, 'gallery', id), {
-      category: g.category,
-      titleBn: String(g.titleBn || g.titleEn || '').slice(0, 200),
-      titleEn: String(g.titleEn || g.titleBn || '').slice(0, 200),
-      locationBn: String(g.locationBn ?? '').slice(0, 160),
-      locationEn: String(g.locationEn ?? '').slice(0, 160),
-      captionBn: String(g.captionBn ?? '').slice(0, 800),
-      captionEn: String(g.captionEn ?? '').slice(0, 800),
-      dateLabelBn: String(g.dateLabelBn ?? '').slice(0, 80),
-      dateLabelEn: String(g.dateLabelEn ?? '').slice(0, 80),
-      exif: String(g.exif ?? '').slice(0, 200),
-      imageUrl: sanitizeImageField(g.imageUrl),
-      featured: Boolean(g.featured),
-      published: g.published !== false,
-      authorUid,
-      createdAt: ts,
-      updatedAt: ts,
-    });
+    batch.set(
+      doc(database, 'gallery', id),
+      {
+        category: g.category,
+        titleBn: String(g.titleBn || g.titleEn || '').slice(0, 200),
+        titleEn: String(g.titleEn || g.titleBn || '').slice(0, 200),
+        locationBn: String(g.locationBn ?? '').slice(0, 160),
+        locationEn: String(g.locationEn ?? '').slice(0, 160),
+        captionBn: String(g.captionBn ?? '').slice(0, 800),
+        captionEn: String(g.captionEn ?? '').slice(0, 800),
+        dateLabelBn: String(g.dateLabelBn ?? '').slice(0, 80),
+        dateLabelEn: String(g.dateLabelEn ?? '').slice(0, 80),
+        exif: String(g.exif ?? '').slice(0, 200),
+        imageUrl: sanitizeImageField(g.imageUrl),
+        ...(g.artworkVariant ? { artworkVariant: String(g.artworkVariant).slice(0, 40) } : {}),
+        featured: Boolean(g.featured),
+        published: g.published !== false,
+        authorUid,
+        createdAt: ts,
+        updatedAt: ts,
+      },
+      { merge: true }
+    );
     count += 1;
   });
 
   (payload.videos ?? []).slice(0, 40).forEach((v, i) => {
     const id = sanitizeDocId(v.id, 'vid', i);
-    batch.set(doc(database, 'videos', id), {
-      category: v.category,
-      titleBn: String(v.titleBn || v.titleEn || '').slice(0, 240),
-      titleEn: String(v.titleEn || v.titleBn || '').slice(0, 240),
-      descriptionBn: String(v.descriptionBn ?? '').slice(0, 1500),
-      descriptionEn: String(v.descriptionEn ?? '').slice(0, 1500),
-      duration: String(v.duration || '05:00').slice(0, 20),
-      dateLabelBn: String(v.dateLabelBn ?? '').slice(0, 80),
-      dateLabelEn: String(v.dateLabelEn ?? '').slice(0, 80),
-      thumbnailUrl: sanitizeImageField(v.thumbnailUrl),
-      youtubeUrl: normalizeOptionalUrl(v.youtubeUrl, 400),
-      published: v.published !== false,
-      authorUid,
-      createdAt: ts,
-      updatedAt: ts,
-    });
+    batch.set(
+      doc(database, 'videos', id),
+      {
+        category: v.category,
+        titleBn: String(v.titleBn || v.titleEn || '').slice(0, 240),
+        titleEn: String(v.titleEn || v.titleBn || '').slice(0, 240),
+        descriptionBn: String(v.descriptionBn ?? '').slice(0, 1500),
+        descriptionEn: String(v.descriptionEn ?? '').slice(0, 1500),
+        duration: String(v.duration || '05:00').slice(0, 20),
+        dateLabelBn: String(v.dateLabelBn ?? '').slice(0, 80),
+        dateLabelEn: String(v.dateLabelEn ?? '').slice(0, 80),
+        ...(v.viewsLabelBn ? { viewsLabelBn: String(v.viewsLabelBn).slice(0, 80) } : {}),
+        ...(v.viewsLabelEn ? { viewsLabelEn: String(v.viewsLabelEn).slice(0, 80) } : {}),
+        ...(v.artworkVariant ? { artworkVariant: String(v.artworkVariant).slice(0, 40) } : {}),
+        thumbnailUrl: sanitizeImageField(v.thumbnailUrl),
+        youtubeUrl: normalizeOptionalUrl(v.youtubeUrl, 400),
+        published: v.published !== false,
+        authorUid,
+        createdAt: ts,
+        updatedAt: ts,
+      },
+      { merge: true }
+    );
     count += 1;
   });
 
   (payload.articles ?? []).slice(0, 40).forEach((a, i) => {
     const id = sanitizeDocId(a.id, 'art', i);
-    batch.set(doc(database, 'articles', id), {
-      category: a.category,
-      titleBn: String(a.titleBn || a.titleEn || '').slice(0, 240),
-      titleEn: String(a.titleEn || a.titleBn || '').slice(0, 240),
-      subtitleBn: String(a.subtitleBn ?? '').slice(0, 500),
-      subtitleEn: String(a.subtitleEn ?? '').slice(0, 500),
-      bodyBn: String(a.bodyBn || a.bodyEn || '').slice(0, 20000),
-      bodyEn: String(a.bodyEn || a.bodyBn || '').slice(0, 20000),
-      takeawaysBn: String(a.takeawaysBn ?? '').slice(0, 2000),
-      takeawaysEn: String(a.takeawaysEn ?? '').slice(0, 2000),
-      dateLabelBn: String(a.dateLabelBn ?? '').slice(0, 80),
-      dateLabelEn: String(a.dateLabelEn ?? '').slice(0, 80),
-      readMinutes: Math.max(1, Math.min(180, Math.floor(a.readMinutes || 4))),
-      coverUrl: sanitizeImageField(a.coverUrl),
-      published: a.published !== false,
-      authorUid,
-      createdAt: ts,
-      updatedAt: ts,
-    });
+    batch.set(
+      doc(database, 'articles', id),
+      {
+        category: a.category,
+        titleBn: String(a.titleBn || a.titleEn || '').slice(0, 240),
+        titleEn: String(a.titleEn || a.titleBn || '').slice(0, 240),
+        subtitleBn: String(a.subtitleBn ?? '').slice(0, 500),
+        subtitleEn: String(a.subtitleEn ?? '').slice(0, 500),
+        bodyBn: String(a.bodyBn || a.bodyEn || '').slice(0, 20000),
+        bodyEn: String(a.bodyEn || a.bodyBn || '').slice(0, 20000),
+        takeawaysBn: String(a.takeawaysBn ?? '').slice(0, 2000),
+        takeawaysEn: String(a.takeawaysEn ?? '').slice(0, 2000),
+        dateLabelBn: String(a.dateLabelBn ?? '').slice(0, 80),
+        dateLabelEn: String(a.dateLabelEn ?? '').slice(0, 80),
+        readMinutes: Math.max(1, Math.min(180, Math.floor(a.readMinutes || 4))),
+        ...(a.artworkVariant ? { artworkVariant: String(a.artworkVariant).slice(0, 40) } : {}),
+        coverUrl: sanitizeImageField(a.coverUrl),
+        published: a.published !== false,
+        authorUid,
+        createdAt: ts,
+        updatedAt: ts,
+      },
+      { merge: true }
+    );
     count += 1;
   });
 
   (payload.milestones ?? []).slice(0, 40).forEach((m, i) => {
     const id = sanitizeDocId(m.id, 'ms', i);
-    batch.set(doc(database, 'milestones', id), {
-      category: m.category,
-      periodBn: String(m.periodBn ?? '').slice(0, 80),
-      periodEn: String(m.periodEn ?? '').slice(0, 80),
-      titleBn: String(m.titleBn || m.titleEn || '').slice(0, 200),
-      titleEn: String(m.titleEn || m.titleBn || '').slice(0, 200),
-      institutionBn: String(m.institutionBn ?? '').slice(0, 200),
-      institutionEn: String(m.institutionEn ?? '').slice(0, 200),
-      descriptionBn: String(m.descriptionBn ?? '').slice(0, 1200),
-      descriptionEn: String(m.descriptionEn ?? '').slice(0, 1200),
-      sortOrder: Math.max(0, Math.min(999, Math.floor(m.sortOrder ?? i + 1))),
-      published: m.published !== false,
-      authorUid,
-      createdAt: ts,
-      updatedAt: ts,
-    });
+    batch.set(
+      doc(database, 'milestones', id),
+      {
+        category: m.category,
+        periodBn: String(m.periodBn ?? '').slice(0, 80),
+        periodEn: String(m.periodEn ?? '').slice(0, 80),
+        titleBn: String(m.titleBn || m.titleEn || '').slice(0, 200),
+        titleEn: String(m.titleEn || m.titleBn || '').slice(0, 200),
+        institutionBn: String(m.institutionBn ?? '').slice(0, 200),
+        institutionEn: String(m.institutionEn ?? '').slice(0, 200),
+        descriptionBn: String(m.descriptionBn ?? '').slice(0, 1200),
+        descriptionEn: String(m.descriptionEn ?? '').slice(0, 1200),
+        sortOrder: Math.max(0, Math.min(999, Math.floor(m.sortOrder ?? i + 1))),
+        published: m.published !== false,
+        authorUid,
+        createdAt: ts,
+        updatedAt: ts,
+      },
+      { merge: true }
+    );
     count += 1;
   });
 
   (payload.faqs ?? []).slice(0, 40).forEach((f, i) => {
     const id = sanitizeDocId(f.id, 'faq', i);
-    batch.set(doc(database, 'faqs', id), {
-      questionBn: String(f.questionBn || f.questionEn || '').slice(0, 300),
-      questionEn: String(f.questionEn || f.questionBn || '').slice(0, 300),
-      answerBn: String(f.answerBn || f.answerEn || '').slice(0, 2000),
-      answerEn: String(f.answerEn || f.answerBn || '').slice(0, 2000),
-      sortOrder: Math.max(0, Math.min(999, Math.floor(f.sortOrder ?? i + 1))),
-      published: f.published !== false,
-      authorUid,
-      createdAt: ts,
-      updatedAt: ts,
-    });
+    batch.set(
+      doc(database, 'faqs', id),
+      {
+        questionBn: String(f.questionBn || f.questionEn || '').slice(0, 300),
+        questionEn: String(f.questionEn || f.questionBn || '').slice(0, 300),
+        answerBn: String(f.answerBn || f.answerEn || '').slice(0, 2000),
+        answerEn: String(f.answerEn || f.answerBn || '').slice(0, 2000),
+        sortOrder: Math.max(0, Math.min(999, Math.floor(f.sortOrder ?? i + 1))),
+        published: f.published !== false,
+        authorUid,
+        createdAt: ts,
+        updatedAt: ts,
+      },
+      { merge: true }
+    );
     count += 1;
   });
 
   (payload.guides ?? []).slice(0, 40).forEach((g, i) => {
     const id = sanitizeDocId(g.id, 'guide', i);
-    batch.set(doc(database, 'care_guides', id), {
-      urgency: g.urgency,
-      titleBn: String(g.titleBn || g.titleEn || '').slice(0, 200),
-      titleEn: String(g.titleEn || g.titleBn || '').slice(0, 200),
-      summaryBn: String(g.summaryBn ?? '').slice(0, 600),
-      summaryEn: String(g.summaryEn ?? '').slice(0, 600),
-      homeStepsBn: String(g.homeStepsBn ?? '').slice(0, 2500),
-      homeStepsEn: String(g.homeStepsEn ?? '').slice(0, 2500),
-      seeDentistBn: String(g.seeDentistBn ?? '').slice(0, 800),
-      seeDentistEn: String(g.seeDentistEn ?? '').slice(0, 800),
-      sortOrder: Math.max(0, Math.min(999, Math.floor(g.sortOrder ?? i + 1))),
-      published: g.published !== false,
-      authorUid,
-      createdAt: ts,
-      updatedAt: ts,
-    });
+    batch.set(
+      doc(database, 'care_guides', id),
+      {
+        urgency: g.urgency,
+        titleBn: String(g.titleBn || g.titleEn || '').slice(0, 200),
+        titleEn: String(g.titleEn || g.titleBn || '').slice(0, 200),
+        summaryBn: String(g.summaryBn ?? '').slice(0, 600),
+        summaryEn: String(g.summaryEn ?? '').slice(0, 600),
+        homeStepsBn: String(g.homeStepsBn ?? '').slice(0, 2500),
+        homeStepsEn: String(g.homeStepsEn ?? '').slice(0, 2500),
+        seeDentistBn: String(g.seeDentistBn ?? '').slice(0, 800),
+        seeDentistEn: String(g.seeDentistEn ?? '').slice(0, 800),
+        sortOrder: Math.max(0, Math.min(999, Math.floor(g.sortOrder ?? i + 1))),
+        published: g.published !== false,
+        authorUid,
+        createdAt: ts,
+        updatedAt: ts,
+      },
+      { merge: true }
+    );
     count += 1;
   });
 
   (payload.resources ?? []).slice(0, 40).forEach((r, i) => {
     const id = sanitizeDocId(r.id, 'res', i);
-    batch.set(doc(database, 'resources', id), {
-      subject: r.subject,
-      resourceType: r.resourceType,
-      titleBn: String(r.titleBn || r.titleEn || '').slice(0, 240),
-      titleEn: String(r.titleEn || r.titleBn || '').slice(0, 240),
-      descriptionBn: String(r.descriptionBn ?? '').slice(0, 1200),
-      descriptionEn: String(r.descriptionEn ?? '').slice(0, 1200),
-      url: sanitizeResourceUrl(r.url),
-      downloadUrl: sanitizeResourceUrl(r.downloadUrl),
-      fileName: String(r.fileName ?? '').trim().slice(0, 200),
-      fileSizeLabel: String(r.fileSizeLabel ?? '').trim().slice(0, 60),
-      attachments: sanitizeResourceAttachments(r.attachments),
-      sortOrder: Math.max(0, Math.min(999, Math.floor(r.sortOrder ?? i + 1))),
-      published: r.published !== false,
-      authorUid,
-      createdAt: ts,
-      updatedAt: ts,
-    });
+    batch.set(
+      doc(database, 'resources', id),
+      {
+        subject: r.subject,
+        resourceType: r.resourceType,
+        titleBn: String(r.titleBn || r.titleEn || '').slice(0, 240),
+        titleEn: String(r.titleEn || r.titleBn || '').slice(0, 240),
+        descriptionBn: String(r.descriptionBn ?? '').slice(0, 1200),
+        descriptionEn: String(r.descriptionEn ?? '').slice(0, 1200),
+        url: sanitizeResourceUrl(r.url),
+        downloadUrl: sanitizeResourceUrl(r.downloadUrl),
+        fileName: String(r.fileName ?? '').trim().slice(0, 200),
+        fileSizeLabel: String(r.fileSizeLabel ?? '').trim().slice(0, 60),
+        attachments: sanitizeResourceAttachments(r.attachments),
+        sortOrder: Math.max(0, Math.min(999, Math.floor(r.sortOrder ?? i + 1))),
+        published: r.published !== false,
+        authorUid,
+        createdAt: ts,
+        updatedAt: ts,
+      },
+      { merge: true }
+    );
     count += 1;
   });
 

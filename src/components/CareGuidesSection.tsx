@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ChevronDown, Info } from 'lucide-react';
 import type { CareGuideItem, GuideUrgency, Language } from '../types/portfolio';
 import type { SiteTextsDoc } from '../data/siteTexts';
@@ -11,6 +11,8 @@ interface CareGuidesSectionProps {
   guides: CareGuideItem[];
   lang: Language;
   siteTexts?: SiteTextsDoc;
+  focusedId?: string | null;
+  onClearFocus?: () => void;
 }
 
 const URGENCY_STYLES: Record<
@@ -31,10 +33,32 @@ const URGENCY_STYLES: Record<
   },
 };
 
-export function CareGuidesSection({ guides, lang, siteTexts }: CareGuidesSectionProps) {
+export function CareGuidesSection({
+  guides,
+  lang,
+  siteTexts,
+  focusedId,
+  onClearFocus,
+}: CareGuidesSectionProps) {
   const [openId, setOpenId] = useState<string | null>(null);
   const ui = getUiCopy(lang, siteTexts);
   const copy = ui.guides;
+
+  useEffect(() => {
+    if (!focusedId) return;
+    if (!guides.some((g) => g.id === focusedId)) {
+      onClearFocus?.();
+      return;
+    }
+    setOpenId(focusedId);
+    const timer = window.setTimeout(() => {
+      document
+        .getElementById(`item-guide-${focusedId}`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      onClearFocus?.();
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [focusedId, guides, onClearFocus]);
 
   if (guides.length === 0) return null;
 

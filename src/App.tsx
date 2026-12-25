@@ -112,6 +112,8 @@ export default function App() {
   const [focusedGalleryId, setFocusedGalleryId] = useState<string | null>(null);
   const [focusedVideoId, setFocusedVideoId] = useState<string | null>(null);
   const [focusedArticleId, setFocusedArticleId] = useState<string | null>(null);
+  const [focusedGuideId, setFocusedGuideId] = useState<string | null>(null);
+  const [focusedResourceId, setFocusedResourceId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [showScrollTop, setShowScrollTop] = useState(false);
 
@@ -307,6 +309,8 @@ export default function App() {
   const handleClearGalleryFocus = useCallback(() => setFocusedGalleryId(null), []);
   const handleClearVideoFocus = useCallback(() => setFocusedVideoId(null), []);
   const handleClearArticleFocus = useCallback(() => setFocusedArticleId(null), []);
+  const handleClearGuideFocus = useCallback(() => setFocusedGuideId(null), []);
+  const handleClearResourceFocus = useCallback(() => setFocusedResourceId(null), []);
 
   const handleUnconfiguredMessagingClick = useCallback(
     (platformLabel: string) => {
@@ -320,8 +324,12 @@ export default function App() {
     async (input: ContactFormInput) => {
       const dbPromise = submitContactMessageToDb(input);
       const emailPromise = sendContactEmailToGmail(input).then((res) => {
-        if (!res.sent && !res.needsActivation) {
-          throw new Error(res.message || 'Email delivery failed.');
+        if (!res.sent) {
+          throw new Error(
+            res.needsActivation
+              ? 'Email service requires activation.'
+              : res.message || 'Email delivery failed.'
+          );
         }
         return res;
       });
@@ -355,18 +363,10 @@ export default function App() {
       document.getElementById('faq')?.scrollIntoView({ behavior: 'smooth' });
     } else if (result.type === 'guide') {
       document.getElementById('guides')?.scrollIntoView({ behavior: 'smooth' });
-      window.setTimeout(() => {
-        document
-          .getElementById(`item-guide-${result.id}`)
-          ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 250);
+      setFocusedGuideId(result.id);
     } else if (result.type === 'resource') {
       document.getElementById('resources')?.scrollIntoView({ behavior: 'smooth' });
-      window.setTimeout(() => {
-        document
-          .getElementById(`item-resource-${result.id}`)
-          ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 250);
+      setFocusedResourceId(result.id);
     }
   };
 
@@ -440,12 +440,16 @@ export default function App() {
           guides={guides}
           lang={lang}
           siteTexts={siteTexts}
+          focusedId={focusedGuideId}
+          onClearFocus={handleClearGuideFocus}
         />
 
         <ResourcesSection
           resources={resources}
           lang={lang}
           siteTexts={siteTexts}
+          focusedId={focusedResourceId}
+          onClearFocus={handleClearResourceFocus}
         />
 
         <EducationSection
@@ -526,10 +530,10 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="glass-modal animate-toast-in fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 dark:text-white"
+          className="glass-modal animate-toast-in fixed bottom-20 left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 dark:text-white"
         >
-          <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-          <span>{toast}</span>
+          <Check className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+          <span className="truncate">{toast}</span>
         </div>
       )}
     </div>
