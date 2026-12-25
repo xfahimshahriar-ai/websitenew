@@ -96,7 +96,7 @@ export function ResourcesSection({ resources, lang, siteTexts }: ResourcesSectio
                 >
                   <div className="space-y-2.5">
                     <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                      <span className="inline-flex items-center gap-1 font-medium text-blue-600 dark:text-blue-400">
+                      <span className="inline-flex items-center gap-1 font-medium text-slate-900 dark:text-slate-100">
                         <ResourceIcon type={item.resourceType} />
                         <span>{CATEGORY_LABELS.resourceType[item.resourceType][lang]}</span>
                       </span>
@@ -135,7 +135,7 @@ export function ResourcesSection({ resources, lang, siteTexts }: ResourcesSectio
                         onClick={() =>
                           setExpandedIds((prev) => ({ ...prev, [item.id]: !prev[item.id] }))
                         }
-                        className="btn-glass inline-flex min-h-[36px] items-center rounded-xl px-3.5 py-1 text-xs font-medium text-blue-700 dark:text-blue-300"
+                        className="btn-glass inline-flex min-h-[36px] items-center rounded-xl px-3.5 py-1 text-xs font-medium text-slate-900 dark:text-slate-100"
                       >
                         {isExpanded ? ui.showLess : ui.showMore}
                       </button>

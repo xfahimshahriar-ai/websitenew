@@ -50,12 +50,12 @@ export function FaqSection({ faqs, lang, siteTexts }: FaqSectionProps) {
                         aria-expanded={isOpen}
                         aria-controls={panelId}
                         onClick={() => setOpenId((prev) => (prev === item.id ? null : item.id))}
-                        className="flex min-h-[56px] w-full items-center justify-between gap-4 py-5 text-left text-base font-semibold leading-snug text-slate-900 transition-colors hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 sm:text-[17px] dark:text-slate-100 dark:hover:text-blue-400"
+                        className="flex min-h-[56px] w-full items-center justify-between gap-4 py-5 text-left text-base font-semibold leading-snug text-slate-900 transition-colors hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 sm:text-[17px] dark:text-slate-100 dark:hover:text-white dark:focus-visible:ring-slate-200"
                       >
                         <span className="line-clamp-2">{question}</span>
                         <ChevronDown
                           className={`h-5 w-5 shrink-0 text-slate-500 transition-transform duration-200 dark:text-slate-400 ${
-                            isOpen ? 'rotate-180 text-blue-600 dark:text-blue-400' : ''
+                            isOpen ? 'rotate-180 text-slate-950 dark:text-white' : ''
                           }`}
                           aria-hidden="true"
                         />

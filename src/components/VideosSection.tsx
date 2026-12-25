@@ -134,7 +134,7 @@ export function VideosSection({
                   type="button"
                   onClick={() => setActiveVideo(video)}
                   aria-label={title}
-                  className="relative aspect-video w-full overflow-hidden bg-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-600"
+                  className="relative aspect-video w-full overflow-hidden bg-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:focus-visible:ring-slate-200"
                 >
                   <SafeImage
                     src={ytThumb}
@@ -157,7 +157,7 @@ export function VideosSection({
                 <div className="flex flex-1 flex-col gap-2.5 p-5">
                   <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
                     <div className="flex min-w-0 items-center gap-2">
-                      <span className="truncate font-medium text-blue-600 dark:text-blue-400">
+                      <span className="truncate font-medium text-slate-900 dark:text-slate-100">
                         {resolveItemCategoryLabel('video', video.id, video.category, siteTexts, lang)}
                       </span>
                       <span aria-hidden="true">·</span>
@@ -176,7 +176,7 @@ export function VideosSection({
                     <button
                       type="button"
                       onClick={() => setActiveVideo(video)}
-                      className="line-clamp-2 text-left transition-colors group-hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:group-hover:text-blue-400"
+                      className="line-clamp-2 text-left transition-colors group-hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 dark:group-hover:text-white dark:focus-visible:ring-slate-200"
                     >
                       {title}
                     </button>
@@ -206,7 +206,7 @@ export function VideosSection({
           >
             <div className="flex items-start justify-between gap-4 border-b border-slate-800 px-5 py-4">
               <div>
-                <p className="text-xs text-blue-400">
+                <p className="text-xs text-slate-300">
                   {resolveItemCategoryLabel('video', activeVideo.id, activeVideo.category, siteTexts, lang)} ·{' '}
                   {pickLocalized(activeVideo.dateLabelBn, activeVideo.dateLabelEn, lang)} ·{' '}
                   {activeVideo.duration}
@@ -227,7 +227,7 @@ export function VideosSection({
                   type="button"
                   onClick={() => setActiveVideo(null)}
                   aria-label={copy.close}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-700 text-slate-300 transition-colors hover:bg-slate-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-700 text-slate-300 transition-colors hover:bg-slate-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-200"
                 >
                   <X className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -276,7 +276,7 @@ export function VideosSection({
                       <button
                         type="button"
                         onClick={() => setDescExpanded((prev) => !prev)}
-                        className="mt-1 inline-flex min-h-[32px] items-center rounded-lg border border-white/15 bg-white/[0.08] px-3 text-xs font-medium text-blue-300 transition-colors hover:bg-white/[0.14] md:backdrop-blur-md"
+                        className="mt-1 inline-flex min-h-[32px] items-center rounded-lg border border-white/15 bg-white/[0.08] px-3 text-xs font-medium text-slate-100 transition-colors hover:bg-white/[0.14] md:backdrop-blur-md"
                       >
                         {descExpanded ? ui.showLess : ui.showMore}
                       </button>

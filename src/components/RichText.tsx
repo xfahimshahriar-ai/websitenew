@@ -8,7 +8,7 @@ interface RichTextProps {
 }
 
 const LINK_CLASSES =
-  'font-medium text-[#1D5ED7] underline decoration-[#1D5ED7]/40 underline-offset-[3px] transition-colors hover:text-[#1245A8] hover:decoration-[#1D5ED7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D5ED7]/50 focus-visible:rounded-sm dark:text-[#60A5FA] dark:decoration-[#60A5FA]/45 dark:hover:text-[#93C5FD] dark:hover:decoration-[#93C5FD]';
+  'font-medium text-slate-950 underline decoration-slate-900/45 underline-offset-[3px] transition-colors hover:text-black hover:decoration-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/45 focus-visible:rounded-sm dark:text-slate-100 dark:decoration-slate-100/45 dark:hover:text-white dark:hover:decoration-white';
 
 function renderTokens(tokens: ReturnType<typeof parseInlineRichText>, lineKey: string) {
   return tokens.map((token, idx) => {

@@ -220,7 +220,7 @@ export function ArticlesSection({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={copy.searchPlaceholder}
-              className="h-10 w-full rounded-xl border border-[#DDD7CB] bg-[#FAF8F3] pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-[#FAF8F3] focus:outline-none focus:ring-2 focus:ring-blue-600/20 md:bg-[#FAF8F3]/80 md:backdrop-blur-sm dark:border-slate-800 dark:bg-[#11161F] dark:text-slate-100 dark:focus:border-blue-500 [&::-webkit-search-cancel-button]:hidden"
+              className="h-10 w-full rounded-xl border border-[#DDD7CB] bg-[#FAF8F3] pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-[#FAF8F3] focus:outline-none focus:ring-2 focus:ring-slate-900/15 md:bg-[#FAF8F3]/80 md:backdrop-blur-sm dark:border-slate-800 dark:bg-[#11161F] dark:text-slate-100 dark:focus:border-slate-200 dark:focus:ring-slate-200/20 [&::-webkit-search-cancel-button]:hidden"
             />
           </div>
         </div>
@@ -278,7 +278,7 @@ export function ArticlesSection({
 
                     <div className="flex flex-col gap-3 md:col-span-8">
                       <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                        <span className="font-medium text-blue-600 dark:text-blue-400">
+                        <span className="font-medium text-slate-900 dark:text-slate-100">
                           {resolveItemCategoryLabel('article', article.id, article.category, siteTexts, lang)}
                         </span>
                         <span aria-hidden="true">·</span>
@@ -293,7 +293,7 @@ export function ArticlesSection({
                         <button
                           type="button"
                           onClick={() => setSelectedArticle(article)}
-                          className="line-clamp-2 text-left transition-colors hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:text-blue-400"
+                          className="line-clamp-2 text-left transition-colors hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 dark:hover:text-white dark:focus-visible:ring-slate-200"
                         >
                           {title}
                         </button>
@@ -319,7 +319,7 @@ export function ArticlesSection({
                           aria-pressed={bookmarks.includes(article.id)}
                           className={`btn-glass inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium ${
                             bookmarks.includes(article.id)
-                              ? 'border-blue-400/60 text-blue-700 dark:border-blue-400/50 dark:text-blue-300'
+                              ? 'border-slate-900/60 text-slate-950 dark:border-slate-200/60 dark:text-white'
                               : 'text-slate-700 dark:text-slate-300'
                           }`}
                         >
@@ -359,7 +359,7 @@ export function ArticlesSection({
                 <button
                   type="button"
                   onClick={() => setExpanded((prev) => !prev)}
-                  className="btn-glass inline-flex min-h-[42px] items-center justify-center rounded-xl px-6 py-2 text-sm font-medium hover:text-blue-600 dark:hover:text-blue-400"
+                  className="btn-glass inline-flex min-h-[42px] items-center justify-center rounded-xl px-6 py-2 text-sm font-medium hover:text-slate-950 dark:hover:text-white"
                 >
                   {expanded ? ui.showLess : ui.showMore}
                 </button>
@@ -407,7 +407,7 @@ export function ArticlesSection({
                   title={bookmarks.includes(selectedArticle.id) ? copy.savedBookmark : copy.saveBookmark}
                   className={`btn-glass flex h-9 w-9 items-center justify-center rounded-xl ${
                     bookmarks.includes(selectedArticle.id)
-                      ? 'border-blue-400/60 text-blue-600 dark:border-blue-400/50 dark:text-blue-400'
+                      ? 'border-slate-900/60 text-slate-950 dark:border-slate-200/60 dark:text-white'
                       : 'text-slate-700 dark:text-slate-300'
                   }`}
                 >
@@ -443,7 +443,7 @@ export function ArticlesSection({
                 className="pointer-events-none absolute bottom-0 left-0 right-0 h-[2px] bg-transparent"
               >
                 <div
-                  className="h-full w-full origin-left bg-blue-600 transition-transform duration-75 ease-out dark:bg-blue-400"
+                  className="h-full w-full origin-left bg-slate-900 transition-transform duration-75 ease-out dark:bg-slate-100"
                   style={{ transform: `scaleX(${readProgress})` }}
                 />
               </div>
@@ -494,7 +494,7 @@ export function ArticlesSection({
                             <li key={itemIdx} className="flex gap-2.5">
                               <span
                                 aria-hidden="true"
-                                className="text-blue-600 dark:text-blue-400"
+                                className="text-slate-900 dark:text-slate-100"
                               >
                                 •
                               </span>
@@ -520,7 +520,7 @@ export function ArticlesSection({
                         pickLocalized(selectedArticle.takeawaysBn, selectedArticle.takeawaysEn, lang)
                       ).map((point, index) => (
                         <li key={index} className="flex gap-2.5">
-                          <span aria-hidden="true" className="text-blue-600 dark:text-blue-400">
+                          <span aria-hidden="true" className="text-slate-900 dark:text-slate-100">
                             —
                           </span>
                           <span>{renderInlineRich(point)}</span>
@@ -538,7 +538,7 @@ export function ArticlesSection({
                         onClick={() => setSelectedArticle(prevArticle)}
                         className="btn-glass group flex flex-col items-start gap-1 rounded-xl p-4 text-left"
                       >
-                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 group-hover:text-blue-600 dark:text-slate-400 dark:group-hover:text-blue-400">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 group-hover:text-slate-950 dark:text-slate-400 dark:group-hover:text-white">
                           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                           {copy.prevArticle}
                         </span>
@@ -554,7 +554,7 @@ export function ArticlesSection({
                         onClick={() => setSelectedArticle(nextArticle)}
                         className="btn-glass group flex flex-col items-end gap-1 rounded-xl p-4 text-right sm:col-start-2"
                       >
-                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 group-hover:text-blue-600 dark:text-slate-400 dark:group-hover:text-blue-400">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 group-hover:text-slate-950 dark:text-slate-400 dark:group-hover:text-white">
                           {copy.nextArticle}
                           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                         </span>

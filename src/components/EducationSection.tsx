@@ -46,7 +46,7 @@ export function EducationSection({ milestones, lang, siteTexts }: EducationSecti
                 className="grid gap-3 py-5 md:grid-cols-12 md:gap-8"
               >
                 <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-xs text-slate-500 md:col-span-4 md:flex-col md:items-start dark:text-slate-400">
-                  <span className="font-mono text-xs font-medium text-blue-600 tabular-nums dark:text-blue-400">
+                  <span className="font-mono text-xs font-medium text-slate-900 tabular-nums dark:text-slate-100">
                     {indexLabel}
                   </span>
                   <div className="flex flex-wrap items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
@@ -82,7 +82,7 @@ export function EducationSection({ milestones, lang, siteTexts }: EducationSecti
                           onClick={() =>
                             setExpandedIds((prev) => ({ ...prev, [item.id]: !prev[item.id] }))
                           }
-                          className="btn-glass inline-flex min-h-[32px] items-center rounded-lg px-3 py-1 text-xs font-medium text-blue-700 dark:text-blue-300"
+                          className="btn-glass inline-flex min-h-[32px] items-center rounded-lg px-3 py-1 text-xs font-medium text-slate-900 dark:text-slate-100"
                         >
                           {isExpanded ? ui.showLess : ui.showMore}
                         </button>

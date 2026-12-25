@@ -120,9 +120,9 @@ export function Header({
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-3 sm:gap-6 sm:px-6 lg:px-8">
         <a
           href="#top"
-          className="inline-flex min-w-0 shrink items-center gap-2 whitespace-nowrap text-[15px] font-semibold tracking-tight text-slate-900 transition-colors hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 sm:gap-2.5 sm:text-lg dark:text-slate-100 dark:hover:text-blue-400"
+          className="inline-flex min-w-0 shrink items-center gap-2 whitespace-nowrap text-[15px] font-semibold tracking-tight text-slate-900 transition-colors hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 sm:gap-2.5 sm:text-lg dark:text-slate-100 dark:hover:text-white dark:focus-visible:ring-slate-200"
         >
-          <span className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-[#DDD7CB] bg-gradient-to-br from-[#FAF8F3] to-blue-50/70 dark:border-slate-700 dark:from-slate-800 dark:to-slate-900">
+          <span className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-[#DDD7CB] bg-gradient-to-br from-[#FAF8F3] to-[#EAE5DA] dark:border-slate-700 dark:from-slate-800 dark:to-slate-900">
             <SafeImage
               src={optimizeCloudinaryUrl(avatarUrl, 96, true)}
               alt={name}
@@ -146,9 +146,9 @@ export function Header({
                 key={link.href}
                 href={link.href}
                 aria-current={isActive ? 'true' : undefined}
-                className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+                className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 dark:focus-visible:ring-slate-200 ${
                   isActive
-                    ? 'border-blue-600 text-slate-950 dark:border-blue-400 dark:text-white'
+                    ? 'border-slate-900 text-slate-950 dark:border-slate-100 dark:text-white'
                     : 'border-transparent hover:border-slate-300 hover:text-slate-900 dark:hover:border-slate-600 dark:hover:text-white'
                 }`}
               >
@@ -228,9 +228,9 @@ export function Header({
                   href={link.href}
                   aria-current={isActive ? 'true' : undefined}
                   onClick={() => setMenuOpen(false)}
-                  className={`flex min-h-[44px] items-center rounded-lg px-3 text-base font-medium transition-colors ${
+                  className={`flex min-h-[44px] items-center rounded-xl px-3 text-base font-medium transition-colors ${
                     isActive
-                      ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300'
+                      ? 'btn-glass-tab-active'
                       : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white'
                   }`}
                 >

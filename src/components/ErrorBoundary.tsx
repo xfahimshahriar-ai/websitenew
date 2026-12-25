@@ -30,7 +30,7 @@ export class ErrorBoundary extends Component<Props, State> {
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="mt-5 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+            className="btn-glass-primary mt-5 rounded-xl px-5 py-2.5 text-sm font-semibold"
           >
             রিলোড করুন / Reload
           </button>

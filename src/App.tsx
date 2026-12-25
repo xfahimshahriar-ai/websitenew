@@ -514,7 +514,7 @@ export default function App() {
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           aria-label={copy.scrollToTop}
           title={copy.scrollToTop}
-          className="btn-glass animate-toast-in fixed bottom-5 right-5 z-30 flex h-11 w-11 items-center justify-center rounded-full text-slate-700 hover:text-blue-600 dark:text-slate-200 dark:hover:text-blue-400"
+          className="btn-glass animate-toast-in fixed bottom-5 right-5 z-30 flex h-11 w-11 items-center justify-center rounded-full text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white"
         >
           <ArrowUp className="h-5 w-5" aria-hidden="true" />
         </button>

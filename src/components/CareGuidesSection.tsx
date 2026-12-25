@@ -65,7 +65,7 @@ export function CareGuidesSection({ guides, lang, siteTexts }: CareGuidesSection
                   type="button"
                   aria-expanded={isOpen}
                   onClick={() => setOpenId(isOpen ? null : guide.id)}
-                  className="flex w-full items-start justify-between gap-4 px-5 py-5 text-left transition-colors hover:bg-[#F3EFE6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-600 sm:px-6 dark:hover:bg-slate-800/30"
+                  className="flex w-full items-start justify-between gap-4 px-5 py-5 text-left transition-colors hover:bg-[#F3EFE6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 sm:px-6 dark:hover:bg-slate-800/30 dark:focus-visible:ring-slate-200"
                 >
                   <div className="min-w-0 space-y-1.5">
                     <div className="flex items-center gap-2 text-xs font-semibold">
@@ -87,7 +87,7 @@ export function CareGuidesSection({ guides, lang, siteTexts }: CareGuidesSection
 
                   <ChevronDown
                     className={`mt-1 h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200 dark:text-slate-500 ${
-                      isOpen ? 'rotate-180 text-blue-600 dark:text-blue-400' : ''
+                      isOpen ? 'rotate-180 text-slate-950 dark:text-white' : ''
                     }`}
                     aria-hidden="true"
                   />

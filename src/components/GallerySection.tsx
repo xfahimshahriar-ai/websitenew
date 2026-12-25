@@ -350,7 +350,7 @@ export function GallerySection({
                 type="button"
                 onClick={() => openLightboxAt(idx)}
                 aria-label={title}
-                className="group relative aspect-square w-full overflow-hidden rounded-xl border border-[#DDD7CB] bg-[#EAE5DA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:border-slate-800 dark:bg-slate-900 dark:focus-visible:ring-offset-[#0D1117]"
+                className="group relative aspect-square w-full overflow-hidden rounded-xl border border-[#DDD7CB] bg-[#EAE5DA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 dark:border-slate-800 dark:bg-slate-900 dark:focus-visible:ring-slate-200 dark:focus-visible:ring-offset-[#0D1117]"
               >
                 <SafeImage
                   src={item.imageUrl}

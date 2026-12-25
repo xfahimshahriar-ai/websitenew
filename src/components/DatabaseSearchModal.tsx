@@ -179,8 +179,8 @@ export function DatabaseSearchModal({
     switch (type) {
       case 'post':
         return {
-          icon: <MessageSquareText className="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />,
-          bg: 'bg-blue-50 border-blue-100 dark:bg-blue-950/40 dark:border-blue-900/50',
+          icon: <MessageSquareText className="h-4 w-4 text-slate-900 dark:text-slate-100" aria-hidden="true" />,
+          bg: 'bg-slate-100 border-slate-200 dark:bg-slate-800/70 dark:border-slate-700',
         };
       case 'gallery':
         return {
@@ -199,13 +199,13 @@ export function DatabaseSearchModal({
         };
       case 'milestone':
         return {
-          icon: <GraduationCap className="h-4 w-4 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />,
-          bg: 'bg-indigo-50 border-indigo-100 dark:bg-indigo-950/40 dark:border-indigo-900/50',
+          icon: <GraduationCap className="h-4 w-4 text-slate-900 dark:text-slate-100" aria-hidden="true" />,
+          bg: 'bg-slate-100 border-slate-200 dark:bg-slate-800/70 dark:border-slate-700',
         };
       case 'faq':
         return {
-          icon: <HelpCircle className="h-4 w-4 text-cyan-600 dark:text-cyan-400" aria-hidden="true" />,
-          bg: 'bg-cyan-50 border-cyan-100 dark:bg-cyan-950/40 dark:border-cyan-900/50',
+          icon: <HelpCircle className="h-4 w-4 text-slate-900 dark:text-slate-100" aria-hidden="true" />,
+          bg: 'bg-slate-100 border-slate-200 dark:bg-slate-800/70 dark:border-slate-700',
         };
       case 'guide':
         return {
@@ -255,9 +255,9 @@ export function DatabaseSearchModal({
       >
         <div className="flex items-center gap-2.5 border-b border-slate-200/90 px-3.5 py-3 sm:gap-3 sm:px-5 sm:py-3.5 dark:border-slate-800">
           {loading ? (
-            <Loader2 className="h-5 w-5 shrink-0 animate-spin text-blue-600 dark:text-blue-400" aria-hidden="true" />
+            <Loader2 className="h-5 w-5 shrink-0 animate-spin text-slate-900 dark:text-slate-100" aria-hidden="true" />
           ) : (
-            <Search className="h-5 w-5 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+            <Search className="h-5 w-5 shrink-0 text-slate-900 dark:text-slate-100" aria-hidden="true" />
           )}
           <label htmlFor="global-site-search" className="sr-only">
             {copy.title}
@@ -317,7 +317,7 @@ export function DatabaseSearchModal({
                   onClick={() => setActiveType(type)}
                   className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
                     isActive
-                      ? 'bg-slate-900 text-white dark:bg-blue-500 dark:text-slate-950'
+                      ? 'btn-glass-tab-active'
                       : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100'
                   }`}
                 >
@@ -354,7 +354,7 @@ export function DatabaseSearchModal({
                         setQuery(keyword);
                         inputRef.current?.focus();
                       }}
-                      className="rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-blue-400 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700/80 dark:bg-slate-800/60 dark:text-slate-300 dark:hover:border-blue-500/70 dark:hover:bg-blue-950/40 dark:hover:text-blue-300"
+                      className="rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-slate-900/40 hover:bg-slate-100 hover:text-slate-950 dark:border-slate-700/80 dark:bg-slate-800/60 dark:text-slate-300 dark:hover:border-slate-400/60 dark:hover:bg-slate-800 dark:hover:text-white"
                     >
                       {keyword}
                     </button>
@@ -364,7 +364,7 @@ export function DatabaseSearchModal({
             </div>
           ) : loading ? (
             <div className="flex items-center justify-center gap-2 px-4 py-10 text-sm text-slate-500 dark:text-slate-400">
-              <Loader2 className="h-4 w-4 animate-spin text-blue-600 dark:text-blue-400" aria-hidden="true" />
+              <Loader2 className="h-4 w-4 animate-spin text-slate-900 dark:text-slate-100" aria-hidden="true" />
               <span>{copy.searching}</span>
             </div>
           ) : visibleResults.length === 0 ? (
@@ -419,7 +419,7 @@ export function DatabaseSearchModal({
                     <ArrowRight
                       className={`mt-2.5 h-4 w-4 shrink-0 text-slate-400 transition-all ${
                         isSelected
-                          ? 'translate-x-0.5 text-blue-600 opacity-100 dark:text-blue-400'
+                          ? 'translate-x-0.5 text-slate-900 opacity-100 dark:text-slate-100'
                           : 'opacity-0 group-hover:opacity-100'
                       }`}
                       aria-hidden="true"

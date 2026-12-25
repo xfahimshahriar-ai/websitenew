@@ -26,18 +26,18 @@ interface SafeImageProps {
 }
 
 const VARIANT_STYLES: Record<string, string> = {
-  monolith: 'from-slate-800 via-blue-950 to-slate-900',
-  grid: 'from-slate-100 via-blue-50 to-slate-200 dark:from-slate-900 dark:via-blue-950/60 dark:to-slate-900',
-  waves: 'from-blue-950 via-slate-900 to-slate-950',
-  horizon: 'from-slate-700 via-slate-800 to-blue-950',
-  studio: 'from-slate-900 via-blue-950 to-slate-950',
-  code: 'from-slate-900 via-slate-800 to-blue-950',
-  lens: 'from-zinc-900 via-slate-900 to-zinc-800',
-  motion: 'from-blue-900 via-slate-900 to-slate-950',
-  editorial: 'from-slate-200 via-slate-100 to-blue-100 dark:from-slate-800 dark:via-slate-900 dark:to-blue-950',
-  blueprint: 'from-blue-900 via-blue-950 to-slate-950',
-  type: 'from-slate-100 via-slate-200 to-blue-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900',
-  system: 'from-slate-800 via-slate-900 to-blue-950',
+  monolith: 'from-neutral-800 via-zinc-900 to-black',
+  grid: 'from-stone-100 via-neutral-100 to-stone-200 dark:from-neutral-900 dark:via-zinc-900 dark:to-black',
+  waves: 'from-zinc-900 via-neutral-900 to-black',
+  horizon: 'from-neutral-700 via-neutral-800 to-zinc-950',
+  studio: 'from-neutral-900 via-zinc-900 to-black',
+  code: 'from-neutral-900 via-neutral-800 to-black',
+  lens: 'from-zinc-900 via-neutral-900 to-zinc-800',
+  motion: 'from-zinc-800 via-neutral-900 to-black',
+  editorial: 'from-stone-200 via-stone-100 to-neutral-200 dark:from-neutral-800 dark:via-neutral-900 dark:to-black',
+  blueprint: 'from-zinc-800 via-zinc-950 to-black',
+  type: 'from-stone-100 via-stone-200 to-neutral-100 dark:from-neutral-900 dark:via-zinc-800 dark:to-black',
+  system: 'from-neutral-800 via-neutral-900 to-black',
 };
 
 export function SafeImage({
@@ -91,7 +91,7 @@ export function SafeImage({
               <path
                 d="M 32 0 L 0 0 0 32"
                 fill="none"
-                stroke={isLight ? '#1e293b' : '#93c5fd'}
+                stroke={isLight ? '#171717' : '#d4d4d8'}
                 strokeWidth="0.6"
               />
             </pattern>
@@ -102,7 +102,7 @@ export function SafeImage({
             cy="88"
             r="56"
             fill="none"
-            stroke={isLight ? '#2563eb' : '#60a5fa'}
+            stroke={isLight ? '#0a0a0a' : '#e4e4e7'}
             strokeWidth="1.2"
           />
           <rect

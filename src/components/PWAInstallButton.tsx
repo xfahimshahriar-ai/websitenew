@@ -35,8 +35,8 @@ export function PWAInstallButton({ lang, variant = 'header' }: PWAInstallButtonP
         title={label}
         className={
           variant === 'mobile'
-            ? 'btn-glass flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 text-base font-medium text-blue-700 dark:text-blue-300'
-            : 'btn-glass hidden h-10 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-xs font-semibold text-blue-700 lg:inline-flex dark:text-blue-300'
+            ? 'btn-glass-primary flex min-h-[44px] w-full items-center justify-start gap-2.5 rounded-xl px-3 text-base font-medium'
+            : 'btn-glass-primary hidden h-10 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-xs font-semibold lg:inline-flex'
         }
       >
         <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -71,7 +71,7 @@ export function PWAInstallButton({ lang, variant = 'header' }: PWAInstallButtonP
 
             <ol className="mt-4 space-y-3 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
               <li className="flex items-start gap-2.5">
-                <Share className="mt-0.5 h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+                <Share className="mt-0.5 h-4 w-4 shrink-0 text-slate-900 dark:text-slate-100" aria-hidden="true" />
                 <span>
                   {isEn
                     ? 'Tap the Share button in Safari.'
@@ -79,7 +79,7 @@ export function PWAInstallButton({ lang, variant = 'header' }: PWAInstallButtonP
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
-                <PlusSquare className="mt-0.5 h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+                <PlusSquare className="mt-0.5 h-4 w-4 shrink-0 text-slate-900 dark:text-slate-100" aria-hidden="true" />
                 <span>
                   {isEn
                     ? 'Scroll down and choose "Add to Home Screen".'
@@ -91,7 +91,7 @@ export function PWAInstallButton({ lang, variant = 'header' }: PWAInstallButtonP
             <button
               type="button"
               onClick={() => setShowIOSGuide(false)}
-              className="mt-5 w-full rounded-lg bg-slate-900 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-slate-800 dark:bg-blue-500 dark:text-slate-950 dark:hover:bg-blue-400"
+              className="btn-glass-primary mt-5 w-full rounded-xl py-2.5 text-sm font-semibold"
             >
               {isEn ? 'Got it' : 'বুঝেছি'}
             </button>

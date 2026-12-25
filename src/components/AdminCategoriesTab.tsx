@@ -55,7 +55,7 @@ export function AdminCategoriesTab({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const inputClass =
-    'h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-[#0A0D12] dark:text-slate-100';
+    'h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-900 focus:border-slate-900 focus:outline-none dark:border-slate-700 dark:bg-[#0A0D12] dark:text-slate-100 dark:focus:border-slate-200';
 
   const allTab = getAllCategoryLabelsRaw(activeSection, siteTextsDraft);
   const allOptions = getSectionCategoryOptions(activeSection, siteTextsDraft, lang, {
@@ -88,7 +88,7 @@ export function AdminCategoriesTab({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             <h3 className="inline-flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
-              <Tag className="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+              <Tag className="h-4 w-4 text-slate-900 dark:text-slate-100" aria-hidden="true" />
               <span>
                 {isEn ? 'Customize Categories & Tags' : 'ক্যাটাগরি ও ট্যাগ কাস্টমাইজ করুন'}
               </span>
@@ -103,7 +103,7 @@ export function AdminCategoriesTab({
             type="button"
             disabled={busy}
             onClick={() => void onSaveSiteTexts(siteTextsDraft)}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60 dark:bg-blue-500 dark:text-slate-950"
+            className="btn-glass-primary inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-60"
           >
             {busy ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -127,7 +127,7 @@ export function AdminCategoriesTab({
                 }}
                 className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                   active
-                    ? 'bg-blue-600 text-white dark:bg-blue-500 dark:text-slate-950'
+                    ? 'btn-glass-tab-active'
                     : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-[#0A0D12] dark:text-slate-300 dark:hover:bg-slate-800'
                 }`}
               >
@@ -141,7 +141,7 @@ export function AdminCategoriesTab({
       {/* Add new custom tag */}
       <form
         onSubmit={handleAddTag}
-        className="space-y-3 rounded-2xl border border-blue-200 bg-blue-50/50 p-5 dark:border-blue-500/30 dark:bg-blue-500/10"
+        className="space-y-3 rounded-2xl border border-slate-300 bg-slate-100/70 p-5 dark:border-slate-700 dark:bg-slate-800/40"
       >
         <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100">
           {isEn ? 'Add New Custom Tag' : 'নতুন কাস্টম ট্যাগ যোগ করুন'}
@@ -164,7 +164,7 @@ export function AdminCategoriesTab({
           <button
             type="submit"
             disabled={!newBn.trim() && !newEn.trim()}
-            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50 dark:bg-blue-500 dark:text-slate-950"
+            className="btn-glass-primary inline-flex h-9 items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-semibold disabled:opacity-50"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{isEn ? 'Add' : 'যোগ করুন'}</span>
@@ -341,7 +341,7 @@ export function AdminCategoriesTab({
                 className="grid items-center gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 sm:grid-cols-[1fr_1fr_auto] dark:border-slate-800 dark:bg-[#0A0D12]/60"
               >
                 <div>
-                  <span className="mb-1 block text-[10px] font-semibold text-blue-600 dark:text-blue-400">
+                  <span className="mb-1 block text-[10px] font-semibold text-slate-900 dark:text-slate-100">
                     {isEn ? 'Custom (Bangla)' : 'কাস্টম (বাংলা)'}
                   </span>
                   <input
@@ -362,7 +362,7 @@ export function AdminCategoriesTab({
                   />
                 </div>
                 <div>
-                  <span className="mb-1 block text-[10px] font-semibold text-blue-600 dark:text-blue-400">
+                  <span className="mb-1 block text-[10px] font-semibold text-slate-900 dark:text-slate-100">
                     {isEn ? 'Custom (English)' : 'কাস্টম (English)'}
                   </span>
                   <input

@@ -109,12 +109,12 @@ export function ContactSection({
             <div className="space-y-4">
               <div className="space-y-4 border-t border-[#E2DDD2] pt-6 lg:border-t-0 lg:pt-0 dark:border-slate-800">
                 <div className="flex items-start gap-3">
-                  <Mail className="mt-0.5 h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+                  <Mail className="mt-0.5 h-4 w-4 shrink-0 text-slate-900 dark:text-slate-100" aria-hidden="true" />
                   <div>
                     <p className="text-xs text-slate-500 dark:text-slate-400">{copy.email}</p>
                     <a
                       href={`mailto:${displayEmail}`}
-                      className="text-sm font-medium text-slate-900 hover:text-blue-600 dark:text-slate-100 dark:hover:text-blue-400"
+                      className="text-sm font-medium text-slate-900 hover:text-black hover:underline underline-offset-4 dark:text-slate-100 dark:hover:text-white"
                     >
                       {displayEmail}
                     </a>
@@ -122,14 +122,14 @@ export function ContactSection({
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-900 dark:text-slate-100" aria-hidden="true" />
                   <div>
                     <p className="text-xs text-slate-500 dark:text-slate-400">{copy.location}</p>
                     <a
                       href={CONTACT_MAPS_URL}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-sm font-medium text-slate-900 underline-offset-4 hover:text-blue-600 hover:underline dark:text-slate-100 dark:hover:text-blue-400"
+                      className="text-sm font-medium text-slate-900 underline-offset-4 hover:text-black hover:underline dark:text-slate-100 dark:hover:text-white"
                     >
                       {pickLocalized(profile.locationBn, profile.locationEn, lang)}
                     </a>
@@ -137,7 +137,7 @@ export function ContactSection({
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <Clock className="mt-0.5 h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+                  <Clock className="mt-0.5 h-4 w-4 shrink-0 text-slate-900 dark:text-slate-100" aria-hidden="true" />
                   <div>
                     <p className="text-xs text-slate-500 dark:text-slate-400">{copy.responseTime}</p>
                     <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
@@ -158,7 +158,7 @@ export function ContactSection({
                   {messagingLinks.map((item) => {
                     const displayLabel = messagingLabel(item.platform);
                     const cls =
-                      'btn-glass flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-700 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400';
+                      'btn-glass flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-700 hover:text-black dark:text-slate-300 dark:hover:text-white';
                     if (item.url) {
                       return (
                         <a
@@ -233,7 +233,7 @@ export function ContactSection({
                           rel="noopener noreferrer"
                           aria-label={label}
                           title={label}
-                          className="btn-glass flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-700 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400"
+                          className="btn-glass flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-700 hover:text-black dark:text-slate-300 dark:hover:text-white"
                         >
                           <MessagingIcon platform={item.platform} className="h-4 w-4" />
                         </a>
@@ -264,7 +264,7 @@ export function ContactSection({
                     className={`h-11 w-full rounded-lg border bg-[#F5F2EB] px-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-[#FAF8F3] focus:outline-none focus:ring-2 dark:bg-[#0A0D12] dark:text-slate-100 ${
                       errors.name
                         ? 'border-red-500 focus:ring-red-500/20'
-                        : 'border-[#DDD7CB] focus:border-blue-600 focus:ring-blue-600/20 dark:border-slate-700 dark:focus:border-blue-500'
+                        : 'border-[#DDD7CB] focus:border-slate-900 focus:ring-slate-900/15 dark:border-slate-700 dark:focus:border-slate-200 dark:focus:ring-slate-200/20'
                     }`}
                   />
                   {errors.name && (
@@ -292,7 +292,7 @@ export function ContactSection({
                     className={`h-11 w-full rounded-lg border bg-[#F5F2EB] px-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-[#FAF8F3] focus:outline-none focus:ring-2 dark:bg-[#0A0D12] dark:text-slate-100 ${
                       errors.email
                         ? 'border-red-500 focus:ring-red-500/20'
-                        : 'border-[#DDD7CB] focus:border-blue-600 focus:ring-blue-600/20 dark:border-slate-700 dark:focus:border-blue-500'
+                        : 'border-[#DDD7CB] focus:border-slate-900 focus:ring-slate-900/15 dark:border-slate-700 dark:focus:border-slate-200 dark:focus:ring-slate-200/20'
                     }`}
                   />
                   {errors.email && (
@@ -321,7 +321,7 @@ export function ContactSection({
                   className={`h-11 w-full rounded-lg border bg-[#F5F2EB] px-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-[#FAF8F3] focus:outline-none focus:ring-2 dark:bg-[#0A0D12] dark:text-slate-100 ${
                     errors.subject
                       ? 'border-red-500 focus:ring-red-500/20'
-                      : 'border-[#DDD7CB] focus:border-blue-600 focus:ring-blue-600/20 dark:border-slate-700 dark:focus:border-blue-500'
+                      : 'border-[#DDD7CB] focus:border-slate-900 focus:ring-slate-900/15 dark:border-slate-700 dark:focus:border-slate-200 dark:focus:ring-slate-200/20'
                   }`}
                 />
                 {errors.subject && (
@@ -349,7 +349,7 @@ export function ContactSection({
                   className={`w-full resize-y rounded-lg border bg-[#F5F2EB] p-3.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:bg-[#FAF8F3] focus:outline-none focus:ring-2 dark:bg-[#0A0D12] dark:text-slate-100 ${
                     errors.message
                       ? 'border-red-500 focus:ring-red-500/20'
-                      : 'border-[#DDD7CB] focus:border-blue-600 focus:ring-blue-600/20 dark:border-slate-700 dark:focus:border-blue-500'
+                      : 'border-[#DDD7CB] focus:border-slate-900 focus:ring-slate-900/15 dark:border-slate-700 dark:focus:border-slate-200 dark:focus:ring-slate-200/20'
                   }`}
                 />
                 {errors.message && (

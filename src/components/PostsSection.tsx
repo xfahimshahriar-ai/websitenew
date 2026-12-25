@@ -184,7 +184,7 @@ export function PostsSection({
                     <div className="flex flex-1 flex-col gap-3 p-6">
                       <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
                         <div className="flex items-center gap-2">
-                          <span className="font-medium text-blue-600 dark:text-blue-400">
+                          <span className="font-medium text-slate-900 dark:text-slate-100">
                             {resolveItemCategoryLabel('post', post.id, post.category, siteTexts, lang)}
                           </span>
                           {dateLabel && (
@@ -207,7 +207,7 @@ export function PostsSection({
                             onClick={() => void handleSharePost(post)}
                             aria-label={ui.articles.copyLink}
                             title={ui.articles.copyLink}
-                            className="btn-glass flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400"
+                            className="btn-glass flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white"
                           >
                             <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
@@ -231,7 +231,7 @@ export function PostsSection({
                           <button
                             type="button"
                             onClick={() => togglePostExpand(post.id)}
-                            className="btn-glass inline-flex min-h-[34px] items-center rounded-lg px-3.5 py-1 text-xs font-medium text-blue-700 dark:text-blue-300"
+                            className="btn-glass inline-flex min-h-[34px] items-center rounded-lg px-3.5 py-1 text-xs font-medium text-slate-900 dark:text-slate-100"
                           >
                             {isPostExpanded ? ui.showLess : ui.showMore}
                           </button>
@@ -248,7 +248,7 @@ export function PostsSection({
                 <button
                   type="button"
                   onClick={() => setExpanded((prev) => !prev)}
-                  className="btn-glass inline-flex min-h-[42px] items-center justify-center rounded-xl px-6 py-2 text-sm font-medium hover:text-blue-600 dark:hover:text-blue-400"
+                  className="btn-glass inline-flex min-h-[42px] items-center justify-center rounded-xl px-6 py-2 text-sm font-medium hover:text-slate-950 dark:hover:text-white"
                 >
                   {expanded ? ui.showLess : ui.showMore}
                 </button>

@@ -14,7 +14,7 @@ export function SectionHeading({ title, className = '' }: SectionHeadingProps) {
         className="mt-2.5 flex w-44 items-center justify-center gap-2 sm:w-52"
       >
         <span className="h-px flex-1 bg-gradient-to-r from-transparent via-[#CFC7B8] to-[#BFB5A3] dark:via-slate-700 dark:to-slate-600" />
-        <span className="h-1.5 w-1.5 shrink-0 rotate-45 rounded-[1px] bg-blue-600/85 ring-2 ring-blue-600/15 dark:bg-blue-400 dark:ring-blue-400/20" />
+        <span className="h-1.5 w-1.5 shrink-0 rotate-45 rounded-[1px] bg-slate-900/90 ring-2 ring-slate-900/15 dark:bg-slate-200 dark:ring-slate-200/20" />
         <span className="h-px flex-1 bg-gradient-to-l from-transparent via-[#CFC7B8] to-[#BFB5A3] dark:via-slate-700 dark:to-slate-600" />
       </div>
     </div>
