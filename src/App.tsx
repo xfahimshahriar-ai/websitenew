@@ -1,17 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { ArrowUp, Check } from 'lucide-react';
-import {
-  DEFAULT_PROFILE,
-  INITIAL_ARTICLES,
-  INITIAL_CARE_GUIDES,
-  INITIAL_FAQS,
-  INITIAL_GALLERY,
-  INITIAL_MILESTONES,
-  INITIAL_POSTS,
-  INITIAL_RESOURCES,
-  INITIAL_VIDEOS,
-} from './data/seedData';
 import { EMPTY_SITE_TEXTS, type SiteTextsDoc } from './data/siteTexts';
 import type {
   ArticleItem,
@@ -59,6 +48,33 @@ import { Footer } from './components/Footer';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { VisitorNoticeModal } from './components/VisitorNoticeModal';
 import { useItemLikes } from './hooks/useItemLikes';
+import { loadCachedSiteSnapshot, saveCachedSiteSnapshot } from './utils/siteCache';
+
+const EMPTY_PROFILE: SiteProfile = {
+  nameBn: '',
+  nameEn: '',
+  roleBn: '',
+  roleEn: '',
+  shortBioBn: '',
+  shortBioEn: '',
+  fullBioBn: '',
+  fullBioEn: '',
+  locationBn: '',
+  locationEn: '',
+  availabilityBn: '',
+  availabilityEn: '',
+  email: 'fahim.shahriar@mail.com',
+  avatarUrl: '',
+  facebookUrl: '',
+  instagramUrl: '',
+  linkedinUrl: '',
+  tiktokUrl: '',
+  youtubeUrl: '',
+  xUrl: '',
+  messengerUrl: '',
+  whatsappUrl: '',
+  telegramUrl: '',
+};
 
 const DatabaseSearchModal = lazy(() =>
   import('./components/DatabaseSearchModal').then((m) => ({
@@ -114,20 +130,27 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
 
-  const [profile, setProfile] = useState<SiteProfile>(DEFAULT_PROFILE);
-  const [siteTexts, setSiteTexts] = useState<SiteTextsDoc>(EMPTY_SITE_TEXTS);
-  const [siteSettings, setSiteSettings] = useState<SiteSettingsDoc>(DEFAULT_SITE_SETTINGS);
+  const initialCache = useMemo(() => loadCachedSiteSnapshot(), []);
+  const [contentReady, setContentReady] = useState<boolean>(() => Boolean(initialCache));
+
+  const [profile, setProfile] = useState<SiteProfile>(() => initialCache?.profile ?? EMPTY_PROFILE);
+  const [siteTexts, setSiteTexts] = useState<SiteTextsDoc>(
+    () => initialCache?.siteTexts ?? EMPTY_SITE_TEXTS
+  );
+  const [siteSettings, setSiteSettings] = useState<SiteSettingsDoc>(
+    () => initialCache?.siteSettings ?? DEFAULT_SITE_SETTINGS
+  );
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [noticeOpen, setNoticeOpen] = useState(false);
   const hasManualLangRef = useRef<boolean>(getSavedManualLang() !== null);
-  const [posts, setPosts] = useState<PostItem[]>(INITIAL_POSTS);
-  const [gallery, setGallery] = useState<GalleryItem[]>(INITIAL_GALLERY);
-  const [videos, setVideos] = useState<VideoItem[]>(INITIAL_VIDEOS);
-  const [articles, setArticles] = useState<ArticleItem[]>(INITIAL_ARTICLES);
-  const [milestones, setMilestones] = useState<MilestoneItem[]>(INITIAL_MILESTONES);
-  const [faqs, setFaqs] = useState<FaqItem[]>(INITIAL_FAQS);
-  const [guides, setGuides] = useState<CareGuideItem[]>(INITIAL_CARE_GUIDES);
-  const [resources, setResources] = useState<StudyResourceItem[]>(INITIAL_RESOURCES);
+  const [posts, setPosts] = useState<PostItem[]>(() => initialCache?.posts ?? []);
+  const [gallery, setGallery] = useState<GalleryItem[]>(() => initialCache?.gallery ?? []);
+  const [videos, setVideos] = useState<VideoItem[]>(() => initialCache?.videos ?? []);
+  const [articles, setArticles] = useState<ArticleItem[]>(() => initialCache?.articles ?? []);
+  const [milestones, setMilestones] = useState<MilestoneItem[]>(() => initialCache?.milestones ?? []);
+  const [faqs, setFaqs] = useState<FaqItem[]>(() => initialCache?.faqs ?? []);
+  const [guides, setGuides] = useState<CareGuideItem[]>(() => initialCache?.guides ?? []);
+  const [resources, setResources] = useState<StudyResourceItem[]>(() => initialCache?.resources ?? []);
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
@@ -193,18 +216,36 @@ export default function App() {
       if (data.profile) setProfile(data.profile);
       if (data.siteTexts) setSiteTexts(data.siteTexts);
       if (data.siteSettings) setSiteSettings(data.siteSettings);
-      if (data.posts.length > 0) setPosts(data.posts);
-      if (data.gallery.length > 0) setGallery(data.gallery);
-      if (data.videos.length > 0) setVideos(data.videos);
-      if (data.articles.length > 0) setArticles(data.articles);
-      if (data.milestones.length > 0) setMilestones(data.milestones);
-      if (data.faqs.length > 0) setFaqs(data.faqs);
-      if (data.guides.length > 0) setGuides(data.guides);
-      if (data.resources.length > 0) setResources(data.resources);
+      if (isFirebaseConfigured) {
+        setPosts(data.posts);
+        setGallery(data.gallery);
+        setVideos(data.videos);
+        setArticles(data.articles);
+        setMilestones(data.milestones);
+        setFaqs(data.faqs);
+        setGuides(data.guides);
+        setResources(data.resources);
+        if (data.hasDatabaseContent) {
+          saveCachedSiteSnapshot({
+            profile: data.profile,
+            siteTexts: data.siteTexts,
+            siteSettings: data.siteSettings,
+            posts: data.posts,
+            gallery: data.gallery,
+            videos: data.videos,
+            articles: data.articles,
+            milestones: data.milestones,
+            faqs: data.faqs,
+            guides: data.guides,
+            resources: data.resources,
+          });
+        }
+      }
     } catch {
-      // Keep clean default preview if database is still empty or unavailable
+      // Keep cached real content if temporarily offline
     } finally {
       setSettingsLoaded(true);
+      setContentReady(true);
     }
   }, []);
 
@@ -528,6 +569,7 @@ export default function App() {
         theme={theme}
         lang={lang}
         siteTexts={siteTexts}
+        isLoading={!contentReady}
         onToggleTheme={handleToggleTheme}
         onSetLang={handleSetLang}
         onOpenSearch={handleOpenSearch}
@@ -538,77 +580,105 @@ export default function App() {
           profile={profile}
           lang={lang}
           siteTexts={siteTexts}
+          isLoading={!contentReady}
           onOpenSearch={handleOpenSearch}
         />
 
-        <PostsSection
-          posts={posts}
-          lang={lang}
-          siteTexts={siteTexts}
-          focusedId={focusedPostId}
-          onClearFocus={handleClearPostFocus}
-          onToast={showToast}
-          likes={itemLikes}
-        />
+        {!contentReady ? (
+          <section
+            aria-busy="true"
+            aria-label={lang === 'en' ? 'Loading content' : 'কন্টেন্ট লোড হচ্ছে'}
+            className="glass-section py-12 sm:py-16"
+          >
+            <div className="mx-auto max-w-6xl space-y-6 px-4 sm:px-6 lg:px-8">
+              <div className="mx-auto h-7 w-48 animate-pulse rounded-lg bg-slate-900/10 dark:bg-white/10" />
+              <div className="grid gap-6 md:grid-cols-2">
+                {[0, 1].map((idx) => (
+                  <div key={idx} className="glass-panel overflow-hidden rounded-2xl">
+                    <div className="aspect-[16/9] w-full animate-pulse bg-[#ECE7DC] bg-[url('/placeholder-image.svg')] bg-cover bg-center dark:bg-slate-800/70" />
+                    <div className="space-y-3 p-6">
+                      <div className="h-3.5 w-24 animate-pulse rounded bg-slate-900/10 dark:bg-white/10" />
+                      <div className="h-5 w-4/5 animate-pulse rounded bg-slate-900/10 dark:bg-white/10" />
+                      <div className="h-3.5 w-full animate-pulse rounded bg-slate-900/10 dark:bg-white/10" />
+                      <div className="h-3.5 w-2/3 animate-pulse rounded bg-slate-900/10 dark:bg-white/10" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        ) : (
+          <>
+            <PostsSection
+              posts={posts}
+              lang={lang}
+              siteTexts={siteTexts}
+              focusedId={focusedPostId}
+              onClearFocus={handleClearPostFocus}
+              onToast={showToast}
+              likes={itemLikes}
+            />
 
-        <GallerySection
-          items={gallery}
-          lang={lang}
-          siteTexts={siteTexts}
-          focusedId={focusedGalleryId}
-          onClearFocus={handleClearGalleryFocus}
-          onToast={showToast}
-          likes={itemLikes}
-        />
+            <GallerySection
+              items={gallery}
+              lang={lang}
+              siteTexts={siteTexts}
+              focusedId={focusedGalleryId}
+              onClearFocus={handleClearGalleryFocus}
+              onToast={showToast}
+              likes={itemLikes}
+            />
 
-        <VideosSection
-          videos={videos}
-          lang={lang}
-          siteTexts={siteTexts}
-          focusedId={focusedVideoId}
-          onClearFocus={handleClearVideoFocus}
-          onToast={showToast}
-          likes={itemLikes}
-        />
+            <VideosSection
+              videos={videos}
+              lang={lang}
+              siteTexts={siteTexts}
+              focusedId={focusedVideoId}
+              onClearFocus={handleClearVideoFocus}
+              onToast={showToast}
+              likes={itemLikes}
+            />
 
-        <ArticlesSection
-          articles={articles}
-          lang={lang}
-          siteTexts={siteTexts}
-          focusedId={focusedArticleId}
-          onClearFocus={handleClearArticleFocus}
-          onToast={showToast}
-          likes={itemLikes}
-        />
+            <ArticlesSection
+              articles={articles}
+              lang={lang}
+              siteTexts={siteTexts}
+              focusedId={focusedArticleId}
+              onClearFocus={handleClearArticleFocus}
+              onToast={showToast}
+              likes={itemLikes}
+            />
 
-        <CareGuidesSection
-          guides={guides}
-          lang={lang}
-          siteTexts={siteTexts}
-          focusedId={focusedGuideId}
-          onClearFocus={handleClearGuideFocus}
-        />
+            <CareGuidesSection
+              guides={guides}
+              lang={lang}
+              siteTexts={siteTexts}
+              focusedId={focusedGuideId}
+              onClearFocus={handleClearGuideFocus}
+            />
 
-        <ResourcesSection
-          resources={resources}
-          lang={lang}
-          siteTexts={siteTexts}
-          focusedId={focusedResourceId}
-          onClearFocus={handleClearResourceFocus}
-          onToast={showToast}
-        />
+            <ResourcesSection
+              resources={resources}
+              lang={lang}
+              siteTexts={siteTexts}
+              focusedId={focusedResourceId}
+              onClearFocus={handleClearResourceFocus}
+              onToast={showToast}
+            />
 
-        <EducationSection
-          milestones={milestones}
-          lang={lang}
-          siteTexts={siteTexts}
-        />
+            <EducationSection
+              milestones={milestones}
+              lang={lang}
+              siteTexts={siteTexts}
+            />
 
-        <FaqSection
-          faqs={faqs}
-          lang={lang}
-          siteTexts={siteTexts}
-        />
+            <FaqSection
+              faqs={faqs}
+              lang={lang}
+              siteTexts={siteTexts}
+            />
+          </>
+        )}
 
         <ContactSection
           profile={profile}
@@ -623,6 +693,7 @@ export default function App() {
         profile={profile}
         lang={lang}
         siteTexts={siteTexts}
+        isLoading={!contentReady}
         onOpenAdmin={handleOpenAdmin}
       />
 

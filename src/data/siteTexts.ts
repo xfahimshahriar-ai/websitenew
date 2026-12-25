@@ -39,10 +39,12 @@ export type SiteTextKey =
   | 'postsEmpty'
   | 'galleryTitle'
   | 'gallerySubtitle'
+  | 'galleryShareLabel'
   | 'videosTitle'
   | 'videosSubtitle'
   | 'videosDescriptionLabel'
   | 'videosPreviewNote'
+  | 'videosShareLabel'
   | 'articlesTitle'
   | 'articlesSubtitle'
   | 'articlesSearchPlaceholder'
@@ -65,6 +67,10 @@ export type SiteTextKey =
   | 'resourcesSubtitle'
   | 'resourcesEmpty'
   | 'resourcesOpenBtn'
+  | 'resourcesSubItemsLabel'
+  | 'resourcesSaveLabel'
+  | 'resourcesSavedLabel'
+  | 'resourcesShareLabel'
   | 'educationTitle'
   | 'educationSubtitle'
   | 'faqTitle'
@@ -155,11 +161,13 @@ export const SITE_TEXT_FIELDS: SiteTextFieldMeta[] = [
 
   { key: 'galleryTitle', group: 'sections', labelBn: 'গ্যালারি শিরোনাম', labelEn: 'Gallery Title', defaultBn: 'ফটো গ্যালারি', defaultEn: 'Photo Gallery' },
   { key: 'gallerySubtitle', group: 'sections', labelBn: 'গ্যালারি বিবরণ', labelEn: 'Gallery Subtitle', defaultBn: 'যেকোনো ছবিতে ক্লিক করে ফুল-স্ক্রিন প্রিভিউ ও সোয়াইপ করে দেখুন।', defaultEn: 'Tap any photo for full-screen preview and swipe to browse.', multiline: true },
+  { key: 'galleryShareLabel', group: 'sections', labelBn: 'ছবি শেয়ার লেবেল', labelEn: 'Share Photo Label', defaultBn: 'ছবি শেয়ার করুন', defaultEn: 'Share photo' },
 
   { key: 'videosTitle', group: 'sections', labelBn: 'ভিডিও শিরোনাম', labelEn: 'Videos Title', defaultBn: 'ভিডিও ও টিউটোরিয়াল', defaultEn: 'Videos & Reels' },
   { key: 'videosSubtitle', group: 'sections', labelBn: 'ভিডিও বিবরণ', labelEn: 'Videos Subtitle', defaultBn: 'মুখ ও দাঁতের স্বাস্থ্য সচেতনতা, ডেন্টাল স্টুডেন্ট জীবন এবং পড়াশোনার কার্যকর কৌশল।', defaultEn: 'Oral health explainers, dental student life, and practical study guides.', multiline: true },
   { key: 'videosDescriptionLabel', group: 'sections', labelBn: 'ভিডিও বিবরণ লেবেল', labelEn: 'Video Description Label', defaultBn: 'বিবরণ', defaultEn: 'Description' },
   { key: 'videosPreviewNote', group: 'sections', labelBn: 'YouTube লিংক না থাকলে নোট', labelEn: 'Video Preview Note', defaultBn: 'এডমিন প্যানেল থেকে YouTube লিংক যোগ করলে সরাসরি ভিডিও প্লেয়ার চালু হবে।', defaultEn: 'Add a YouTube link inside the Admin Panel to stream the embedded video directly.', multiline: true },
+  { key: 'videosShareLabel', group: 'sections', labelBn: 'ভিডিও শেয়ার লেবেল', labelEn: 'Share Video Label', defaultBn: 'ভিডিও শেয়ার করুন', defaultEn: 'Share video' },
 
   { key: 'articlesTitle', group: 'sections', labelBn: 'আর্টিকেল শিরোনাম', labelEn: 'Articles Title', defaultBn: 'নির্বাচিত আর্টিকেল', defaultEn: 'Articles & Guides' },
   { key: 'articlesSubtitle', group: 'sections', labelBn: 'আর্টিকেল বিবরণ', labelEn: 'Articles Subtitle', defaultBn: 'ডেন্টিস্ট্রি, মুখ ও দাঁতের স্বাস্থ্য ও শিক্ষার্থী জীবন নিয়ে বিস্তারিত লেখা।', defaultEn: 'Long-form writing on dentistry, oral health care, and student life.', multiline: true },
@@ -185,6 +193,10 @@ export const SITE_TEXT_FIELDS: SiteTextFieldMeta[] = [
   { key: 'resourcesSubtitle', group: 'sections', labelBn: 'স্টাডি রিসোর্স বিবরণ', labelEn: 'Study Resources Subtitle', defaultBn: 'ডেন্টাল শিক্ষার্থীদের জন্য বিষয়ভিত্তিক নোটস, ডায়াগ্রাম ও নির্ভরযোগ্য রেফারেন্স লিংক।', defaultEn: 'Organized study guides, revision notes, and curated reference links for dental students.', multiline: true },
   { key: 'resourcesEmpty', group: 'sections', labelBn: 'রিসোর্স না থাকলে বার্তা', labelEn: 'Empty Resources Text', defaultBn: 'এই বিষয়ে এখনো কোনো নোট বা রিসোর্স যুক্ত হয়নি।', defaultEn: 'No resources added for this subject yet.' },
   { key: 'resourcesOpenBtn', group: 'sections', labelBn: 'রিসোর্স খুলুন বাটন', labelEn: 'Open Resource Button', defaultBn: 'রিসোর্স খুলুন', defaultEn: 'Open Resource' },
+  { key: 'resourcesSubItemsLabel', group: 'sections', labelBn: 'সাব-রিসোর্স লেবেল', labelEn: 'Sub-items Label', defaultBn: 'টি সাব-রিসোর্স', defaultEn: 'sub-items' },
+  { key: 'resourcesSaveLabel', group: 'sections', labelBn: 'রিসোর্স সেভ বাটন', labelEn: 'Save Resource Label', defaultBn: 'সংরক্ষণ', defaultEn: 'Save' },
+  { key: 'resourcesSavedLabel', group: 'sections', labelBn: 'রিসোর্স সংরক্ষিত অবস্থা', labelEn: 'Saved Resource Label', defaultBn: 'সংরক্ষিত', defaultEn: 'Saved' },
+  { key: 'resourcesShareLabel', group: 'sections', labelBn: 'রিসোর্স শেয়ার বাটন', labelEn: 'Share Resource Label', defaultBn: 'শেয়ার', defaultEn: 'Share' },
 
   { key: 'educationTitle', group: 'sections', labelBn: 'শিক্ষা ও অর্জন শিরোনাম', labelEn: 'Education Title', defaultBn: 'শিক্ষা ও অর্জন', defaultEn: 'Education & Milestones' },
   { key: 'educationSubtitle', group: 'sections', labelBn: 'শিক্ষা ও অর্জন বিবরণ', labelEn: 'Education Subtitle', defaultBn: 'চট্টগ্রাম মেডিকেল কলেজ ডেন্টাল ইউনিটে পড়াশোনা, ক্লিনিক্যাল অভিজ্ঞতা ও সচেতনতামূলক কাজ।', defaultEn: 'Academic journey, clinical training, and oral health initiatives at CMC Dental Unit.', multiline: true },
@@ -259,6 +271,20 @@ export function resolveSiteText(
   if (custom) return custom;
   if (!field) return '';
   return lang === 'en' ? field.defaultEn : field.defaultBn;
+}
+
+export function buildFullSiteTextsDoc(current?: SiteTextsDoc): SiteTextsDoc {
+  const bn: SiteTextOverrides = { ...(current?.bn ?? {}) };
+  const en: SiteTextOverrides = { ...(current?.en ?? {}) };
+  for (const field of SITE_TEXT_FIELDS) {
+    if (!bn[field.key]?.trim()) {
+      bn[field.key] = field.defaultBn;
+    }
+    if (!en[field.key]?.trim()) {
+      en[field.key] = field.defaultEn;
+    }
+  }
+  return { bn, en };
 }
 
 export const EXTENDED_SITE_TEXT_KEYS: ReadonlySet<SiteTextKey> = new Set<SiteTextKey>([

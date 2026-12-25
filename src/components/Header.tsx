@@ -12,6 +12,7 @@ interface HeaderProps {
   theme: ThemeMode;
   lang: Language;
   siteTexts?: SiteTextsDoc;
+  isLoading?: boolean;
   onToggleTheme: () => void;
   onSetLang: (lang: Language) => void;
   onOpenSearch: () => void;
@@ -35,6 +36,7 @@ export function Header({
   theme,
   lang,
   siteTexts,
+  isLoading = false,
   onToggleTheme,
   onSetLang,
   onOpenSearch,
@@ -149,7 +151,14 @@ export function Header({
               className="h-full w-full object-cover object-top"
             />
           </span>
-          <span className="truncate">{name}</span>
+          {isLoading && !name ? (
+            <span
+              aria-hidden="true"
+              className="h-4 w-28 animate-pulse rounded-md bg-slate-900/10 sm:w-32 dark:bg-white/15"
+            />
+          ) : (
+            <span className="truncate">{name}</span>
+          )}
         </a>
 
         <nav

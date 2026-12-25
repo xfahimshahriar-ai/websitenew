@@ -199,7 +199,7 @@ export function ResourcesSection({
                           <span aria-hidden="true">·</span>
                           <span className="tabular-nums">
                             {formatNumberForLang(validAttachments.length, lang)}{' '}
-                            {lang === 'en' ? 'sub-items' : 'টি সাব-রিসোর্স'}
+                            {copy.subItemsLabel}
                           </span>
                         </>
                       )}
@@ -256,15 +256,7 @@ export function ResourcesSection({
                             ? 'Save resource'
                             : 'রিসোর্স সংরক্ষণ করুন'
                       }
-                      title={
-                        bookmarks.includes(item.id)
-                          ? lang === 'en'
-                            ? 'Saved'
-                            : 'সংরক্ষিত'
-                          : lang === 'en'
-                            ? 'Save'
-                            : 'সংরক্ষণ'
-                      }
+                      title={bookmarks.includes(item.id) ? copy.savedLabel : copy.saveLabel}
                       className={`${
                         bookmarks.includes(item.id)
                           ? 'btn-glass-tab-active'
@@ -276,24 +268,18 @@ export function ResourcesSection({
                         aria-hidden="true"
                       />
                       <span>
-                        {bookmarks.includes(item.id)
-                          ? lang === 'en'
-                            ? 'Saved'
-                            : 'সংরক্ষিত'
-                          : lang === 'en'
-                            ? 'Save'
-                            : 'সংরক্ষণ'}
+                        {bookmarks.includes(item.id) ? copy.savedLabel : copy.saveLabel}
                       </span>
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleShareResource(item)}
-                      aria-label={lang === 'en' ? 'Share resource' : 'রিসোর্স শেয়ার করুন'}
-                      title={lang === 'en' ? 'Share resource' : 'রিসোর্স শেয়ার করুন'}
+                      aria-label={copy.shareLabel}
+                      title={copy.shareLabel}
                       className="btn-glass inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-900 sm:text-sm dark:text-slate-100"
                     >
                       <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{lang === 'en' ? 'Share' : 'শেয়ার'}</span>
+                      <span>{copy.shareLabel}</span>
                     </button>
                   </div>
                 </article>

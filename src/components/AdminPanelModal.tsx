@@ -72,6 +72,7 @@ import {
   type SiteBackupPayload,
 } from '../lib/firestoreService';
 import {
+  buildFullSiteTextsDoc,
   EMPTY_SITE_TEXTS,
   SITE_TEXT_FIELDS,
   SITE_TEXT_GROUPS,
@@ -641,6 +642,27 @@ export function AdminPanelModal({
       onToast(note);
     } catch (err) {
       setError(formatAdminError(err, isEn, 'Failed to save site texts.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSyncAllTextsToFirebase = async () => {
+    if (!user) return;
+    const fullTexts = buildFullSiteTextsDoc(siteTextsDraft);
+    setBusy(true);
+    setError('');
+    try {
+      await saveSiteTextsToDb(fullTexts);
+      setSiteTextsDraft(fullTexts);
+      await onDataChanged();
+      const note = isEn
+        ? 'All current Bangla & English texts synced to Firebase.'
+        : 'বর্তমান সকল বাংলা ও ইংরেজি লেখা Firebase-এ সেভ হয়েছে।';
+      setStatusNote(note);
+      onToast(note);
+    } catch (err) {
+      setError(formatAdminError(err, isEn, 'Failed to sync all site texts.'));
     } finally {
       setBusy(false);
     }
@@ -2171,6 +2193,14 @@ export function AdminPanelModal({
                       >
                         <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                         {isEn ? 'Reset Defaults' : 'ডিফল্টে রিসেট'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void handleSyncAllTextsToFirebase()}
+                        className="btn-glass inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-800 disabled:opacity-60 dark:text-slate-200"
+                      >
+                        {isEn ? 'Sync All Texts to Firebase' : 'সকল লেখা Firebase-এ সিংক করুন'}
                       </button>
                       <button
                         type="submit"

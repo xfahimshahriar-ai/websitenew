@@ -11,6 +11,7 @@ interface HeroSectionProps {
   profile: SiteProfile;
   lang: Language;
   siteTexts?: SiteTextsDoc;
+  isLoading?: boolean;
   onOpenSearch: () => void;
 }
 
@@ -18,6 +19,7 @@ export function HeroSection({
   profile,
   lang,
   siteTexts,
+  isLoading = false,
   onOpenSearch,
 }: HeroSectionProps) {
   const copy = getUiCopy(lang, siteTexts).hero;
@@ -47,33 +49,62 @@ export function HeroSection({
             />
           </div>
 
-          <h1 className="w-full break-words text-[clamp(2rem,4.2vw,3.2rem)] font-semibold leading-[1.32] tracking-tight text-slate-900 dark:text-slate-50">
-            {name}
-          </h1>
+          {isLoading && !name ? (
+            <>
+              <div
+                aria-hidden="true"
+                className="mt-1 h-9 w-56 animate-pulse rounded-xl bg-slate-900/10 sm:h-11 sm:w-72 dark:bg-white/10"
+              />
+              <div
+                aria-hidden="true"
+                className="mt-3 h-4 w-64 max-w-full animate-pulse rounded-md bg-slate-900/10 sm:w-96 dark:bg-white/10"
+              />
+              <div
+                aria-hidden="true"
+                className="glass-panel mt-4 w-full max-w-3xl space-y-2.5 rounded-2xl px-5 py-4 sm:px-6 sm:py-5"
+              >
+                <div className="mx-auto h-3.5 w-[92%] animate-pulse rounded bg-slate-900/10 dark:bg-white/10" />
+                <div className="mx-auto h-3.5 w-[78%] animate-pulse rounded bg-slate-900/10 dark:bg-white/10" />
+                <div className="mx-auto h-3.5 w-[64%] animate-pulse rounded bg-slate-900/10 dark:bg-white/10" />
+              </div>
+            </>
+          ) : (
+            <>
+              <h1 className="w-full break-words text-[clamp(2rem,4.2vw,3.2rem)] font-semibold leading-[1.32] tracking-tight text-slate-900 dark:text-slate-50">
+                {name}
+              </h1>
 
-          <div className="mt-2.5 flex flex-col items-center justify-center gap-1 text-sm font-medium text-slate-600 sm:flex-row sm:flex-wrap sm:gap-x-2.5 dark:text-slate-300">
-            <span>{role}</span>
-            <span aria-hidden="true" className="hidden sm:inline text-slate-400 dark:text-slate-500">·</span>
-            <span className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300">
-              <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-900 dark:text-slate-100" aria-hidden="true" />
-              <span>{location}</span>
-            </span>
-          </div>
-
-          {(shortBio || fullBio) && (
-            <div className="glass-panel mt-4 w-full max-w-3xl space-y-2.5 rounded-2xl px-5 py-3.5 text-center sm:px-6 sm:py-4">
-              {shortBio && (
-                <p className="text-[15px] leading-[1.78] text-slate-700 sm:text-base dark:text-slate-200/95">
-                  <RichText text={shortBio} preserveNewlines />
-                </p>
+              {(role || location) && (
+                <div className="mt-2.5 flex flex-col items-center justify-center gap-1 text-sm font-medium text-slate-600 sm:flex-row sm:flex-wrap sm:gap-x-2.5 dark:text-slate-300">
+                  {role && <span>{role}</span>}
+                  {role && location && (
+                    <span aria-hidden="true" className="hidden sm:inline text-slate-400 dark:text-slate-500">·</span>
+                  )}
+                  {location && (
+                    <span className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300">
+                      <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-900 dark:text-slate-100" aria-hidden="true" />
+                      <span>{location}</span>
+                    </span>
+                  )}
+                </div>
               )}
 
-              {fullBio && (
-                <p className="text-[15px] leading-[1.78] text-slate-600 sm:text-[15.5px] dark:text-slate-300">
-                  <RichText text={fullBio} preserveNewlines />
-                </p>
+              {(shortBio || fullBio) && (
+                <div className="glass-panel mt-4 w-full max-w-3xl space-y-2.5 rounded-2xl px-5 py-3.5 text-center sm:px-6 sm:py-4">
+                  {shortBio && (
+                    <p className="text-[15px] leading-[1.78] text-slate-700 sm:text-base dark:text-slate-200/95">
+                      <RichText text={shortBio} preserveNewlines />
+                    </p>
+                  )}
+
+                  {fullBio && (
+                    <p className="text-[15px] leading-[1.78] text-slate-600 sm:text-[15.5px] dark:text-slate-300">
+                      <RichText text={fullBio} preserveNewlines />
+                    </p>
+                  )}
+                </div>
               )}
-            </div>
+            </>
           )}
 
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">

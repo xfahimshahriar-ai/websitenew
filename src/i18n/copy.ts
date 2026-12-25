@@ -125,6 +125,7 @@ export function getUiCopy(lang: Language, siteTexts?: SiteTextsDoc) {
       close: isEn ? 'Close lightbox' : 'লাইটবক্স বন্ধ করুন',
       prev: isEn ? 'Previous photo' : 'আগের ছবি',
       next: isEn ? 'Next photo' : 'পরের ছবি',
+      share: t('galleryShareLabel'),
     },
     videos: {
       title: t('videosTitle'),
@@ -132,6 +133,7 @@ export function getUiCopy(lang: Language, siteTexts?: SiteTextsDoc) {
       close: isEn ? 'Close video player' : 'ভিডিও প্লেয়ার বন্ধ করুন',
       description: t('videosDescriptionLabel'),
       previewNote: t('videosPreviewNote'),
+      share: t('videosShareLabel'),
     },
     articles: {
       title: t('articlesTitle'),
@@ -161,6 +163,10 @@ export function getUiCopy(lang: Language, siteTexts?: SiteTextsDoc) {
       subtitle: t('resourcesSubtitle'),
       empty: t('resourcesEmpty'),
       openResource: t('resourcesOpenBtn'),
+      subItemsLabel: t('resourcesSubItemsLabel'),
+      saveLabel: t('resourcesSaveLabel'),
+      savedLabel: t('resourcesSavedLabel'),
+      shareLabel: t('resourcesShareLabel'),
     },
     education: {
       title: t('educationTitle'),

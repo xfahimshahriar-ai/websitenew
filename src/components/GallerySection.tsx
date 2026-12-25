@@ -492,8 +492,8 @@ export function GallerySection({
                   e.stopPropagation();
                   void handleSharePhoto(activeItem);
                 }}
-                aria-label={lang === 'en' ? 'Share photo' : 'ছবি শেয়ার করুন'}
-                title={lang === 'en' ? 'Share photo' : 'ছবি শেয়ার করুন'}
+                aria-label={copy.share}
+                title={copy.share}
                 className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/60 text-white/95 shadow-lg transition-colors hover:bg-white/20 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white md:backdrop-blur-md"
               >
                 <Share2 className="h-4 w-4 pointer-events-none" aria-hidden="true" />

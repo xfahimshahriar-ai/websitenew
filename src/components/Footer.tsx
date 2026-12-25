@@ -8,6 +8,7 @@ interface FooterProps {
   profile: SiteProfile;
   lang: Language;
   siteTexts?: SiteTextsDoc;
+  isLoading?: boolean;
   onOpenAdmin: () => void;
 }
 
@@ -15,6 +16,7 @@ export function Footer({
   profile,
   lang,
   siteTexts,
+  isLoading = false,
   onOpenAdmin,
 }: FooterProps) {
   const year = new Date().getFullYear();
@@ -50,12 +52,19 @@ export function Footer({
   return (
     <footer className="glass-footer">
       <div className="mx-auto flex max-w-6xl items-center justify-center px-4 py-5 text-center sm:px-6 lg:px-8">
-        <p
-          onClick={handleCopyrightTap}
-          className="select-none text-sm text-slate-500 dark:text-slate-400"
-        >
-          © {year} {displayName} · {copy.footer.rights}
-        </p>
+        {isLoading && !displayName ? (
+          <span
+            aria-hidden="true"
+            className="h-4 w-48 animate-pulse rounded bg-slate-900/10 dark:bg-white/10"
+          />
+        ) : (
+          <p
+            onClick={handleCopyrightTap}
+            className="select-none text-sm text-slate-500 dark:text-slate-400"
+          >
+            © {year} {displayName ? `${displayName} · ` : ''}{copy.footer.rights}
+          </p>
+        )}
       </div>
     </footer>
   );
