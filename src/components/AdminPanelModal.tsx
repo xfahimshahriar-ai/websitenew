@@ -1619,7 +1619,7 @@ export function AdminPanelModal({
       role="dialog"
       aria-modal="true"
       aria-label={isEn ? 'Admin Panel' : 'এডমিন প্যানেল'}
-      className="water-bg fixed inset-0 z-50 flex h-screen w-screen flex-col overflow-hidden text-slate-900 dark:text-slate-100"
+      className="water-bg fixed inset-0 z-50 flex h-dvh max-h-dvh w-screen flex-col overflow-hidden text-slate-900 dark:text-slate-100"
     >
       {/* Top Full-Screen Command Header */}
       <header className="glass-header flex shrink-0 items-center justify-between gap-3 px-4 py-3 sm:px-6">
@@ -1825,7 +1825,7 @@ export function AdminPanelModal({
             onFocusCapture={(e) => captureActiveField(e.target)}
             onMouseUpCapture={(e) => captureActiveField(e.target)}
             onKeyUpCapture={(e) => captureActiveField(e.target)}
-            className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8"
+            className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain p-4 pb-[max(5.5rem,calc(env(safe-area-inset-bottom)+4rem))] sm:p-6 sm:pb-8 lg:p-8"
           >
             <div className="mx-auto max-w-5xl space-y-6">
               {error && (

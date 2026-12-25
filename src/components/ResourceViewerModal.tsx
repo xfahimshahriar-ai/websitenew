@@ -10,6 +10,7 @@ import {
   Package,
   Presentation,
   Search,
+  Share2,
   X,
 } from 'lucide-react';
 import type {
@@ -19,12 +20,14 @@ import type {
   StudyResourceItem,
 } from '../types/portfolio';
 import {
+  buildShareUrl,
   getResourceDownloadUrl,
   getResourcePreviewUrl,
   isLikelyPdfUrl,
   isPdfDataUrl,
   isSafeResourceUrl,
   pickLocalized,
+  shareOrCopyUrl,
 } from '../utils/portfolioLogic';
 import { CATEGORY_LABELS } from '../i18n/copy';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
@@ -34,6 +37,7 @@ interface ResourceViewerModalProps {
   resource: StudyResourceItem | null;
   lang: Language;
   onClose: () => void;
+  onToast?: (message: string) => void;
 }
 
 function ResourceKindIcon({ kind, className = 'h-4 w-4' }: { kind: ResourceTypeKey; className?: string }) {
@@ -76,7 +80,7 @@ function ensureDownloadFilename(rawName: string, kind: ResourceTypeKey): string 
   return cleaned;
 }
 
-export function ResourceViewerModal({ resource, lang, onClose }: ResourceViewerModalProps) {
+export function ResourceViewerModal({ resource, lang, onClose, onToast }: ResourceViewerModalProps) {
   const isEn = lang === 'en';
   const [previewItem, setPreviewItem] = useState<ResourceAttachment | null>(null);
   const [blobPreviewUrl, setBlobPreviewUrl] = useState<string | null>(null);
@@ -296,6 +300,27 @@ export function ResourceViewerModal({ resource, lang, onClose }: ResourceViewerM
                 <span className="hidden sm:inline">{isEn ? 'Download' : 'ডাউনলোড'}</span>
               </button>
             )}
+            <button
+              type="button"
+              onClick={async () => {
+                const shareTargetUrl =
+                  previewItem?.url && !isPdfDataUrl(previewItem.url)
+                    ? previewItem.url
+                    : buildShareUrl('resource', resource.id);
+                const shareTitle = previewItem
+                  ? pickLocalized(previewItem.nameBn, previewItem.nameEn, lang)
+                  : title;
+                const outcome = await shareOrCopyUrl(shareTitle, shareTargetUrl);
+                if (outcome === 'copied') {
+                  onToast?.(isEn ? 'Link copied' : 'লিংক কপি হয়েছে');
+                }
+              }}
+              aria-label={isEn ? 'Share resource' : 'রিসোর্স শেয়ার করুন'}
+              title={isEn ? 'Share resource' : 'রিসোর্স শেয়ার করুন'}
+              className="btn-glass flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-700 hover:text-black dark:text-slate-300 dark:hover:text-white"
+            >
+              <Share2 className="h-4 w-4" aria-hidden="true" />
+            </button>
             <button
               type="button"
               onClick={onClose}

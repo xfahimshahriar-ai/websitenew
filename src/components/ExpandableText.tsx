@@ -94,7 +94,7 @@ export function ExpandableText({
   expanded: controlledExpanded,
   onToggle,
   className = '',
-  inlineLinkClassName = 'text-slate-950 decoration-slate-900/45 hover:text-black hover:decoration-slate-950 dark:text-slate-50 dark:decoration-slate-100/45 dark:hover:text-white dark:hover:decoration-white',
+  inlineLinkClassName = 'text-slate-950 hover:text-black dark:text-slate-50 dark:hover:text-white',
 }: ExpandableTextProps) {
   const [internalExpanded, setInternalExpanded] = useState(false);
   const isControlled = typeof controlledExpanded === 'boolean';
@@ -131,7 +131,7 @@ export function ExpandableText({
               e.stopPropagation();
               handleToggle();
             }}
-            className={`inline cursor-pointer whitespace-nowrap bg-transparent p-0 font-semibold underline underline-offset-[3px] transition-opacity hover:opacity-80 focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/50 dark:focus-visible:ring-slate-200/50 ${inlineLinkClassName}`}
+            className={`inline cursor-pointer whitespace-nowrap bg-transparent p-0 font-semibold transition-opacity hover:opacity-75 focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/50 dark:focus-visible:ring-slate-200/50 ${inlineLinkClassName}`}
           >
             {seeMoreLabel}
           </button>
@@ -149,7 +149,7 @@ export function ExpandableText({
                   e.stopPropagation();
                   handleToggle();
                 }}
-                className={`inline cursor-pointer whitespace-nowrap bg-transparent p-0 font-semibold underline underline-offset-[3px] transition-opacity hover:opacity-80 focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/50 dark:focus-visible:ring-slate-200/50 ${inlineLinkClassName}`}
+                className={`inline cursor-pointer whitespace-nowrap bg-transparent p-0 font-semibold transition-opacity hover:opacity-75 focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/50 dark:focus-visible:ring-slate-200/50 ${inlineLinkClassName}`}
               >
                 {seeLessLabel}
               </button>

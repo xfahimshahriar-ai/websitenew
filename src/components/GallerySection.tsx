@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { Heart, X } from 'lucide-react';
+import { Heart, Share2, X } from 'lucide-react';
 import type { GalleryItem, Language } from '../types/portfolio';
 import type { SiteTextsDoc } from '../data/siteTexts';
 import {
+  buildShareUrl,
   formatNumberForLang,
   pickLocalized,
+  shareOrCopyUrl,
 } from '../utils/portfolioLogic';
 import {
   getAllCategoryLabel,
@@ -26,6 +28,7 @@ interface GallerySectionProps {
   siteTexts?: SiteTextsDoc;
   focusedId?: string | null;
   onClearFocus?: () => void;
+  onToast?: (message: string) => void;
   likes: ItemLikesApi;
 }
 
@@ -40,6 +43,7 @@ export function GallerySection({
   siteTexts,
   focusedId,
   onClearFocus,
+  onToast,
   likes,
 }: GallerySectionProps) {
   const [activeCategory, setActiveCategory] = useState<string>('all');
@@ -59,8 +63,21 @@ export function GallerySection({
   const isAnimatingRef = useRef(false);
   const animTimerRef = useRef<number | null>(null);
   const lastClosedAtRef = useRef<number>(0);
-  const copy = getUiCopy(lang, siteTexts).gallery;
+  const ui = getUiCopy(lang, siteTexts);
+  const copy = ui.gallery;
   useBodyScrollLock(selectedIndex !== null);
+
+  const handleSharePhoto = useCallback(
+    async (item: GalleryItem) => {
+      const url = buildShareUrl('gallery', item.id);
+      const title = pickLocalized(item.titleBn, item.titleEn, lang);
+      const outcome = await shareOrCopyUrl(title, url);
+      if (outcome === 'copied') {
+        onToast?.(ui.toasts.copied);
+      }
+    },
+    [lang, onToast, ui.toasts.copied]
+  );
 
   const categoryOptions = useMemo(
     () => getSectionCategoryOptions('gallery', siteTexts, lang),
@@ -467,6 +484,20 @@ export function GallerySection({
                 className="rounded-full px-3.5 py-1.5 text-sm"
                 onToggle={() => void likes.toggleLike('gallery', activeItem.id)}
               />
+              <button
+                type="button"
+                onPointerDown={(e) => e.stopPropagation()}
+                onPointerUp={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void handleSharePhoto(activeItem);
+                }}
+                aria-label={lang === 'en' ? 'Share photo' : 'ছবি শেয়ার করুন'}
+                title={lang === 'en' ? 'Share photo' : 'ছবি শেয়ার করুন'}
+                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/60 text-white/95 shadow-lg transition-colors hover:bg-white/20 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white md:backdrop-blur-md"
+              >
+                <Share2 className="h-4 w-4 pointer-events-none" aria-hidden="true" />
+              </button>
             </div>
           </div>,
           document.body

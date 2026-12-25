@@ -518,11 +518,65 @@ export function parseInlineRichText(text: string): InlineRichToken[] {
   return tokens.length > 0 ? tokens : [{ type: 'text', text }];
 }
 
-export function buildShareUrl(kind: 'article' | 'post', id: string): string {
+export function buildShareUrl(
+  kind: 'article' | 'post' | 'gallery' | 'resource' | 'video',
+  id: string
+): string {
   if (typeof window === 'undefined') return '';
   const url = new URL(window.location.origin + window.location.pathname);
   url.searchParams.set(kind, id);
   return url.toString();
+}
+
+function legacyCopyText(text: string): boolean {
+  if (typeof document === 'undefined') return false;
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.top = '-9999px';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+    textarea.setSelectionRange(0, text.length);
+    const copied = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return copied;
+  } catch {
+    return false;
+  }
+}
+
+export async function shareOrCopyUrl(
+  title: string,
+  url: string
+): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
+  if (!url) return 'failed';
+
+  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title, url });
+      return 'shared';
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        return 'cancelled';
+      }
+      // Fall through to clipboard copy if share fails for another reason
+    }
+  }
+
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(url);
+      return 'copied';
+    } catch {
+      // Fall through to legacy textarea copy
+    }
+  }
+
+  return legacyCopyText(url) ? 'copied' : 'failed';
 }
 
 export function filterByCategoryAndQuery<T extends { category: string }>(

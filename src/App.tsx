@@ -239,6 +239,28 @@ export default function App() {
         if (deepPost) {
           setFocusedPostId(deepPost);
         }
+        const deepGallery = params.get('gallery') || params.get('photo');
+        if (deepGallery) {
+          setFocusedGalleryId(deepGallery);
+          timers.push(
+            window.setTimeout(() => {
+              document.getElementById('gallery')?.scrollIntoView({ behavior: 'smooth' });
+            }, 150)
+          );
+        }
+        const deepResource = params.get('resource');
+        if (deepResource) {
+          setFocusedResourceId(deepResource);
+        }
+        const deepVideo = params.get('video');
+        if (deepVideo) {
+          setFocusedVideoId(deepVideo);
+          timers.push(
+            window.setTimeout(() => {
+              document.getElementById('videos')?.scrollIntoView({ behavior: 'smooth' });
+            }, 150)
+          );
+        }
       } catch {
         // ignore URL parse errors
       }
@@ -414,6 +436,7 @@ export default function App() {
           siteTexts={siteTexts}
           focusedId={focusedGalleryId}
           onClearFocus={handleClearGalleryFocus}
+          onToast={showToast}
           likes={itemLikes}
         />
 
@@ -450,6 +473,7 @@ export default function App() {
           siteTexts={siteTexts}
           focusedId={focusedResourceId}
           onClearFocus={handleClearResourceFocus}
+          onToast={showToast}
         />
 
         <EducationSection

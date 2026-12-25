@@ -5,6 +5,7 @@ import type { SiteTextsDoc } from '../data/siteTexts';
 import {
   buildShareUrl,
   pickLocalized,
+  shareOrCopyUrl,
 } from '../utils/portfolioLogic';
 import {
   getAllCategoryLabel,
@@ -91,24 +92,9 @@ export function PostsSection({
     const url = buildShareUrl('post', post.id);
     if (!url) return;
     const title = pickLocalized(post.titleBn, post.titleEn, lang);
-    try {
-      if (typeof navigator !== 'undefined' && navigator.share) {
-        await navigator.share({ title, url });
-        return;
-      }
-      if (typeof navigator !== 'undefined' && navigator.clipboard) {
-        await navigator.clipboard.writeText(url);
-        onToast?.(ui.toasts.copied);
-      }
-    } catch {
-      try {
-        if (typeof navigator !== 'undefined' && navigator.clipboard) {
-          await navigator.clipboard.writeText(url);
-          onToast?.(ui.toasts.copied);
-        }
-      } catch {
-        // ignore cancel
-      }
+    const outcome = await shareOrCopyUrl(title, url);
+    if (outcome === 'copied') {
+      onToast?.(ui.toasts.copied);
     }
   };
 

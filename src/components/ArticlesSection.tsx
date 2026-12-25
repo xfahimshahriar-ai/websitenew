@@ -9,6 +9,7 @@ import {
   pickLocalized,
   safeLoadJson,
   safeSaveJson,
+  shareOrCopyUrl,
   splitParagraphs,
   toggleIdInList,
 } from '../utils/portfolioLogic';
@@ -104,24 +105,9 @@ export function ArticlesSection({
     const url = buildShareUrl('article', article.id);
     if (!url) return;
     const title = pickLocalized(article.titleBn, article.titleEn, lang);
-    try {
-      if (typeof navigator !== 'undefined' && navigator.share) {
-        await navigator.share({ title, url });
-        return;
-      }
-      if (typeof navigator !== 'undefined' && navigator.clipboard) {
-        await navigator.clipboard.writeText(url);
-        onToast?.(ui.toasts.copied);
-      }
-    } catch {
-      try {
-        if (typeof navigator !== 'undefined' && navigator.clipboard) {
-          await navigator.clipboard.writeText(url);
-          onToast?.(ui.toasts.copied);
-        }
-      } catch {
-        // user cancelled share dialog or clipboard blocked
-      }
+    const outcome = await shareOrCopyUrl(title, url);
+    if (outcome === 'copied') {
+      onToast?.(ui.toasts.copied);
     }
   };
 
