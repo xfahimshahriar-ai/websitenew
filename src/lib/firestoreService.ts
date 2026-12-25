@@ -6,6 +6,7 @@ import {
   getDoc,
   getDocs,
   limit,
+  onSnapshot,
   query,
   runTransaction,
   serverTimestamp,
@@ -28,9 +29,11 @@ import type {
   MilestoneItem,
   PostItem,
   SiteProfile,
+  SiteSettingsDoc,
   ResourceAttachment,
   StudyResourceItem,
   VideoItem,
+  VisitorLocationItem,
 } from '../types/portfolio';
 import {
   DEFAULT_PROFILE,
@@ -44,11 +47,17 @@ import {
   INITIAL_VIDEOS,
 } from '../data/seedData';
 import { sanitizeSiteTextMap, type SiteTextsDoc } from '../data/siteTexts';
-import { formatDateLabel, searchDatabaseRecords } from '../utils/portfolioLogic';
+import {
+  DEFAULT_SITE_SETTINGS,
+  formatDateLabel,
+  isBangladeshCoords,
+  searchDatabaseRecords,
+} from '../utils/portfolioLogic';
 
 export interface PublicSiteData {
   profile: SiteProfile | null;
   siteTexts: SiteTextsDoc | null;
+  siteSettings: SiteSettingsDoc | null;
   posts: PostItem[];
   gallery: GalleryItem[];
   videos: VideoItem[];
@@ -214,6 +223,7 @@ export async function loadPublicSiteData(): Promise<PublicSiteData> {
     return {
       profile: null,
       siteTexts: null,
+      siteSettings: null,
       posts: [],
       gallery: [],
       videos: [],
@@ -228,6 +238,7 @@ export async function loadPublicSiteData(): Promise<PublicSiteData> {
   const [
     profileRes,
     textsRes,
+    settingsRes,
     postsRes,
     galleryRes,
     videosRes,
@@ -239,6 +250,7 @@ export async function loadPublicSiteData(): Promise<PublicSiteData> {
   ] = await Promise.allSettled([
     fetchPublicProfile(),
     fetchSiteTexts(),
+    fetchSiteSettings(),
     fetchCollection<PostItem>('posts', false),
     fetchCollection<GalleryItem>('gallery', false),
     fetchCollection<VideoItem>('videos', false),
@@ -251,6 +263,7 @@ export async function loadPublicSiteData(): Promise<PublicSiteData> {
 
   const profile = profileRes.status === 'fulfilled' ? profileRes.value : null;
   const siteTexts = textsRes.status === 'fulfilled' ? textsRes.value : null;
+  const siteSettings = settingsRes.status === 'fulfilled' ? settingsRes.value : null;
   const posts = postsRes.status === 'fulfilled' ? postsRes.value : [];
   const gallery = galleryRes.status === 'fulfilled' ? galleryRes.value : [];
   const videos = videosRes.status === 'fulfilled' ? videosRes.value : [];
@@ -288,6 +301,7 @@ export async function loadPublicSiteData(): Promise<PublicSiteData> {
   return {
     profile,
     siteTexts,
+    siteSettings,
     posts,
     gallery,
     videos,
@@ -1243,10 +1257,35 @@ export async function fetchItemLikesMap(): Promise<Record<string, number>> {
   }
 }
 
+export function subscribeItemLikesMap(
+  onUpdate: (counts: Record<string, number>) => void,
+  onError?: () => void
+): () => void {
+  if (!db) return () => {};
+  const q = query(collection(db, 'item_likes'), limit(200));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const out: Record<string, number> = {};
+      snap.docs.forEach((d) => {
+        const rawCount = (d.data() as Record<string, unknown>).count;
+        if (typeof rawCount === 'number' && Number.isFinite(rawCount) && rawCount >= 0) {
+          out[d.id] = Math.floor(rawCount);
+        }
+      });
+      onUpdate(out);
+    },
+    () => {
+      onError?.();
+    }
+  );
+}
+
 export async function toggleItemLikeInDb(
   targetType: LikeTargetType,
   targetId: string,
-  shouldLike: boolean
+  shouldLike: boolean,
+  baseCount = 0
 ): Promise<number> {
   const cleanId = targetId.trim();
   if (!VALID_ITEM_ID_RE.test(cleanId)) {
@@ -1260,14 +1299,18 @@ export async function toggleItemLikeInDb(
     return await runTransaction(database, async (tx) => {
       const snap = await tx.get(likeRef);
       if (!snap.exists()) {
-        if (!shouldLike) return 0;
+        const safeBase = Number.isFinite(baseCount) ? Math.max(0, Math.floor(baseCount)) : 0;
+        const initial = shouldLike
+          ? Math.min(10000000, safeBase + 1)
+          : Math.max(0, safeBase - 1);
+        if (initial <= 0) return 0;
         tx.set(likeRef, {
           targetType,
           targetId: cleanId,
-          count: 1,
+          count: initial,
           updatedAt: serverTimestamp(),
         });
-        return 1;
+        return initial;
       }
       const data = snap.data() as Record<string, unknown>;
       const current =
@@ -1286,4 +1329,182 @@ export async function toggleItemLikeInDb(
     handleFirestoreError(error, OperationType.WRITE, `item_likes/${key}`);
   }
 }
+
+function sanitizeSafeSettingsUrl(raw: string | undefined): string {
+  const normalized = normalizeOptionalUrl(raw, 400);
+  if (!normalized) return '';
+  if (normalized.startsWith('/')) return normalized;
+  try {
+    const parsed = new URL(normalized);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? normalized : '';
+  } catch {
+    return '';
+  }
+}
+
+function parseSiteSettingsData(data: Record<string, unknown>): SiteSettingsDoc {
+  return {
+    locationPromptEnabled:
+      typeof data.locationPromptEnabled === 'boolean'
+        ? data.locationPromptEnabled
+        : DEFAULT_SITE_SETTINGS.locationPromptEnabled,
+    noticeEnabled:
+      typeof data.noticeEnabled === 'boolean'
+        ? data.noticeEnabled
+        : DEFAULT_SITE_SETTINGS.noticeEnabled,
+    noticeTitleBn: String(data.noticeTitleBn ?? '').slice(0, 160),
+    noticeTitleEn: String(data.noticeTitleEn ?? '').slice(0, 160),
+    noticeBodyBn: String(data.noticeBodyBn ?? '').slice(0, 1500),
+    noticeBodyEn: String(data.noticeBodyEn ?? '').slice(0, 1500),
+    noticeCtaLabelBn: String(data.noticeCtaLabelBn ?? '').slice(0, 80),
+    noticeCtaLabelEn: String(data.noticeCtaLabelEn ?? '').slice(0, 80),
+    noticeCtaUrl: sanitizeSafeSettingsUrl(
+      typeof data.noticeCtaUrl === 'string' ? data.noticeCtaUrl : ''
+    ),
+    updatedAt: data.updatedAt,
+  };
+}
+
+export async function fetchSiteSettings(): Promise<SiteSettingsDoc | null> {
+  if (!db) return null;
+  const path = 'site_settings/main';
+  try {
+    const snap = await getDoc(doc(db, 'site_settings', 'main'));
+    if (!snap.exists()) return null;
+    return parseSiteSettingsData(snap.data() as Record<string, unknown>);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+export async function saveSiteSettingsToDb(settings: SiteSettingsDoc): Promise<void> {
+  const path = 'site_settings/main';
+  try {
+    await setDoc(doc(requireDb(), 'site_settings', 'main'), {
+      locationPromptEnabled: Boolean(settings.locationPromptEnabled),
+      noticeEnabled: Boolean(settings.noticeEnabled),
+      noticeTitleBn: settings.noticeTitleBn.trim().slice(0, 160),
+      noticeTitleEn: settings.noticeTitleEn.trim().slice(0, 160),
+      noticeBodyBn: settings.noticeBodyBn.trim().slice(0, 1500),
+      noticeBodyEn: settings.noticeBodyEn.trim().slice(0, 1500),
+      noticeCtaLabelBn: settings.noticeCtaLabelBn.trim().slice(0, 80),
+      noticeCtaLabelEn: settings.noticeCtaLabelEn.trim().slice(0, 80),
+      noticeCtaUrl: sanitizeSafeSettingsUrl(settings.noticeCtaUrl),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export interface SaveVisitorLocationInput {
+  lat: number;
+  lng: number;
+  accuracy: number;
+  deviceType: 'mobile' | 'desktop';
+  language: Language;
+  userAgentShort: string;
+  pagePath: string;
+}
+
+export async function saveVisitorLocationToDb(input: SaveVisitorLocationInput): Promise<string> {
+  const database = requireDb();
+  const safeLat = Math.max(-90, Math.min(90, Number(input.lat)));
+  const safeLng = Math.max(-180, Math.min(180, Number(input.lng)));
+  const safeAccuracy = Math.max(0, Math.min(100000, Math.round(Number(input.accuracy) || 0)));
+  if (!Number.isFinite(safeLat) || !Number.isFinite(safeLng)) {
+    throw new Error('Invalid coordinates.');
+  }
+  const regionCode: 'BD' | 'INTL' = isBangladeshCoords(safeLat, safeLng) ? 'BD' : 'INTL';
+
+  try {
+    const created = await addDoc(collection(database, 'visitor_locations'), {
+      lat: Number(safeLat.toFixed(6)),
+      lng: Number(safeLng.toFixed(6)),
+      accuracy: safeAccuracy,
+      regionCode,
+      deviceType: input.deviceType === 'mobile' ? 'mobile' : 'desktop',
+      language: input.language === 'en' ? 'en' : 'bn',
+      userAgentShort: input.userAgentShort.trim().slice(0, 160),
+      pagePath: (input.pagePath.trim() || '/').slice(0, 200),
+      createdAt: serverTimestamp(),
+    });
+    return created.id;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, 'visitor_locations');
+  }
+}
+
+function formatVisitorTimestamp(raw: unknown): { label: string; ms: number } {
+  if (
+    raw &&
+    typeof raw === 'object' &&
+    'toDate' in raw &&
+    typeof (raw as { toDate: () => Date }).toDate === 'function'
+  ) {
+    const d = (raw as { toDate: () => Date }).toDate();
+    return {
+      label: d.toLocaleString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+      ms: d.getTime(),
+    };
+  }
+  return { label: formatDateLabel(new Date(), 'en'), ms: 0 };
+}
+
+export async function fetchVisitorLocationsForAdmin(): Promise<VisitorLocationItem[]> {
+  try {
+    const q = query(collection(requireDb(), 'visitor_locations'), limit(200));
+    const snap = await getDocs(q);
+    const items = snap.docs.map((d) => {
+      const data = d.data() as Record<string, unknown>;
+      const ts = formatVisitorTimestamp(data.createdAt);
+      return {
+        id: d.id,
+        lat: Number(data.lat ?? 0),
+        lng: Number(data.lng ?? 0),
+        accuracy: Number(data.accuracy ?? 0),
+        regionCode: (data.regionCode === 'BD' ? 'BD' : 'INTL') as 'BD' | 'INTL',
+        deviceType: (data.deviceType === 'mobile' ? 'mobile' : 'desktop') as 'mobile' | 'desktop',
+        language: (data.language === 'en' ? 'en' : 'bn') as Language,
+        userAgentShort: String(data.userAgentShort ?? ''),
+        pagePath: String(data.pagePath ?? '/'),
+        createdAtLabel: ts.label,
+        createdAtMs: ts.ms,
+      };
+    });
+    return items.sort((a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'visitor_locations');
+  }
+}
+
+export async function deleteVisitorLocationFromDb(id: string): Promise<void> {
+  try {
+    await deleteDoc(doc(requireDb(), 'visitor_locations', id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `visitor_locations/${id}`);
+  }
+}
+
+export async function clearAllVisitorLocationsFromDb(): Promise<number> {
+  const database = requireDb();
+  try {
+    const q = query(collection(database, 'visitor_locations'), limit(200));
+    const snap = await getDocs(q);
+    if (snap.empty) return 0;
+    const batch = writeBatch(database);
+    snap.docs.forEach((d) => batch.delete(d.ref));
+    await batch.commit();
+    return snap.size;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, 'visitor_locations');
+  }
+}
+
 

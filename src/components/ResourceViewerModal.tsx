@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowUpRight,
+  Bookmark,
   BookOpen,
   Download,
   Eye,
@@ -36,6 +37,8 @@ import { RichText } from './RichText';
 interface ResourceViewerModalProps {
   resource: StudyResourceItem | null;
   lang: Language;
+  bookmarked?: boolean;
+  onToggleBookmark?: () => void;
   onClose: () => void;
   onToast?: (message: string) => void;
 }
@@ -80,7 +83,14 @@ function ensureDownloadFilename(rawName: string, kind: ResourceTypeKey): string 
   return cleaned;
 }
 
-export function ResourceViewerModal({ resource, lang, onClose, onToast }: ResourceViewerModalProps) {
+export function ResourceViewerModal({
+  resource,
+  lang,
+  bookmarked = false,
+  onToggleBookmark,
+  onClose,
+  onToast,
+}: ResourceViewerModalProps) {
   const isEn = lang === 'en';
   const [previewItem, setPreviewItem] = useState<ResourceAttachment | null>(null);
   const [blobPreviewUrl, setBlobPreviewUrl] = useState<string | null>(null);
@@ -298,6 +308,38 @@ export function ResourceViewerModal({ resource, lang, onClose, onToast }: Resour
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="hidden sm:inline">{isEn ? 'Download' : 'ডাউনলোড'}</span>
+              </button>
+            )}
+            {onToggleBookmark && (
+              <button
+                type="button"
+                onClick={onToggleBookmark}
+                aria-pressed={bookmarked}
+                aria-label={
+                  bookmarked
+                    ? isEn
+                      ? 'Remove bookmark'
+                      : 'সংরক্ষণ সরান'
+                    : isEn
+                      ? 'Save resource'
+                      : 'রিসোর্স সংরক্ষণ করুন'
+                }
+                title={
+                  bookmarked
+                    ? isEn
+                      ? 'Saved'
+                      : 'সংরক্ষিত'
+                    : isEn
+                      ? 'Save'
+                      : 'সংরক্ষণ'
+                }
+                className={`${
+                  bookmarked
+                    ? 'btn-glass-tab-active'
+                    : 'btn-glass text-slate-700 hover:text-black dark:text-slate-300 dark:hover:text-white'
+                } flex h-9 w-9 shrink-0 items-center justify-center rounded-xl`}
+              >
+                <Bookmark className={`h-4 w-4 ${bookmarked ? 'fill-current' : ''}`} aria-hidden="true" />
               </button>
             )}
             <button

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BookOpen, Eye, FileText, Link2, Package, Presentation, Share2 } from 'lucide-react';
+import { Bookmark, BookOpen, Eye, FileText, Link2, Package, Presentation, Share2 } from 'lucide-react';
 import type {
   Language,
   ResourceSubjectKey,
@@ -12,13 +12,18 @@ import {
   formatNumberForLang,
   isSafeResourceUrl,
   pickLocalized,
+  safeLoadJson,
+  safeSaveJson,
   shareOrCopyUrl,
+  toggleIdInList,
 } from '../utils/portfolioLogic';
 import { CATEGORY_LABELS, getUiCopy } from '../i18n/copy';
 import { ExpandableText } from './ExpandableText';
 import { SectionHeading } from './SectionHeading';
 import { TagFilterBar } from './TagFilterBar';
 import { ResourceViewerModal } from './ResourceViewerModal';
+
+const RESOURCE_BOOKMARKS_KEY = 'fs_portfolio_resource_bookmarks';
 
 interface ResourcesSectionProps {
   resources: StudyResourceItem[];
@@ -61,11 +66,26 @@ export function ResourcesSection({
   onClearFocus,
   onToast,
 }: ResourcesSectionProps) {
-  const [activeSubject, setActiveSubject] = useState<ResourceSubjectKey>('all');
+  const [activeSubject, setActiveSubject] = useState<ResourceSubjectKey | 'saved'>('all');
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
   const [activeResource, setActiveResource] = useState<StudyResourceItem | null>(null);
+  const [bookmarks, setBookmarks] = useState<string[]>(() =>
+    typeof window === 'undefined'
+      ? []
+      : safeLoadJson<string[]>(window.localStorage, RESOURCE_BOOKMARKS_KEY, [])
+  );
   const ui = getUiCopy(lang, siteTexts);
   const copy = ui.resources;
+
+  const handleToggleBookmark = (id: string) => {
+    setBookmarks((prev) => {
+      const next = toggleIdInList(prev, id);
+      if (typeof window !== 'undefined') {
+        safeSaveJson(window.localStorage, RESOURCE_BOOKMARKS_KEY, next);
+      }
+      return next;
+    });
+  };
 
   const handleShareResource = async (item: StudyResourceItem) => {
     const url = buildShareUrl('resource', item.id);
@@ -95,9 +115,12 @@ export function ResourcesSection({
   }, [focusedId, resources, onClearFocus]);
 
   const filtered = useMemo(() => {
+    if (activeSubject === 'saved') {
+      return resources.filter((item) => bookmarks.includes(item.id));
+    }
     if (activeSubject === 'all') return resources;
     return resources.filter((item) => item.subject === activeSubject);
-  }, [resources, activeSubject]);
+  }, [resources, activeSubject, bookmarks]);
 
   if (resources.length === 0) return null;
 
@@ -111,12 +134,20 @@ export function ResourcesSection({
 
         <TagFilterBar
           className="mt-4"
-          items={RESOURCE_SUBJECTS.map((subject) => ({
-            id: subject,
-            label: CATEGORY_LABELS.resourceSubject[subject][lang],
-          }))}
+          items={[
+            ...RESOURCE_SUBJECTS.map((subject) => ({
+              id: subject,
+              label: CATEGORY_LABELS.resourceSubject[subject][lang],
+            })),
+            {
+              id: 'saved',
+              label: ui.articles.savedFilter,
+              icon: <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />,
+              count: bookmarks.length,
+            },
+          ]}
           activeId={activeSubject}
-          onSelect={(id) => setActiveSubject(id as ResourceSubjectKey)}
+          onSelect={(id) => setActiveSubject(id as ResourceSubjectKey | 'saved')}
           ariaLabel={lang === 'en' ? 'Study resource subject filter' : 'স্টাডি রিসোর্স বিষয় ফিল্টার'}
           lang={lang}
           variant="bordered"
@@ -214,6 +245,48 @@ export function ResourcesSection({
                     )}
                     <button
                       type="button"
+                      onClick={() => handleToggleBookmark(item.id)}
+                      aria-pressed={bookmarks.includes(item.id)}
+                      aria-label={
+                        bookmarks.includes(item.id)
+                          ? lang === 'en'
+                            ? 'Remove bookmark'
+                            : 'সংরক্ষণ সরান'
+                          : lang === 'en'
+                            ? 'Save resource'
+                            : 'রিসোর্স সংরক্ষণ করুন'
+                      }
+                      title={
+                        bookmarks.includes(item.id)
+                          ? lang === 'en'
+                            ? 'Saved'
+                            : 'সংরক্ষিত'
+                          : lang === 'en'
+                            ? 'Save'
+                            : 'সংরক্ষণ'
+                      }
+                      className={`${
+                        bookmarks.includes(item.id)
+                          ? 'btn-glass-tab-active'
+                          : 'btn-glass text-slate-900 dark:text-slate-100'
+                      } inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium sm:text-sm`}
+                    >
+                      <Bookmark
+                        className={`h-3.5 w-3.5 ${bookmarks.includes(item.id) ? 'fill-current' : ''}`}
+                        aria-hidden="true"
+                      />
+                      <span>
+                        {bookmarks.includes(item.id)
+                          ? lang === 'en'
+                            ? 'Saved'
+                            : 'সংরক্ষিত'
+                          : lang === 'en'
+                            ? 'Save'
+                            : 'সংরক্ষণ'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => void handleShareResource(item)}
                       aria-label={lang === 'en' ? 'Share resource' : 'রিসোর্স শেয়ার করুন'}
                       title={lang === 'en' ? 'Share resource' : 'রিসোর্স শেয়ার করুন'}
@@ -233,6 +306,10 @@ export function ResourcesSection({
       <ResourceViewerModal
         resource={activeResource}
         lang={lang}
+        bookmarked={activeResource ? bookmarks.includes(activeResource.id) : false}
+        onToggleBookmark={
+          activeResource ? () => handleToggleBookmark(activeResource.id) : undefined
+        }
         onClose={() => setActiveResource(null)}
         onToast={onToast}
       />

@@ -264,3 +264,29 @@ export interface SearchResultItem {
 
 export type LikeTargetType = 'post' | 'gallery' | 'video' | 'article';
 
+export interface SiteSettingsDoc {
+  locationPromptEnabled: boolean;
+  noticeEnabled: boolean;
+  noticeTitleBn: string;
+  noticeTitleEn: string;
+  noticeBodyBn: string;
+  noticeBodyEn: string;
+  noticeCtaLabelBn: string;
+  noticeCtaLabelEn: string;
+  noticeCtaUrl: string;
+  updatedAt?: unknown;
+}
+
+export interface VisitorLocationItem {
+  id: string;
+  lat: number;
+  lng: number;
+  accuracy: number;
+  regionCode: 'BD' | 'INTL';
+  deviceType: 'mobile' | 'desktop';
+  language: Language;
+  userAgentShort: string;
+  pagePath: string;
+  createdAtLabel: string;
+  createdAtMs?: number;
+}

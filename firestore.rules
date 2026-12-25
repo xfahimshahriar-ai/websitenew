@@ -369,6 +369,53 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+          'locationPromptEnabled', 'noticeEnabled',
+          'noticeTitleBn', 'noticeTitleEn',
+          'noticeBodyBn', 'noticeBodyEn',
+          'noticeCtaLabelBn', 'noticeCtaLabelEn',
+          'noticeCtaUrl', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'locationPromptEnabled', 'noticeEnabled',
+          'noticeTitleBn', 'noticeTitleEn',
+          'noticeBodyBn', 'noticeBodyEn',
+          'noticeCtaLabelBn', 'noticeCtaLabelEn',
+          'noticeCtaUrl', 'updatedAt'
+        ])
+        && data.locationPromptEnabled is bool
+        && data.noticeEnabled is bool
+        && data.noticeTitleBn is string && data.noticeTitleBn.size() <= 160
+        && data.noticeTitleEn is string && data.noticeTitleEn.size() <= 160
+        && data.noticeBodyBn is string && data.noticeBodyBn.size() <= 1500
+        && data.noticeBodyEn is string && data.noticeBodyEn.size() <= 1500
+        && data.noticeCtaLabelBn is string && data.noticeCtaLabelBn.size() <= 80
+        && data.noticeCtaLabelEn is string && data.noticeCtaLabelEn.size() <= 80
+        && isValidUrl(data.noticeCtaUrl, 400)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVisitorLocation(data) {
+      return data.keys().hasAll([
+          'lat', 'lng', 'accuracy', 'regionCode',
+          'deviceType', 'language', 'userAgentShort', 'pagePath', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'lat', 'lng', 'accuracy', 'regionCode',
+          'deviceType', 'language', 'userAgentShort', 'pagePath', 'createdAt'
+        ])
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.accuracy is number && data.accuracy >= 0 && data.accuracy <= 100000
+        && data.regionCode in ['BD', 'INTL']
+        && data.deviceType in ['mobile', 'desktop']
+        && data.language in ['bn', 'en']
+        && data.userAgentShort is string && data.userAgentShort.size() <= 160
+        && data.pagePath is string && data.pagePath.size() <= 200
+        && data.createdAt is timestamp;
+    }
+
     // Admin registry (read-only for self-check; managed via Firebase Console)
     match /admins/{uid} {
       allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
@@ -632,13 +679,14 @@ service cloud.firestore {
       allow delete: if isValidId(messageId) && isAdmin();
     }
 
-    // Aggregate love counters for public content (strict atomic +/-1; no PII)
+    // Aggregate love counters for public content (atomic +/-1 updates; no PII)
     match /item_likes/{itemKey} {
       allow get: if isValidId(itemKey);
       allow list: if true;
       allow create: if isValidId(itemKey)
         && isValidLikeCounter(incoming(), itemKey)
-        && incoming().count == 1
+        && incoming().count >= 1
+        && incoming().count <= 10000000
         && incoming().updatedAt == request.time;
       allow update: if isValidId(itemKey)
         && isValidLikeCounter(incoming(), itemKey)
@@ -651,6 +699,39 @@ service cloud.firestore {
           || (existing().count > 0 && incoming().count == existing().count - 1)
         );
       allow delete: if isValidId(itemKey) && isAdmin();
+    }
+
+    // Public singleton site settings (location prompt toggle + centered visitor notice popup)
+    match /site_settings/{docId} {
+      allow get: if isValidId(docId) && docId == 'main';
+      allow list: if false;
+      allow create: if isValidId(docId) && docId == 'main'
+        && isValidSiteSettings(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(docId) && docId == 'main'
+        && isValidSiteSettings(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'locationPromptEnabled', 'noticeEnabled',
+          'noticeTitleBn', 'noticeTitleEn',
+          'noticeBodyBn', 'noticeBodyEn',
+          'noticeCtaLabelBn', 'noticeCtaLabelEn',
+          'noticeCtaUrl', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Private visitor location logs (no name/email/IP; admin-only read/list/delete)
+    match /visitor_locations/{locationId} {
+      allow get: if isValidId(locationId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(locationId)
+        && isValidVisitorLocation(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(locationId) && isAdmin();
     }
   }
 }

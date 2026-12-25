@@ -24,6 +24,7 @@ import {
   Link2,
   Loader2,
   LogOut,
+  MapPin,
   MessageSquareText,
   Moon,
   Package,
@@ -44,10 +45,14 @@ import {
 import { ADMIN_EMAIL, auth, googleProvider } from '../lib/firebase';
 import {
   buildBackupPayload,
+  clearAllVisitorLocationsFromDb,
   deleteDocumentFromDb,
+  deleteVisitorLocationFromDb,
   fetchCollection,
   fetchMessagesForAdmin,
+  fetchSiteSettings,
   fetchSiteTexts,
+  fetchVisitorLocationsForAdmin,
   restoreBackupToDb,
   saveArticleToDb,
   saveCareGuideToDb,
@@ -57,6 +62,7 @@ import {
   savePostToDb,
   saveResourceToDb,
   saveSiteProfileToDb,
+  saveSiteSettingsToDb,
   saveSiteTextsToDb,
   saveVideoToDb,
   seedInitialContentToDb,
@@ -87,11 +93,14 @@ import type {
   ResourceSubjectKey,
   ResourceTypeKey,
   SiteProfile,
+  SiteSettingsDoc,
   StudyResourceItem,
   ThemeMode,
   VideoItem,
+  VisitorLocationItem,
 } from '../types/portfolio';
 import {
+  DEFAULT_SITE_SETTINGS,
   estimateReadingMinutes,
   formatBytesLabel,
   formatDateLabel,
@@ -112,6 +121,7 @@ import {
 import { CATEGORY_LABELS } from '../i18n/copy';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { AdminCategoriesTab } from './AdminCategoriesTab';
+import { AdminVisitorsTab } from './AdminVisitorsTab';
 import { CategoryTagField } from './CategoryTagField';
 import { ImageUploadField } from './ImageUploadField';
 
@@ -128,7 +138,8 @@ type AdminTab =
   | 'resources'
   | 'milestones'
   | 'faqs'
-  | 'messages';
+  | 'messages'
+  | 'visitors';
 
 interface AdminPanelModalProps {
   isOpen: boolean;
@@ -138,6 +149,7 @@ interface AdminPanelModalProps {
   authReady: boolean;
   currentProfile: SiteProfile;
   currentSiteTexts?: SiteTextsDoc;
+  currentSiteSettings?: SiteSettingsDoc;
   onToggleTheme: () => void;
   onSetLang: (lang: Language) => void;
   onClose: () => void;
@@ -205,6 +217,7 @@ export function AdminPanelModal({
   authReady,
   currentProfile,
   currentSiteTexts,
+  currentSiteSettings,
   onToggleTheme,
   onSetLang,
   onClose,
@@ -357,6 +370,10 @@ export function AdminPanelModal({
   const [siteTextsDraft, setSiteTextsDraft] = useState<SiteTextsDoc>(
     currentSiteTexts ?? EMPTY_SITE_TEXTS
   );
+  const [siteSettingsDraft, setSiteSettingsDraft] = useState<SiteSettingsDoc>(
+    currentSiteSettings ?? DEFAULT_SITE_SETTINGS
+  );
+  const [visitorLocations, setVisitorLocations] = useState<VisitorLocationItem[]>([]);
   const [posts, setPosts] = useState<PostItem[]>([]);
   const [gallery, setGallery] = useState<GalleryItem[]>([]);
   const [videos, setVideos] = useState<VideoItem[]>([]);
@@ -483,7 +500,7 @@ export function AdminPanelModal({
     setBusy(true);
     setError('');
     try {
-      const [p, g, v, a, ms, fq, cg, rs, m, st] = await Promise.all([
+      const [p, g, v, a, ms, fq, cg, rs, m, st, ss, vl] = await Promise.all([
         fetchCollection<PostItem>('posts', true),
         fetchCollection<GalleryItem>('gallery', true),
         fetchCollection<VideoItem>('videos', true),
@@ -494,6 +511,8 @@ export function AdminPanelModal({
         fetchCollection<StudyResourceItem>('resources', true),
         fetchMessagesForAdmin(),
         fetchSiteTexts().catch(() => null),
+        fetchSiteSettings().catch(() => null),
+        fetchVisitorLocationsForAdmin().catch(() => [] as VisitorLocationItem[]),
       ]);
       setPosts(p);
       setGallery(g);
@@ -505,6 +524,8 @@ export function AdminPanelModal({
       setResources([...rs].sort((x, y) => (x.sortOrder ?? 99) - (y.sortOrder ?? 99)));
       setMessages(m);
       if (st) setSiteTextsDraft(st);
+      if (ss) setSiteSettingsDraft(ss);
+      setVisitorLocations(vl);
     } catch (err) {
       setError(formatAdminError(err, isEn, 'Failed to load database records.'));
     } finally {
@@ -516,13 +537,14 @@ export function AdminPanelModal({
     if (!isOpen) return;
     setProfileDraft(currentProfile);
     setSiteTextsDraft(currentSiteTexts ?? EMPTY_SITE_TEXTS);
+    setSiteSettingsDraft(currentSiteSettings ?? DEFAULT_SITE_SETTINGS);
     setError('');
     setStatusNote('');
     setConfirmDeleteKey(null);
     if (isAuthorized) {
       void loadAdminRecords();
     }
-  }, [isOpen, isAuthorized, currentProfile, currentSiteTexts, loadAdminRecords]);
+  }, [isOpen, isAuthorized, currentProfile, currentSiteTexts, currentSiteSettings, loadAdminRecords]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -1455,6 +1477,64 @@ export function AdminPanelModal({
     }
   };
 
+  const handleSaveSiteSettings = async (next: SiteSettingsDoc) => {
+    if (!user) return;
+    setBusy(true);
+    setError('');
+    try {
+      await saveSiteSettingsToDb(next);
+      setSiteSettingsDraft(next);
+      await onDataChanged();
+      onToast(isEn ? 'Visitor & notice settings saved.' : 'ভিজিটর ও নোটিশ সেটিংস সংরক্ষিত হয়েছে।');
+    } catch (err) {
+      setError(formatAdminError(err, isEn, 'Failed to save visitor settings.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRefreshVisitorLocations = async () => {
+    if (!isAuthorized) return;
+    setBusy(true);
+    setError('');
+    try {
+      const vl = await fetchVisitorLocationsForAdmin();
+      setVisitorLocations(vl);
+    } catch (err) {
+      setError(formatAdminError(err, isEn, 'Failed to load visitor locations.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDeleteVisitorLocation = async (id: string) => {
+    setBusy(true);
+    setError('');
+    try {
+      await deleteVisitorLocationFromDb(id);
+      setVisitorLocations((prev) => prev.filter((item) => item.id !== id));
+      onToast(isEn ? 'Location deleted.' : 'লোকেশন রেকর্ড মুছে ফেলা হয়েছে।');
+    } catch (err) {
+      setError(formatAdminError(err, isEn, 'Failed to delete location.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleClearAllVisitorLocations = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      await clearAllVisitorLocationsFromDb();
+      setVisitorLocations([]);
+      onToast(isEn ? 'All visitor locations cleared.' : 'সব ভিজিটর লোকেশন মুছে ফেলা হয়েছে।');
+    } catch (err) {
+      setError(formatAdminError(err, isEn, 'Failed to clear locations.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const normalizedFilter = filterQuery.trim().toLowerCase();
   const filteredPosts = posts.filter((p) => {
     if (!normalizedFilter) return true;
@@ -1539,6 +1619,12 @@ export function AdminPanelModal({
       label: isEn ? 'Messages' : 'বার্তা',
       icon: Inbox,
       count: messages.filter((m) => !m.read).length,
+    },
+    {
+      id: 'visitors',
+      label: isEn ? 'Visitors & Notice' : 'ভিজিটর ও নোটিশ',
+      icon: MapPin,
+      count: visitorLocations.length,
     },
   ];
 
@@ -3233,6 +3319,21 @@ export function AdminPanelModal({
                     })
                   )}
                 </div>
+              )}
+
+              {activeTab === 'visitors' && (
+                <AdminVisitorsTab
+                  lang={lang}
+                  busy={busy}
+                  settingsDraft={siteSettingsDraft}
+                  visitorLocations={visitorLocations}
+                  onChangeSettings={setSiteSettingsDraft}
+                  onSaveSettings={handleSaveSiteSettings}
+                  onRefreshLocations={handleRefreshVisitorLocations}
+                  onDeleteLocation={handleDeleteVisitorLocation}
+                  onClearAllLocations={handleClearAllVisitorLocations}
+                  onError={setError}
+                />
               )}
             </div>
           </main>

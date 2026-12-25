@@ -11,6 +11,7 @@ import type {
   PostItem,
   SearchResultItem,
   SiteProfile,
+  SiteSettingsDoc,
   SocialLink,
   StudyResourceItem,
   VideoItem,
@@ -775,3 +776,52 @@ export function formatNumberForLang(value: number | string, lang: Language): str
   const digits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
   return String(value).replace(/\d/g, (d) => digits[Number(d)] ?? d);
 }
+
+export const DEFAULT_SITE_SETTINGS: SiteSettingsDoc = {
+  locationPromptEnabled: true,
+  noticeEnabled: false,
+  noticeTitleBn: '',
+  noticeTitleEn: '',
+  noticeBodyBn: '',
+  noticeBodyEn: '',
+  noticeCtaLabelBn: '',
+  noticeCtaLabelEn: '',
+  noticeCtaUrl: '',
+};
+
+/**
+ * Checks whether GPS coordinates fall within Bangladesh's geographic bounding box.
+ */
+export function isBangladeshCoords(lat: number, lng: number): boolean {
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false;
+  return lat >= 20.5 && lat <= 26.7 && lng >= 88.0 && lng <= 92.8;
+}
+
+/**
+ * Infers initial site language from browser timezone before geolocation resolves.
+ * Bangladesh (Asia/Dhaka) -> 'bn', everywhere else -> 'en'.
+ */
+export function detectInitialLanguageFromTimezone(): Language {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    if (tz.toLowerCase() === 'asia/dhaka' || tz.toLowerCase() === 'asia/dacca') {
+      return 'bn';
+    }
+    return 'en';
+  } catch {
+    return 'bn';
+  }
+}
+
+export function buildNoticeSignature(settings: SiteSettingsDoc): string {
+  return [
+    settings.noticeTitleBn.trim(),
+    settings.noticeTitleEn.trim(),
+    settings.noticeBodyBn.trim(),
+    settings.noticeBodyEn.trim(),
+    settings.noticeCtaLabelBn.trim(),
+    settings.noticeCtaLabelEn.trim(),
+    settings.noticeCtaUrl.trim(),
+  ].join('|');
+}
+

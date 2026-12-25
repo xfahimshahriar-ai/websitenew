@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { ArrowUp, Check } from 'lucide-react';
 import {
@@ -24,16 +24,25 @@ import type {
   PostItem,
   SearchResultItem,
   SiteProfile,
+  SiteSettingsDoc,
   StudyResourceItem,
   ThemeMode,
   VideoItem,
 } from './types/portfolio';
 import {
+  buildNoticeSignature,
+  DEFAULT_SITE_SETTINGS,
+  detectInitialLanguageFromTimezone,
+  isBangladeshCoords,
   pickLocalized,
 } from './utils/portfolioLogic';
-import { auth } from './lib/firebase';
+import { auth, isFirebaseConfigured } from './lib/firebase';
 import { sendContactEmailToGmail } from './lib/contactEmail';
-import { loadPublicSiteData, submitContactMessageToDb } from './lib/firestoreService';
+import {
+  loadPublicSiteData,
+  saveVisitorLocationToDb,
+  submitContactMessageToDb,
+} from './lib/firestoreService';
 import { getUiCopy } from './i18n/copy';
 import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
@@ -48,6 +57,7 @@ import { FaqSection } from './components/FaqSection';
 import { ContactSection } from './components/ContactSection';
 import { Footer } from './components/Footer';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { VisitorNoticeModal } from './components/VisitorNoticeModal';
 import { useItemLikes } from './hooks/useItemLikes';
 
 const DatabaseSearchModal = lazy(() =>
@@ -65,6 +75,8 @@ const AdminPanelModal = lazy(() =>
 const STORAGE_KEYS = {
   theme: 'fs_portfolio_theme',
   lang: 'fs_portfolio_lang',
+  locationPromptedSession: 'fs_portfolio_loc_prompted',
+  noticeDismissedSession: 'fs_portfolio_notice_dismissed',
 };
 
 function getInitialTheme(): ThemeMode {
@@ -78,14 +90,21 @@ function getInitialTheme(): ThemeMode {
   }
 }
 
-function getInitialLang(): Language {
-  if (typeof window === 'undefined') return 'bn';
+function getSavedManualLang(): Language | null {
+  if (typeof window === 'undefined') return null;
   try {
     const saved = window.localStorage.getItem(STORAGE_KEYS.lang);
-    return saved === 'en' ? 'en' : 'bn';
+    if (saved === 'bn' || saved === 'en') return saved;
+    return null;
   } catch {
-    return 'bn';
+    return null;
   }
+}
+
+function getInitialLang(): Language {
+  const manual = getSavedManualLang();
+  if (manual) return manual;
+  return detectInitialLanguageFromTimezone();
 }
 
 export default function App() {
@@ -97,6 +116,10 @@ export default function App() {
 
   const [profile, setProfile] = useState<SiteProfile>(DEFAULT_PROFILE);
   const [siteTexts, setSiteTexts] = useState<SiteTextsDoc>(EMPTY_SITE_TEXTS);
+  const [siteSettings, setSiteSettings] = useState<SiteSettingsDoc>(DEFAULT_SITE_SETTINGS);
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
+  const [noticeOpen, setNoticeOpen] = useState(false);
+  const hasManualLangRef = useRef<boolean>(getSavedManualLang() !== null);
   const [posts, setPosts] = useState<PostItem[]>(INITIAL_POSTS);
   const [gallery, setGallery] = useState<GalleryItem[]>(INITIAL_GALLERY);
   const [videos, setVideos] = useState<VideoItem[]>(INITIAL_VIDEOS);
@@ -117,7 +140,18 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
   const [showScrollTop, setShowScrollTop] = useState(false);
 
-  const itemLikes = useItemLikes(posts);
+  const langRef = useRef<Language>(lang);
+  langRef.current = lang;
+
+  const handleLikeSyncError = useCallback(() => {
+    setToast(
+      langRef.current === 'en'
+        ? 'Saved locally (publish updated Firebase Rules to sync across devices).'
+        : 'এই ডিভাইসে সেভ হয়েছে (সব ডিভাইসে সিংক করতে Firebase Rules আপডেট করুন)।'
+    );
+  }, []);
+
+  const itemLikes = useItemLikes(posts, handleLikeSyncError);
 
   const copy = useMemo(() => getUiCopy(lang, siteTexts), [lang, siteTexts]);
 
@@ -158,6 +192,7 @@ export default function App() {
       const data = await loadPublicSiteData();
       if (data.profile) setProfile(data.profile);
       if (data.siteTexts) setSiteTexts(data.siteTexts);
+      if (data.siteSettings) setSiteSettings(data.siteSettings);
       if (data.posts.length > 0) setPosts(data.posts);
       if (data.gallery.length > 0) setGallery(data.gallery);
       if (data.videos.length > 0) setVideos(data.videos);
@@ -168,6 +203,8 @@ export default function App() {
       if (data.resources.length > 0) setResources(data.resources);
     } catch {
       // Keep clean default preview if database is still empty or unavailable
+    } finally {
+      setSettingsLoaded(true);
     }
   }, []);
 
@@ -191,12 +228,89 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.lang = lang;
+    if (hasManualLangRef.current) {
+      try {
+        window.localStorage.setItem(STORAGE_KEYS.lang, lang);
+      } catch {
+        // ignore storage errors
+      }
+    }
+  }, [lang]);
+
+  // Show admin-configured centered visitor notice popup once per notice version per session
+  const noticeSignature = useMemo(() => buildNoticeSignature(siteSettings), [siteSettings]);
+  const hasNoticeContent = Boolean(
+    siteSettings.noticeTitleBn.trim() ||
+      siteSettings.noticeTitleEn.trim() ||
+      siteSettings.noticeBodyBn.trim() ||
+      siteSettings.noticeBodyEn.trim()
+  );
+
+  useEffect(() => {
+    if (!settingsLoaded || !siteSettings.noticeEnabled || !hasNoticeContent) {
+      setNoticeOpen(false);
+      return;
+    }
     try {
-      window.localStorage.setItem(STORAGE_KEYS.lang, lang);
+      const dismissedSig = window.sessionStorage.getItem(STORAGE_KEYS.noticeDismissedSession);
+      if (dismissedSig === noticeSignature) return;
     } catch {
       // ignore storage errors
     }
-  }, [lang]);
+    setNoticeOpen(true);
+  }, [settingsLoaded, siteSettings.noticeEnabled, hasNoticeContent, noticeSignature]);
+
+  const handleCloseNotice = useCallback(() => {
+    setNoticeOpen(false);
+    try {
+      window.sessionStorage.setItem(STORAGE_KEYS.noticeDismissedSession, noticeSignature);
+    } catch {
+      // ignore storage errors
+    }
+  }, [noticeSignature]);
+
+  // Request visitor location once per session when admin toggle is enabled
+  useEffect(() => {
+    if (!settingsLoaded || !siteSettings.locationPromptEnabled) return;
+    if (typeof window === 'undefined' || !('geolocation' in navigator)) return;
+    try {
+      if (window.sessionStorage.getItem(STORAGE_KEYS.locationPromptedSession) === '1') {
+        return;
+      }
+      window.sessionStorage.setItem(STORAGE_KEYS.locationPromptedSession, '1');
+    } catch {
+      // proceed even if sessionStorage is unavailable
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude, accuracy } = position.coords;
+        const detectedLang: Language = isBangladeshCoords(latitude, longitude) ? 'bn' : 'en';
+        if (!hasManualLangRef.current) {
+          setLang(detectedLang);
+        }
+        if (isFirebaseConfigured) {
+          const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+          const isMobile = /android|iphone|ipad|ipod|mobile/i.test(ua);
+          void saveVisitorLocationToDb({
+            lat: latitude,
+            lng: longitude,
+            accuracy: Number.isFinite(accuracy) ? accuracy : 0,
+            deviceType: isMobile ? 'mobile' : 'desktop',
+            language: hasManualLangRef.current ? langRef.current : detectedLang,
+            userAgentShort: ua.slice(0, 160),
+            pagePath: `${window.location.pathname}${window.location.search}`.slice(0, 200) || '/',
+          }).catch(() => {
+            // Silently ignore if visitor_locations rules are not yet published or offline
+          });
+        }
+      },
+      () => {
+        // Visitor declined or location unavailable; keep timezone-based language cleanly
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+    );
+  }, [settingsLoaded, siteSettings.locationPromptEnabled]);
 
   useEffect(() => {
     document.title = copy.siteTitle || 'Fahim Shahriar | Dental Student | Chattogram Medical College';
@@ -288,6 +402,7 @@ export default function App() {
         setAdminOpen((prev) => !prev);
       } else if (e.shiftKey && key === 'l') {
         e.preventDefault();
+        hasManualLangRef.current = true;
         setLang((prev) => (prev === 'bn' ? 'en' : 'bn'));
       } else if (e.shiftKey && key === 'd') {
         e.preventDefault();
@@ -311,7 +426,13 @@ export default function App() {
   }, []);
 
   const handleSetLang = useCallback((nextLang: Language) => {
+    hasManualLangRef.current = true;
     setLang(nextLang);
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.lang, nextLang);
+    } catch {
+      // ignore storage errors
+    }
   }, []);
 
   const handleOpenSearch = useCallback(() => setSearchOpen(true), []);
@@ -446,6 +567,7 @@ export default function App() {
           siteTexts={siteTexts}
           focusedId={focusedVideoId}
           onClearFocus={handleClearVideoFocus}
+          onToast={showToast}
           likes={itemLikes}
         />
 
@@ -527,6 +649,7 @@ export default function App() {
             authReady={authReady}
             currentProfile={profile}
             currentSiteTexts={siteTexts}
+            currentSiteSettings={siteSettings}
             onToggleTheme={handleToggleTheme}
             onSetLang={handleSetLang}
             onClose={handleCloseAdmin}
@@ -534,6 +657,14 @@ export default function App() {
             onToast={showToast}
           />
         </Suspense>
+      )}
+
+      {noticeOpen && !adminOpen && (
+        <VisitorNoticeModal
+          settings={siteSettings}
+          lang={lang}
+          onClose={handleCloseNotice}
+        />
       )}
 
       {showScrollTop && (

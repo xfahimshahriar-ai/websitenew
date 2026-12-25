@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildMessagingLinks,
+  buildNoticeSignature,
   buildSocialLinks,
   computeCropRect,
   estimateDataUrlBytes,
@@ -10,6 +11,7 @@ import {
   filterByCategoryAndQuery,
   formatBytesLabel,
   formatNumberForLang,
+  isBangladeshCoords,
   isEncodedImageDataUrl,
   isSafeHttpUrl,
   isValidImageSource,
@@ -355,3 +357,41 @@ test('customCategories supports renaming defaults, adding/deleting custom tags, 
   assert.equal(resolveItemCategoryId('post', 'p2', 'dental', state), 'dental');
   assert.equal(resolveItemCategoryLabel('post', 'p2', 'dental', state, 'bn'), 'ক্লিনিক্যাল টিপস');
 });
+
+test('isBangladeshCoords and buildNoticeSignature handle Bangladesh vs abroad and notice versioning', () => {
+  // Chattogram, Bangladesh
+  assert.equal(isBangladeshCoords(22.3569, 91.7832), true);
+  // Dhaka, Bangladesh
+  assert.equal(isBangladeshCoords(23.8103, 90.4125), true);
+  // London, UK
+  assert.equal(isBangladeshCoords(51.5072, -0.1276), false);
+  // New York, USA
+  assert.equal(isBangladeshCoords(40.7128, -74.006), false);
+  // Invalid coords
+  assert.equal(isBangladeshCoords(Number.NaN, 90), false);
+
+  const sigA = buildNoticeSignature({
+    locationPromptEnabled: true,
+    noticeEnabled: true,
+    noticeTitleBn: 'নোটিশ',
+    noticeTitleEn: 'Notice',
+    noticeBodyBn: 'বার্তা ১',
+    noticeBodyEn: 'Msg 1',
+    noticeCtaLabelBn: '',
+    noticeCtaLabelEn: '',
+    noticeCtaUrl: '',
+  });
+  const sigB = buildNoticeSignature({
+    locationPromptEnabled: false,
+    noticeEnabled: true,
+    noticeTitleBn: 'নোটিশ',
+    noticeTitleEn: 'Notice',
+    noticeBodyBn: 'বার্তা ২',
+    noticeBodyEn: 'Msg 2',
+    noticeCtaLabelBn: '',
+    noticeCtaLabelEn: '',
+    noticeCtaUrl: '',
+  });
+  assert.notEqual(sigA, sigB);
+});
+

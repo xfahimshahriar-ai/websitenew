@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { LikeTargetType, PostItem } from '../types/portfolio';
 import {
-  fetchItemLikesMap,
   makeLikeKey,
+  subscribeItemLikesMap,
   toggleItemLikeInDb,
 } from '../lib/firestoreService';
 import { isFirebaseConfigured } from '../lib/firebase';
@@ -17,7 +17,7 @@ export interface ItemLikesApi {
   toggleLike: (targetType: LikeTargetType, targetId: string, baseCount?: number) => Promise<void>;
 }
 
-export function useItemLikes(posts: PostItem[]): ItemLikesApi {
+export function useItemLikes(posts: PostItem[], onSyncError?: () => void): ItemLikesApi {
   const [lovedMap, setLovedMap] = useState<Record<string, boolean>>(() => {
     if (typeof window === 'undefined') return {};
     return safeLoadJson<Record<string, boolean>>(window.localStorage, LOVED_KEYS_STORAGE, {});
@@ -32,14 +32,12 @@ export function useItemLikes(posts: PostItem[]): ItemLikesApi {
 
   useEffect(() => {
     if (!isFirebaseConfigured) return;
-    let cancelled = false;
-    fetchItemLikesMap()
-      .then((map) => {
-        if (!cancelled) setDbCounts(map);
-      })
-      .catch(() => {
-        // Restore graceful local fallback counts if item_likes rules are not yet deployed or offline
-        if (!cancelled && typeof window !== 'undefined') {
+    const unsubscribe = subscribeItemLikesMap(
+      (map) => {
+        setDbCounts(map);
+      },
+      () => {
+        if (typeof window !== 'undefined') {
           const fallback = safeLoadJson<Record<string, number>>(
             window.localStorage,
             LOCAL_COUNTS_STORAGE,
@@ -49,10 +47,9 @@ export function useItemLikes(posts: PostItem[]): ItemLikesApi {
             setDbCounts((prev) => ({ ...fallback, ...prev }));
           }
         }
-      });
-    return () => {
-      cancelled = true;
-    };
+      }
+    );
+    return unsubscribe;
   }, []);
 
   const persistLoved = useCallback((next: Record<string, boolean>) => {
@@ -106,6 +103,7 @@ export function useItemLikes(posts: PostItem[]): ItemLikesApi {
       const key = makeLikeKey(targetType, targetId);
       if (pendingKeys[key]) return;
 
+      const base = getBaseFromPost(targetType, targetId, explicitBase);
       const prevLoved = Boolean(lovedMap[key]);
       const nextLoved = !prevLoved;
       const prevCount = getCount(targetType, targetId, explicitBase);
@@ -130,7 +128,7 @@ export function useItemLikes(posts: PostItem[]): ItemLikesApi {
 
       setPendingKeys((prev) => ({ ...prev, [key]: true }));
       try {
-        const serverCount = await toggleItemLikeInDb(targetType, targetId, nextLoved);
+        const serverCount = await toggleItemLikeInDb(targetType, targetId, nextLoved, base);
         setDbCounts((prev) => ({ ...prev, [key]: serverCount }));
       } catch {
         // Persist optimistic state locally if offline or rules aren't deployed yet
@@ -140,6 +138,7 @@ export function useItemLikes(posts: PostItem[]): ItemLikesApi {
             [key]: optimisticCount,
           });
         }
+        onSyncError?.();
       } finally {
         setPendingKeys((prev) => {
           const next = { ...prev };
@@ -148,7 +147,7 @@ export function useItemLikes(posts: PostItem[]): ItemLikesApi {
         });
       }
     },
-    [lovedMap, pendingKeys, getCount, persistLoved, persistLocalCounts]
+    [lovedMap, pendingKeys, getBaseFromPost, getCount, persistLoved, persistLocalCounts, onSyncError]
   );
 
   return useMemo(

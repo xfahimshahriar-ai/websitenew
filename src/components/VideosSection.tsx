@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Play, X } from 'lucide-react';
+import { Play, Share2, X } from 'lucide-react';
 import type { Language, VideoItem } from '../types/portfolio';
 import type { SiteTextsDoc } from '../data/siteTexts';
 import {
+  buildShareUrl,
   extractYouTubeId,
   pickLocalized,
+  shareOrCopyUrl,
 } from '../utils/portfolioLogic';
 import {
   getAllCategoryLabel,
@@ -27,6 +29,7 @@ interface VideosSectionProps {
   siteTexts?: SiteTextsDoc;
   focusedId?: string | null;
   onClearFocus?: () => void;
+  onToast?: (message: string) => void;
   likes: ItemLikesApi;
 }
 
@@ -36,6 +39,7 @@ export function VideosSection({
   siteTexts,
   focusedId,
   onClearFocus,
+  onToast,
   likes,
 }: VideosSectionProps) {
   const [activeCategory, setActiveCategory] = useState<string>('all');
@@ -223,6 +227,22 @@ export function VideosSection({
                   variant="overlay"
                   onToggle={() => void likes.toggleLike('video', activeVideo.id)}
                 />
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const url = buildShareUrl('video', activeVideo.id);
+                    const title = pickLocalized(activeVideo.titleBn, activeVideo.titleEn, lang);
+                    const outcome = await shareOrCopyUrl(title, url);
+                    if (outcome === 'copied') {
+                      onToast?.(ui.toasts.copied);
+                    }
+                  }}
+                  aria-label={lang === 'en' ? 'Share video' : 'ভিডিও শেয়ার করুন'}
+                  title={lang === 'en' ? 'Share video' : 'ভিডিও শেয়ার করুন'}
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/28 bg-[linear-gradient(155deg,rgba(255,255,255,0.18)_0%,rgba(255,255,255,0.06)_100%)] text-slate-100 shadow-[inset_0_1.5px_1px_rgba(255,255,255,0.3),inset_0_-1px_1px_rgba(0,0,0,0.22),0_6px_16px_-6px_rgba(0,0,0,0.45)] transition-[transform,background-color] duration-150 hover:-translate-y-px hover:bg-white/[0.2] hover:text-white active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-200"
+                >
+                  <Share2 className="h-4 w-4" aria-hidden="true" />
+                </button>
                 <button
                   type="button"
                   onClick={() => setActiveVideo(null)}
