@@ -675,6 +675,7 @@ export default function App() {
               lang={lang}
               siteTexts={siteTexts}
               focusedId={focusedResourceId}
+              dbLoaded={settingsLoaded}
               onClearFocus={handleClearResourceFocus}
               onToast={showToast}
             />

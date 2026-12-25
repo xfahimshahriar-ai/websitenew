@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Bookmark, BookOpen, Eye, FileText, Link2, Package, Presentation, Share2 } from 'lucide-react';
+import { ArrowUpRight, Bookmark, BookOpen, Download, FileText, Link2, Package, Presentation, Share2 } from 'lucide-react';
 import type {
   Language,
   ResourceSubjectKey,
@@ -10,7 +10,6 @@ import type { SiteTextsDoc } from '../data/siteTexts';
 import {
   buildShareUrl,
   formatNumberForLang,
-  isSafeResourceUrl,
   pickLocalized,
   safeLoadJson,
   safeSaveJson,
@@ -21,7 +20,12 @@ import { CATEGORY_LABELS, getUiCopy } from '../i18n/copy';
 import { ExpandableText } from './ExpandableText';
 import { SectionHeading } from './SectionHeading';
 import { TagFilterBar } from './TagFilterBar';
-import { ResourceViewerModal } from './ResourceViewerModal';
+import {
+  buildResourceFileList,
+  downloadResourceItem,
+  isDownloadableResourceItem,
+  ResourceViewerModal,
+} from './ResourceViewerModal';
 
 const RESOURCE_BOOKMARKS_KEY = 'fs_portfolio_resource_bookmarks';
 
@@ -30,6 +34,7 @@ interface ResourcesSectionProps {
   lang: Language;
   siteTexts?: SiteTextsDoc;
   focusedId?: string | null;
+  dbLoaded?: boolean;
   onClearFocus?: () => void;
   onToast?: (message: string) => void;
 }
@@ -63,6 +68,7 @@ export function ResourcesSection({
   lang,
   siteTexts,
   focusedId,
+  dbLoaded = true,
   onClearFocus,
   onToast,
 }: ResourcesSectionProps) {
@@ -100,7 +106,10 @@ export function ResourcesSection({
     if (!focusedId) return;
     const match = resources.find((item) => item.id === focusedId);
     if (!match) {
-      onClearFocus?.();
+      // Wait for fresh Firebase data before clearing focus, in case cache is stale
+      if (dbLoaded) {
+        onClearFocus?.();
+      }
       return;
     }
     setActiveSubject('all');
@@ -112,7 +121,7 @@ export function ResourcesSection({
       onClearFocus?.();
     }, 120);
     return () => window.clearTimeout(timer);
-  }, [focusedId, resources, onClearFocus]);
+  }, [focusedId, resources, dbLoaded, onClearFocus]);
 
   const filtered = useMemo(() => {
     if (activeSubject === 'saved') {
@@ -162,16 +171,12 @@ export function ResourcesSection({
             {filtered.map((item) => {
               const title = pickLocalized(item.titleBn, item.titleEn, lang);
               const description = pickLocalized(item.descriptionBn, item.descriptionEn, lang);
-              const hasPrimary =
-                isSafeResourceUrl(item.url) || isSafeResourceUrl(item.downloadUrl ?? '');
-              const validAttachments = Array.isArray(item.attachments)
-                ? item.attachments.filter(
-                    (att) =>
-                      att &&
-                      (isSafeResourceUrl(att.url) || isSafeResourceUrl(att.downloadUrl ?? ''))
-                  )
-                : [];
-              const totalCount = (hasPrimary ? 1 : 0) + validAttachments.length;
+              const fileItems = buildResourceFileList(item);
+              const totalCount = fileItems.length;
+              const singleItem = totalCount === 1 ? fileItems[0] : null;
+              const singleCanDownload = singleItem ? isDownloadableResourceItem(singleItem) : false;
+              const hasValidPrimary = fileItems.some((f) => f.id.startsWith('primary-'));
+              const validAttachmentCount = totalCount - (hasValidPrimary ? 1 : 0);
               const isExpanded = Boolean(expandedIds[item.id]);
 
               return (
@@ -194,11 +199,11 @@ export function ResourcesSection({
                           <span className="tabular-nums">{item.fileSizeLabel}</span>
                         </>
                       )}
-                      {validAttachments.length > 0 && (
+                      {validAttachmentCount > 0 && (
                         <>
                           <span aria-hidden="true">·</span>
                           <span className="tabular-nums">
-                            {formatNumberForLang(validAttachments.length, lang)}{' '}
+                            {formatNumberForLang(validAttachmentCount, lang)}{' '}
                             {copy.subItemsLabel}
                           </span>
                         </>
@@ -230,19 +235,39 @@ export function ResourcesSection({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    {totalCount > 0 && (
+                    {singleItem ? (
+                      singleCanDownload ? (
+                        <button
+                          type="button"
+                          onClick={() => downloadResourceItem(singleItem, lang)}
+                          className="btn-glass-primary inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-medium sm:text-sm"
+                        >
+                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{lang === 'en' ? 'Download' : 'ডাউনলোড'}</span>
+                        </button>
+                      ) : singleItem.url ? (
+                        <a
+                          href={singleItem.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn-glass-primary inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-medium sm:text-sm"
+                        >
+                          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{lang === 'en' ? 'Open' : 'খুলুন'}</span>
+                        </a>
+                      ) : null
+                    ) : totalCount > 1 ? (
                       <button
                         type="button"
                         onClick={() => setActiveResource(item)}
                         className="btn-glass-primary inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-medium sm:text-sm"
                       >
-                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>
-                          {copy.openResource}
-                          {totalCount > 1 ? ` (${formatNumberForLang(totalCount, lang)})` : ''}
+                          {lang === 'en' ? 'Download' : 'ডাউনলোড'} ({formatNumberForLang(totalCount, lang)})
                         </span>
                       </button>
-                    )}
+                    ) : null}
                     <button
                       type="button"
                       onClick={() => handleToggleBookmark(item.id)}
