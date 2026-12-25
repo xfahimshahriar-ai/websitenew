@@ -349,7 +349,7 @@ export default function App() {
       () => {
         // Visitor declined or location unavailable; keep timezone-based language cleanly
       },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }
     );
   }, [settingsLoaded, siteSettings.locationPromptEnabled]);
 

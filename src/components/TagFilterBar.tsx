@@ -181,6 +181,8 @@ export function TagFilterBar({
     );
   };
 
+  if (items.length === 0) return null;
+
   return (
     <div className={`relative w-full ${className}`}>
       {/* Hidden measurement clone using natural widths (flex-none) matching exact container width & gap */}

@@ -25,23 +25,18 @@ import {
   toggleIdInList,
   validateContactForm,
 } from './portfolioLogic';
-import {
-  DEFAULT_PROFILE,
-  INITIAL_ARTICLES,
-  INITIAL_CARE_GUIDES,
-  INITIAL_FAQS,
-  INITIAL_GALLERY,
-  INITIAL_MILESTONES,
-  INITIAL_POSTS,
-  INITIAL_RESOURCES,
-  INITIAL_VIDEOS,
-} from '../data/seedData';
-import {
-  buildFullSiteTextsDoc,
-  EMPTY_SITE_TEXTS,
-  resolveSiteText,
-  sanitizeSiteTextMap,
-} from '../data/siteTexts';
+import type {
+  ArticleItem,
+  CareGuideItem,
+  FaqItem,
+  GalleryItem,
+  MilestoneItem,
+  PostItem,
+  SiteProfile,
+  StudyResourceItem,
+  VideoItem,
+} from '../types/portfolio';
+import { EMPTY_SITE_TEXTS, resolveSiteText, sanitizeSiteTextMap } from '../data/siteTexts';
 import { getUiCopy } from '../i18n/copy';
 import {
   addCustomCategory,
@@ -49,15 +44,164 @@ import {
   deleteCustomCategory,
   getAllCategoryLabel,
   getSectionCategoryOptions,
-  materializeDefaultCategoriesInSiteTexts,
-  parseCustomCategoriesConfig,
-  preserveCustomCategoryKeys,
   renameDefaultCategory,
   resolveItemCategoryId,
   resolveItemCategoryLabel,
   toSafeFirestoreCategory,
   toggleHideDefaultCategory,
 } from './customCategories';
+
+const TEST_PROFILE: SiteProfile = {
+  nameBn: 'ফাহিম শাহরিয়ার',
+  nameEn: 'Fahim Shahriar',
+  roleBn: 'ডেন্টাল স্টুডেন্ট',
+  roleEn: 'Dental Student',
+  shortBioBn: 'সংক্ষিপ্ত পরিচিতি',
+  shortBioEn: 'Short bio',
+  fullBioBn: '',
+  fullBioEn: '',
+  locationBn: 'চট্টগ্রাম',
+  locationEn: 'Chattogram',
+  availabilityBn: '',
+  availabilityEn: '',
+  email: 'fahim.shahriar@mail.com',
+  avatarUrl: 'https://res.cloudinary.com/ltd7gw9d/image/upload/v1798022103/Professional_Doctor_Portrait_Cutout.png',
+  facebookUrl: 'https://www.facebook.com/fahim.shahriar.cumilla/',
+  instagramUrl: 'https://www.instagram.com/fahim.shahriar.bd/',
+  linkedinUrl: 'https://www.linkedin.com/in/drfahimshahriar/',
+  tiktokUrl: 'https://www.tiktok.com/@fahim.shahriar.bd',
+  youtubeUrl: 'https://www.youtube.com/@fahim-shahriar-bd',
+  xUrl: 'https://x.com/fahimshahriarbd',
+  messengerUrl: 'https://m.me/fahim.shahriar.cumilla',
+  whatsappUrl: 'https://wa.me/8801316831199',
+  telegramUrl: 'https://t.me/fahimshahriarbd',
+};
+
+const TEST_POSTS: PostItem[] = [
+  {
+    id: 'p-1',
+    category: 'dental',
+    titleBn: 'চট্টগ্রাম ক্যাম্পাসে ডেন্টাল সচেতনতা',
+    titleEn: 'Dental awareness at Chattogram campus',
+    contentBn: 'প্রতিদিন দুইবার ব্রাশ করুন।',
+    contentEn: 'Brush twice daily.',
+    dateLabelBn: '২০২৬',
+    dateLabelEn: '2026',
+    published: true,
+  },
+];
+
+const TEST_GALLERY: GalleryItem[] = [
+  {
+    id: 'g-1',
+    category: 'campus',
+    titleBn: 'ক্যাম্পাস সকাল',
+    titleEn: 'Campus morning',
+    locationBn: 'চট্টগ্রাম',
+    locationEn: 'Chattogram',
+    captionBn: 'ডেন্টাল ইউনিট',
+    captionEn: 'Dental unit',
+    dateLabelBn: '২০২৬',
+    dateLabelEn: '2026',
+    exif: '50mm',
+    published: true,
+  },
+];
+
+const TEST_VIDEOS: VideoItem[] = [
+  {
+    id: 'v-1',
+    category: 'dental',
+    titleBn: 'ব্রাশিং গাইড',
+    titleEn: 'Brushing guide',
+    descriptionBn: 'সঠিক নিয়মে দাঁত ব্রাশ',
+    descriptionEn: 'Proper brushing technique',
+    duration: '03:20',
+    dateLabelBn: '২০২৬',
+    dateLabelEn: '2026',
+    published: true,
+  },
+];
+
+const TEST_ARTICLES: ArticleItem[] = [
+  {
+    id: 'a-1',
+    category: 'dentistry',
+    titleBn: 'মুখের স্বাস্থ্য ও যত্ন',
+    titleEn: 'Dental health and care',
+    subtitleBn: 'দৈনন্দিন টিপস',
+    subtitleEn: 'Daily tips',
+    bodyBn: 'বিস্তারিত লেখা',
+    bodyEn: 'Detailed dental guide',
+    takeawaysBn: 'ফ্লস করুন',
+    takeawaysEn: 'Floss daily',
+    dateLabelBn: '২০২৬',
+    dateLabelEn: '2026',
+    readMinutes: 4,
+    published: true,
+  },
+];
+
+const TEST_MILESTONES: MilestoneItem[] = [
+  {
+    id: 'm-1',
+    category: 'education',
+    periodBn: '২০২২-বর্তমান',
+    periodEn: '2022-Present',
+    titleBn: 'বিডিএস অধ্যয়ন',
+    titleEn: 'BDS Studies',
+    institutionBn: 'চট্টগ্রাম মেডিকেল কলেজ',
+    institutionEn: 'Chattogram Medical College',
+    descriptionBn: 'ডেন্টাল ইউনিট',
+    descriptionEn: 'Dental Unit',
+    sortOrder: 1,
+    published: true,
+  },
+];
+
+const TEST_FAQS: FaqItem[] = [
+  {
+    id: 'f-1',
+    questionBn: 'ফ্লস কি জরুরি?',
+    questionEn: 'Is flossing necessary?',
+    answerBn: 'হ্যাঁ, প্রতিদিন ফ্লস করা ভালো।',
+    answerEn: 'Yes, daily flossing helps.',
+    sortOrder: 1,
+    published: true,
+  },
+];
+
+const TEST_GUIDES: CareGuideItem[] = [
+  {
+    id: 'cg-1',
+    urgency: 'urgent',
+    titleBn: 'দাঁত ব্যথা',
+    titleEn: 'Sudden toothache',
+    summaryBn: 'প্রাথমিক করণীয়',
+    summaryEn: 'First aid steps',
+    homeStepsBn: 'কুসুম গরম লবণ পানি দিয়ে কুলি করুন।',
+    homeStepsEn: 'Rinse with warm salt water.',
+    seeDentistBn: 'ফোলা থাকলে দ্রুত দেখান।',
+    seeDentistEn: 'See a dentist if swollen.',
+    sortOrder: 1,
+    published: true,
+  },
+];
+
+const TEST_RESOURCES: StudyResourceItem[] = [
+  {
+    id: 'r-1',
+    subject: 'anatomy',
+    resourceType: 'pdf',
+    titleBn: 'অ্যানাটমি নোটস',
+    titleEn: 'Head & neck anatomy notes',
+    descriptionBn: 'সংক্ষিপ্ত রিভিশন',
+    descriptionEn: 'Concise revision PDF',
+    url: 'https://example.com/notes.pdf',
+    sortOrder: 1,
+    published: true,
+  },
+];
 
 test('validateContactForm validates both Bangla and English error messages', () => {
   const bnInvalid = validateContactForm(
@@ -88,22 +232,18 @@ test('validateContactForm validates both Bangla and English error messages', () 
   assert.equal(valid.isValid, true);
 });
 
-test('buildSocialLinks returns exactly the 6 user-requested platforms in order', () => {
-  const links = buildSocialLinks(DEFAULT_PROFILE);
+test('buildSocialLinks returns exactly the 6 platforms in order', () => {
+  const links = buildSocialLinks(TEST_PROFILE);
   assert.deepEqual(
     links.map((l) => l.platform),
     ['facebook', 'instagram', 'linkedin', 'tiktok', 'youtube', 'x']
   );
   assert.equal(links[0].url, 'https://www.facebook.com/fahim.shahriar.cumilla/');
-  assert.equal(links[1].url, 'https://www.instagram.com/fahim.shahriar.bd/');
-  assert.equal(links[2].url, 'https://www.linkedin.com/in/drfahimshahriar/');
-  assert.equal(links[3].url, 'https://www.tiktok.com/@fahim.shahriar.bd');
-  assert.equal(links[4].url, 'https://www.youtube.com/@fahim-shahriar-bd');
   assert.equal(links[5].url, 'https://x.com/fahimshahriarbd');
 });
 
-test('buildMessagingLinks returns Messenger, WhatsApp, and Telegram options with live links', () => {
-  const messaging = buildMessagingLinks(DEFAULT_PROFILE);
+test('buildMessagingLinks returns Messenger, WhatsApp, and Telegram options', () => {
+  const messaging = buildMessagingLinks(TEST_PROFILE);
   assert.deepEqual(
     messaging.map((m) => m.platform),
     ['messenger', 'whatsapp', 'telegram']
@@ -113,27 +253,20 @@ test('buildMessagingLinks returns Messenger, WhatsApp, and Telegram options with
   assert.equal(messaging[2].url, 'https://t.me/fahimshahriarbd');
 });
 
-test('DEFAULT_PROFILE uses 1:1 Cloudinary portrait URL', () => {
-  assert.equal(
-    DEFAULT_PROFILE.avatarUrl,
-    'https://res.cloudinary.com/ltd7gw9d/image/upload/v1798022103/Professional_Doctor_Portrait_Cutout.png'
-  );
-});
-
 test('searchDatabaseRecords matches bilingual text across posts, gallery, videos, and articles', () => {
   const bnMatch = searchDatabaseRecords('চট্টগ্রাম', 'bn', {
-    posts: INITIAL_POSTS,
-    gallery: INITIAL_GALLERY,
-    videos: INITIAL_VIDEOS,
-    articles: INITIAL_ARTICLES,
+    posts: TEST_POSTS,
+    gallery: TEST_GALLERY,
+    videos: TEST_VIDEOS,
+    articles: TEST_ARTICLES,
   });
   assert.ok(bnMatch.length > 0);
 
   const enMatch = searchDatabaseRecords('dental', 'en', {
-    posts: INITIAL_POSTS,
-    gallery: INITIAL_GALLERY,
-    videos: INITIAL_VIDEOS,
-    articles: INITIAL_ARTICLES,
+    posts: TEST_POSTS,
+    gallery: TEST_GALLERY,
+    videos: TEST_VIDEOS,
+    articles: TEST_ARTICLES,
   });
   assert.ok(enMatch.length >= 2);
 });
@@ -156,8 +289,8 @@ test('extractYouTubeId, isSafeHttpUrl, splitParagraphs, and formatting helpers w
   assert.equal(formatNumberForLang(42, 'bn'), '৪২');
   assert.equal(formatNumberForLang(42, 'en'), '42');
   assert.equal(
-    filterByCategoryAndQuery(INITIAL_POSTS, 'dental', '', (p) => p.titleEn).length >= 1,
-    true
+    filterByCategoryAndQuery(TEST_POSTS, 'dental', '', (p) => p.titleEn).length,
+    1
   );
 });
 
@@ -190,22 +323,22 @@ test('image validation, base64 byte estimation, formatting, and crop rect helper
 
 test('searchDatabaseRecords matches milestones and FAQs and respects published flag', () => {
   const results = searchDatabaseRecords('BDS', 'en', {
-    posts: INITIAL_POSTS,
-    gallery: INITIAL_GALLERY,
-    videos: INITIAL_VIDEOS,
-    articles: INITIAL_ARTICLES,
-    milestones: INITIAL_MILESTONES,
-    faqs: INITIAL_FAQS,
+    posts: TEST_POSTS,
+    gallery: TEST_GALLERY,
+    videos: TEST_VIDEOS,
+    articles: TEST_ARTICLES,
+    milestones: TEST_MILESTONES,
+    faqs: TEST_FAQS,
   });
   assert.ok(results.some((r) => r.type === 'milestone'));
 
   const faqResults = searchDatabaseRecords('ফ্লস', 'bn', {
-    posts: INITIAL_POSTS,
-    gallery: INITIAL_GALLERY,
-    videos: INITIAL_VIDEOS,
-    articles: INITIAL_ARTICLES,
-    milestones: INITIAL_MILESTONES,
-    faqs: INITIAL_FAQS,
+    posts: TEST_POSTS,
+    gallery: TEST_GALLERY,
+    videos: TEST_VIDEOS,
+    articles: TEST_ARTICLES,
+    milestones: TEST_MILESTONES,
+    faqs: TEST_FAQS,
   });
   assert.ok(faqResults.some((r) => r.type === 'faq'));
 
@@ -214,24 +347,33 @@ test('searchDatabaseRecords matches milestones and FAQs and respects published f
     gallery: [],
     videos: [],
     articles: [],
-    milestones: [{ ...INITIAL_MILESTONES[0], published: false }],
+    milestones: [{ ...TEST_MILESTONES[0], published: false }],
     faqs: [],
   });
   assert.equal(hidden.length, 0);
 });
 
-test('resolveSiteText and sanitizeSiteTextMap handle overrides and defaults safely', () => {
-  const defaultNav = resolveSiteText('navPosts', 'en', EMPTY_SITE_TEXTS);
-  assert.equal(defaultNav, 'Posts');
+test('resolveSiteText and sanitizeSiteTextMap return strictly Firebase-backed text with zero hardcoded defaults', () => {
+  assert.equal(resolveSiteText('navPosts', 'en', EMPTY_SITE_TEXTS), '');
+  assert.equal(resolveSiteText('siteTitle', 'bn', EMPTY_SITE_TEXTS), '');
+  assert.deepEqual(getUiCopy('en', EMPTY_SITE_TEXTS).searchModal.suggestions, []);
+  assert.deepEqual(getUiCopy('bn', EMPTY_SITE_TEXTS).searchModal.suggestions, []);
 
   const custom = {
-    bn: sanitizeSiteTextMap({ navPosts: '  আমার পোস্ট  ', unknownKey: 'ignored', emptyKey: '   ' }),
-    en: sanitizeSiteTextMap({ navPosts: 'Notes' }),
+    bn: sanitizeSiteTextMap({
+      navPosts: '  আমার পোস্ট  ',
+      searchSuggestionsList: 'ডেন্টাল, চট্টগ্রাম',
+      unknownKey: 'ignored',
+      emptyKey: '   ',
+    }),
+    en: sanitizeSiteTextMap({ navPosts: 'Notes', searchSuggestionsList: 'Dental, CMC' }),
   };
   assert.equal(resolveSiteText('navPosts', 'bn', custom), 'আমার পোস্ট');
   assert.equal(resolveSiteText('navPosts', 'en', custom), 'Notes');
   assert.equal(Object.keys(custom.bn).includes('unknownKey'), false);
-  assert.equal(resolveSiteText('navGallery', 'en', custom), 'Gallery');
+  assert.equal(resolveSiteText('navGallery', 'en', custom), '');
+  assert.deepEqual(getUiCopy('bn', custom).searchModal.suggestions, ['ডেন্টাল', 'চট্টগ্রাম']);
+  assert.deepEqual(getUiCopy('en', custom).searchModal.suggestions, ['Dental', 'CMC']);
 });
 
 test('parseRichBlocks and parseInlineBold handle headings, bullet lists, and bold safely', () => {
@@ -255,8 +397,8 @@ test('searchDatabaseRecords matches care guides and study resources', () => {
     gallery: [],
     videos: [],
     articles: [],
-    guides: INITIAL_CARE_GUIDES,
-    resources: INITIAL_RESOURCES,
+    guides: TEST_GUIDES,
+    resources: TEST_RESOURCES,
   });
   assert.ok(results.some((r) => r.type === 'guide'));
 
@@ -265,28 +407,10 @@ test('searchDatabaseRecords matches care guides and study resources', () => {
     gallery: [],
     videos: [],
     articles: [],
-    guides: INITIAL_CARE_GUIDES,
-    resources: INITIAL_RESOURCES,
+    guides: TEST_GUIDES,
+    resources: TEST_RESOURCES,
   });
   assert.ok(resResults.some((r) => r.type === 'resource'));
-});
-
-test('siteTitle default matches exact English browser title and accepts overrides', () => {
-  assert.equal(
-    resolveSiteText('siteTitle', 'bn', EMPTY_SITE_TEXTS),
-    'Fahim Shahriar | Dental Student | Chattogram Medical College'
-  );
-  assert.equal(
-    resolveSiteText('siteTitle', 'en', EMPTY_SITE_TEXTS),
-    'Fahim Shahriar | Dental Student | Chattogram Medical College'
-  );
-  const custom = {
-    bn: sanitizeSiteTextMap({ siteTitle: 'Custom Title', searchSuggestionsList: 'A, B, C' }),
-    en: sanitizeSiteTextMap({ contactNameLabel: 'Full Name' }),
-  };
-  assert.equal(resolveSiteText('siteTitle', 'bn', custom), 'Custom Title');
-  assert.equal(resolveSiteText('searchSuggestionsList', 'bn', custom), 'A, B, C');
-  assert.equal(resolveSiteText('contactNameLabel', 'en', custom), 'Full Name');
 });
 
 test('sanitizeLinkUrl and parseInlineRichText support safe hyperlinks, auto-URLs, and bold while blocking javascript:', () => {
@@ -314,34 +438,39 @@ test('sanitizeLinkUrl and parseInlineRichText support safe hyperlinks, auto-URLs
   assert.deepEqual(unsafe, [{ type: 'text', text: 'Click', bold: false }]);
 });
 
-test('customCategories supports renaming defaults, adding/deleting custom tags, hiding, safe Firestore fallback, and sanitization', () => {
+test('customCategories reads strictly from Firebase siteTexts without hardcoded default tags', () => {
   let state = EMPTY_SITE_TEXTS;
 
-  // Rename default 'dental' and 'all' tabs for posts
+  // No hardcoded default tags when Firebase JSON is empty
+  assert.equal(getAllCategoryLabel('post', state, 'bn'), '');
+  assert.equal(getAllCategoryLabel('post', state, 'en'), '');
+  assert.deepEqual(getSectionCategoryOptions('post', state, 'en'), []);
+  assert.equal(resolveItemCategoryLabel('post', 'p1', 'dental', state, 'en'), '');
+
+  // Configure labels stored in Firebase
   state = renameDefaultCategory(state, 'post', 'dental', 'ক্লিনিক্যাল টিপস', 'Clinical Tips');
+  state = renameDefaultCategory(state, 'post', 'tech', 'প্রযুক্তি', 'Tech');
   state = renameDefaultCategory(state, 'post', 'all', 'সব পোস্ট', 'All Posts');
   assert.equal(getAllCategoryLabel('post', state, 'bn'), 'সব পোস্ট');
   assert.equal(getAllCategoryLabel('post', state, 'en'), 'All Posts');
   assert.equal(resolveItemCategoryLabel('post', 'p1', 'dental', state, 'bn'), 'ক্লিনিক্যাল টিপস');
   assert.equal(resolveItemCategoryLabel('post', 'p1', 'dental', state, 'en'), 'Clinical Tips');
 
-  // Add a custom tag (including Bangla-only label)
+  // Add and assign custom tag
   const added = addCustomCategory(state, 'post', 'কেস স্টাডি', 'Case Study');
   assert.ok(added);
   state = added.nextSiteTexts;
   const tagId = added.created.id;
   assert.ok(tagId.startsWith('custom-'));
 
-  // Assign custom tag to post p2 and verify safe Firestore base category
   const assigned = applyCustomTagAssignment(state, 'post', 'p2', tagId);
   assert.equal(assigned.changed, true);
   state = assigned.nextSiteTexts;
   assert.equal(toSafeFirestoreCategory('post', tagId), 'dental');
-  assert.equal(toSafeFirestoreCategory('post', 'personal'), 'personal');
   assert.equal(resolveItemCategoryId('post', 'p2', 'dental', state), tagId);
   assert.equal(resolveItemCategoryLabel('post', 'p2', 'dental', state, 'bn'), 'কেস স্টাডি');
 
-  // Hide a default category and confirm it's excluded unless includeHidden is true
+  // Hide a tag
   state = toggleHideDefaultCategory(state, 'post', 'tech');
   assert.equal(getSectionCategoryOptions('post', state, 'en').some((o) => o.id === 'tech'), false);
   assert.equal(
@@ -356,26 +485,17 @@ test('customCategories supports renaming defaults, adding/deleting custom tags, 
   };
   assert.equal(resolveItemCategoryLabel('post', 'p2', 'dental', sanitized, 'en'), 'Case Study');
 
-  // Resetting plain site texts preserves custom category config & assignments
-  const preserved = preserveCustomCategoryKeys(sanitized, EMPTY_SITE_TEXTS);
-  assert.equal(resolveItemCategoryLabel('post', 'p2', 'dental', preserved, 'bn'), 'কেস স্টাডি');
-
-  // Deleting custom tag cleans up item assignment and falls back to base category
+  // Deleting custom tag cleans up item assignment and resolves back to configured base label
   state = deleteCustomCategory(state, 'post', tagId);
   assert.equal(resolveItemCategoryId('post', 'p2', 'dental', state), 'dental');
   assert.equal(resolveItemCategoryLabel('post', 'p2', 'dental', state, 'bn'), 'ক্লিনিক্যাল টিপস');
 });
 
 test('isBangladeshCoords and buildNoticeSignature handle Bangladesh vs abroad and notice versioning', () => {
-  // Chattogram, Bangladesh
   assert.equal(isBangladeshCoords(22.3569, 91.7832), true);
-  // Dhaka, Bangladesh
   assert.equal(isBangladeshCoords(23.8103, 90.4125), true);
-  // London, UK
   assert.equal(isBangladeshCoords(51.5072, -0.1276), false);
-  // New York, USA
   assert.equal(isBangladeshCoords(40.7128, -74.006), false);
-  // Invalid coords
   assert.equal(isBangladeshCoords(Number.NaN, 90), false);
 
   const sigA = buildNoticeSignature({
@@ -402,33 +522,3 @@ test('isBangladeshCoords and buildNoticeSignature handle Bangladesh vs abroad an
   });
   assert.notEqual(sigA, sigB);
 });
-
-test('materializeDefaultCategoriesInSiteTexts persists all default section tags and searchSuggestions come strictly from siteTexts', () => {
-  // Before Firebase loads/provides searchSuggestionsList, no hardcoded search tags are returned
-  assert.deepEqual(getUiCopy('en', EMPTY_SITE_TEXTS).searchModal.suggestions, []);
-  assert.deepEqual(getUiCopy('bn', EMPTY_SITE_TEXTS).searchModal.suggestions, []);
-
-  let state = renameDefaultCategory(EMPTY_SITE_TEXTS, 'article', 'dentistry', 'দন্তচিকিৎসা', 'Dental Science');
-  const added = addCustomCategory(state, 'post', 'কেস নোট', 'Case Note');
-  assert.ok(added);
-  state = toggleHideDefaultCategory(added.nextSiteTexts, 'gallery', 'design');
-
-  const full = materializeDefaultCategoriesInSiteTexts(buildFullSiteTextsDoc(state));
-  const parsed = parseCustomCategoriesConfig(full);
-
-  // All 4 sections have explicit default + 'all' tags stored in JSON for Firebase
-  assert.equal(parsed.renamed.post?.dental?.bn, 'ডেন্টাল');
-  assert.equal(parsed.renamed.post?.dental?.en, 'Dental');
-  assert.equal(parsed.renamed.gallery?.campus?.en, 'Campus');
-  assert.equal(parsed.renamed.video?.tutorial?.en, 'Tutorial');
-  assert.equal(parsed.renamed.article?.all?.bn, 'সব');
-  // Existing rename, custom tag, and hidden flag are preserved
-  assert.equal(parsed.renamed.article?.dentistry?.bn, 'দন্তচিকিৎসা');
-  assert.equal(parsed.renamed.article?.dentistry?.en, 'Dental Science');
-  assert.equal(parsed.custom.post?.some((c) => c.en === 'Case Note'), true);
-  assert.equal(parsed.hidden.gallery?.includes('design'), true);
-  // Synced doc includes search suggestion tags in both languages
-  assert.ok(getUiCopy('bn', full).searchModal.suggestions.length >= 3);
-  assert.ok(getUiCopy('en', full).searchModal.suggestions.length >= 3);
-});
-

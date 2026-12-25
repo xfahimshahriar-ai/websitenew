@@ -123,7 +123,10 @@ export function PostsSection({
           <SectionHeading title={copy.title} />
 
           <TagFilterBar
-            items={[{ id: 'all', label: allTabLabel }, ...categoryOptions]}
+            items={[
+              ...(allTabLabel ? [{ id: 'all', label: allTabLabel }] : []),
+              ...categoryOptions,
+            ]}
             activeId={activeCategory}
             onSelect={(id) => {
               setActiveCategory(id);

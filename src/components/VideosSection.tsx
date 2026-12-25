@@ -110,7 +110,10 @@ export function VideosSection({
           <SectionHeading title={copy.title} />
 
           <TagFilterBar
-            items={[{ id: 'all', label: allTabLabel }, ...categoryOptions]}
+            items={[
+              ...(allTabLabel ? [{ id: 'all', label: allTabLabel }] : []),
+              ...categoryOptions,
+            ]}
             activeId={activeCategory}
             onSelect={setActiveCategory}
             ariaLabel={lang === 'en' ? 'Video category filter' : 'ভিডিও ক্যাটাগরি ফিল্টার'}

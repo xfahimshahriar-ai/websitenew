@@ -55,7 +55,7 @@ export function Header({
     { id: 'education', href: '#education', label: copy.education },
     { id: 'faq', href: '#faq', label: copy.faq },
     { id: 'contact', href: '#contact', label: copy.contact },
-  ];
+  ].filter((item) => item.label.trim().length > 0);
 
   useEffect(() => {
     let rafId = 0;

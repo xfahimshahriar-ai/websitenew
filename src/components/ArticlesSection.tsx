@@ -214,14 +214,18 @@ export function ArticlesSection({
         <TagFilterBar
           className="mt-4"
           items={[
-            { id: 'all', label: allTabLabel },
+            ...(allTabLabel ? [{ id: 'all', label: allTabLabel }] : []),
             ...categoryOptions,
-            {
-              id: 'saved',
-              label: copy.savedFilter,
-              icon: <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />,
-              count: bookmarks.length,
-            },
+            ...(copy.savedFilter
+              ? [
+                  {
+                    id: 'saved',
+                    label: copy.savedFilter,
+                    icon: <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />,
+                    count: bookmarks.length,
+                  },
+                ]
+              : []),
           ]}
           activeId={activeCategory}
           onSelect={(id) => {

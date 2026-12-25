@@ -1,5 +1,4 @@
 import type { SiteTextsDoc } from '../data/siteTexts';
-import { CATEGORY_LABELS } from '../i18n/copy';
 import type {
   ArticleCategoryKey,
   GalleryCategoryKey,
@@ -74,13 +73,6 @@ function isValidSection(value: string): value is CustomizableSection {
   );
 }
 
-function getDefaultLabel(
-  section: CustomizableSection,
-  key: string
-): { bn: string; en: string } {
-  const table = CATEGORY_LABELS[section] as Record<string, { bn: string; en: string }>;
-  return table[key] ?? { bn: key, en: key };
-}
 
 export function createEmptyCustomCategoriesConfig(): CustomCategoriesConfig {
   return {
@@ -317,11 +309,10 @@ export function getAllCategoryLabel(
 ): string {
   const config = getCachedConfig(siteTexts);
   const renamed = config.renamed[section]?.all;
-  const defaults = getDefaultLabel(section, 'all');
   if (lang === 'en') {
-    return renamed?.en || renamed?.bn || defaults.en;
+    return renamed?.en || renamed?.bn || '';
   }
-  return renamed?.bn || renamed?.en || defaults.bn;
+  return renamed?.bn || renamed?.en || '';
 }
 
 export function getAllCategoryLabelsRaw(
@@ -330,10 +321,9 @@ export function getAllCategoryLabelsRaw(
 ): { bn: string; en: string; isRenamed: boolean } {
   const config = getCachedConfig(siteTexts);
   const renamed = config.renamed[section]?.all;
-  const defaults = getDefaultLabel(section, 'all');
   return {
-    bn: renamed?.bn || defaults.bn,
-    en: renamed?.en || defaults.en,
+    bn: renamed?.bn || '',
+    en: renamed?.en || '',
     isRenamed: Boolean(renamed?.bn || renamed?.en),
   };
 }
@@ -354,18 +344,18 @@ export function getSectionCategoryOptions(
   for (const key of DEFAULT_SECTION_CATEGORIES[section]) {
     const isHidden = hiddenSet.has(key);
     if (isHidden && !options?.includeHidden) continue;
-    const defaults = getDefaultLabel(section, key);
     const ren = renamedMap[key];
-    const labelBn = ren?.bn || defaults.bn;
-    const labelEn = ren?.en || defaults.en;
+    const labelBn = ren?.bn?.trim() || '';
+    const labelEn = ren?.en?.trim() || '';
+    if (!labelBn && !labelEn) continue;
     result.push({
       id: key,
-      label: lang === 'en' ? labelEn : labelBn,
+      label: lang === 'en' ? labelEn || labelBn : labelBn || labelEn,
       labelBn,
       labelEn,
       isCustom: false,
       isHidden,
-      isRenamed: Boolean(ren?.bn || ren?.en),
+      isRenamed: true,
     });
   }
 
@@ -412,9 +402,7 @@ export function resolveItemCategoryLabel(
   const activeId = resolveItemCategoryId(section, itemId, fallbackCategory, siteTexts);
   const options = getSectionCategoryOptions(section, siteTexts, lang, { includeHidden: true });
   const matched = options.find((opt) => opt.id === activeId);
-  if (matched) return matched.label;
-  const defaults = getDefaultLabel(section, fallbackCategory);
-  return lang === 'en' ? defaults.en : defaults.bn;
+  return matched ? matched.label : '';
 }
 
 export function toSafeFirestoreCategory<K extends CustomizableSection>(
@@ -589,17 +577,15 @@ export function renameDefaultCategory(
   rawLabelEn: string
 ): SiteTextsDoc {
   const config = parseCustomCategoriesConfig(siteTexts);
-  const defaults = getDefaultLabel(section, key);
   const bn = cleanLabel(rawLabelBn);
   const en = cleanLabel(rawLabelEn);
   const sectionRenamed = { ...(config.renamed[section] ?? {}) };
 
-  const entry: { bn?: string; en?: string } = {};
-  if (bn && bn !== defaults.bn) entry.bn = bn;
-  if (en && en !== defaults.en) entry.en = en;
-
-  if (entry.bn || entry.en) {
-    sectionRenamed[key] = entry;
+  if (bn || en) {
+    sectionRenamed[key] = {
+      ...(bn ? { bn } : {}),
+      ...(en ? { en } : {}),
+    };
   } else {
     delete sectionRenamed[key];
   }
@@ -609,28 +595,6 @@ export function renameDefaultCategory(
     renamed: {
       ...config.renamed,
       [section]: sectionRenamed,
-    },
-  });
-}
-
-export function resetDefaultCategory(
-  siteTexts: SiteTextsDoc,
-  section: CustomizableSection,
-  key: string
-): SiteTextsDoc {
-  const config = parseCustomCategoriesConfig(siteTexts);
-  const sectionRenamed = { ...(config.renamed[section] ?? {}) };
-  delete sectionRenamed[key];
-  const sectionHidden = (config.hidden[section] ?? []).filter((k) => k !== key);
-  return withUpdatedCategoriesConfig(siteTexts, {
-    ...config,
-    renamed: {
-      ...config.renamed,
-      [section]: sectionRenamed,
-    },
-    hidden: {
-      ...config.hidden,
-      [section]: sectionHidden,
     },
   });
 }
@@ -649,7 +613,6 @@ export function toggleHideDefaultCategory(
       (k) => !currentHidden.has(k)
     ).length;
     const customCount = (config.custom[section] ?? []).length;
-    // Keep at least 1 visible category overall
     if (totalVisibleDefaults + customCount <= 1) {
       return siteTexts;
     }
@@ -661,48 +624,5 @@ export function toggleHideDefaultCategory(
       ...config.hidden,
       [section]: Array.from(currentHidden),
     },
-  });
-}
-
-export function preserveCustomCategoryKeys(
-  previous: SiteTextsDoc,
-  next: SiteTextsDoc
-): SiteTextsDoc {
-  const nextBn = { ...next.bn };
-  if (previous.bn.customCategoriesJson) {
-    nextBn.customCategoriesJson = previous.bn.customCategoriesJson;
-  }
-  if (previous.bn.customTagMapJson) {
-    nextBn.customTagMapJson = previous.bn.customTagMapJson;
-  }
-  return {
-    bn: nextBn,
-    en: { ...next.en },
-  };
-}
-
-export function materializeDefaultCategoriesInSiteTexts(
-  siteTexts: SiteTextsDoc
-): SiteTextsDoc {
-  const config = parseCustomCategoriesConfig(siteTexts);
-  const nextRenamed: CustomCategoriesConfig['renamed'] = { ...config.renamed };
-
-  for (const sec of CUSTOMIZABLE_SECTIONS) {
-    const existingSec = { ...(config.renamed[sec] ?? {}) };
-    const keys = ['all', ...DEFAULT_SECTION_CATEGORIES[sec]];
-    for (const key of keys) {
-      const defaults = getDefaultLabel(sec, key);
-      const current = existingSec[key];
-      existingSec[key] = {
-        bn: current?.bn?.trim() || defaults.bn,
-        en: current?.en?.trim() || defaults.en,
-      };
-    }
-    nextRenamed[sec] = existingSec;
-  }
-
-  return withUpdatedCategoriesConfig(siteTexts, {
-    ...config,
-    renamed: nextRenamed,
   });
 }

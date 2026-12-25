@@ -31,7 +31,6 @@ import {
   Pencil,
   Play,
   Plus,
-  RotateCcw,
   Search,
   ShieldCheck,
   Sun,
@@ -65,14 +64,12 @@ import {
   saveSiteSettingsToDb,
   saveSiteTextsToDb,
   saveVideoToDb,
-  seedInitialContentToDb,
   setItemPublishedInDb,
   toggleMessageReadInDb,
   type ContentCollectionName,
   type SiteBackupPayload,
 } from '../lib/firestoreService';
 import {
-  buildFullSiteTextsDoc,
   EMPTY_SITE_TEXTS,
   SITE_TEXT_FIELDS,
   SITE_TEXT_GROUPS,
@@ -112,8 +109,6 @@ import {
 import {
   addCustomCategory,
   applyCustomTagAssignment,
-  materializeDefaultCategoriesInSiteTexts,
-  preserveCustomCategoryKeys,
   removeItemTagAssignment,
   resolveItemCategoryId,
   resolveItemCategoryLabel,
@@ -584,27 +579,6 @@ export function AdminPanelModal({
     await signOut(auth);
   };
 
-  const handleSeed = async () => {
-    if (!user) return;
-    setBusy(true);
-    setError('');
-    try {
-      await seedInitialContentToDb(user.uid);
-      await loadAdminRecords();
-      await onDataChanged();
-      setStatusNote(
-        isEn
-          ? 'Initial bilingual profile and content saved to Firestore!'
-          : 'প্রোফাইল ও প্রাথমিক ডেটা সফলভাবে ডাটাবেসে সেভ হয়েছে!'
-      );
-      onToast(isEn ? 'Database seeded successfully.' : 'ডাটাবেস সফলভাবে প্রস্তুত হয়েছে।');
-    } catch (err) {
-      setError(formatAdminError(err, isEn, 'Failed to seed database.'));
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const handleSaveProfile = async (e: FormEvent) => {
     e.preventDefault();
     if (profileDraft.avatarUrl.trim() && !isValidImageSource(profileDraft.avatarUrl)) {
@@ -648,29 +622,6 @@ export function AdminPanelModal({
     }
   };
 
-  const handleSyncAllTextsToFirebase = async () => {
-    if (!user) return;
-    const fullTexts = materializeDefaultCategoriesInSiteTexts(
-      buildFullSiteTextsDoc(siteTextsDraft)
-    );
-    setBusy(true);
-    setError('');
-    try {
-      await saveSiteTextsToDb(fullTexts);
-      setSiteTextsDraft(fullTexts);
-      await onDataChanged();
-      const note = isEn
-        ? 'All current texts, search tags, and category tags synced to Firebase.'
-        : 'বর্তমান সকল লেখা, সার্চ ট্যাগ ও ক্যাটাগরি ট্যাগ Firebase-এ সেভ হয়েছে।';
-      setStatusNote(note);
-      onToast(note);
-    } catch (err) {
-      setError(formatAdminError(err, isEn, 'Failed to sync all site texts.'));
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const handleSiteTextChange = (langKey: 'bn' | 'en', fieldKey: SiteTextKey, value: string) => {
     setSiteTextsDraft((prev) => ({
       ...prev,
@@ -681,27 +632,17 @@ export function AdminPanelModal({
     }));
   };
 
-  const handleResetSiteTexts = () => {
-    setSiteTextsDraft((prev) => preserveCustomCategoryKeys(prev, EMPTY_SITE_TEXTS));
-    setStatusNote(
-      isEn
-        ? 'Fields cleared to defaults (custom tags preserved). Click Save All Texts to publish.'
-        : 'ডিফল্ট লেখায় রিসেট করা হয়েছে (কাস্টম ট্যাগ অক্ষুণ্ণ থাকবে)। লাইভ করতে সংরক্ষণ বাটনে ক্লিক করুন।'
-    );
-  };
-
   const handleSaveCategories = async (nextTexts: SiteTextsDoc) => {
     if (!user) return;
-    const materialized = materializeDefaultCategoriesInSiteTexts(nextTexts);
     setBusy(true);
     setError('');
     try {
-      await saveSiteTextsToDb(materialized);
-      setSiteTextsDraft(materialized);
+      await saveSiteTextsToDb(nextTexts);
+      setSiteTextsDraft(nextTexts);
       await onDataChanged();
       const note = isEn
-        ? 'All default & custom categories/tags saved to Firebase!'
-        : 'সকল ডিফল্ট ও কাস্টম ক্যাটাগরি ও ট্যাগ Firebase-এ সংরক্ষিত হয়েছে!';
+        ? 'All categories & tags saved to Firebase!'
+        : 'সকল ক্যাটাগরি ও ট্যাগ Firebase-এ সংরক্ষিত হয়েছে!';
       setStatusNote(note);
       onToast(note);
     } catch (err) {
@@ -1997,27 +1938,6 @@ export function AdminPanelModal({
 
                   <div className="glass-panel rounded-2xl p-6">
                     <h3 className="text-base font-bold">
-                      {isEn ? 'Database Setup' : 'ডাটাবেস প্রাথমিক সেটআপ'}
-                    </h3>
-                    <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                      {isEn
-                        ? 'Save the default bilingual dental student profile, social media links, and sample records directly into Firestore.'
-                        : 'এক ক্লিকেই আপনার ডেন্টাল স্টুডেন্ট প্রোফাইল, সঠিক ৬টি সোশ্যাল লিংক এবং নমুনা পোস্ট, গ্যালারি, ভিডিও, আর্টিকেল, যত্ন গাইড ও স্টাডি নোটগুলো Firestore ডাটাবেসে সেভ করুন।'}
-                    </p>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={handleSeed}
-                      className="btn-glass-primary mt-4 inline-flex min-h-[42px] items-center gap-2 rounded-xl px-5 py-2 text-sm font-semibold disabled:opacity-60"
-                    >
-                      {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                      <Database className="h-4 w-4" aria-hidden="true" />
-                      {isEn ? 'Save Initial Content to Database' : 'প্রাথমিক ডেটা ডাটাবেসে সেভ করুন'}
-                    </button>
-                  </div>
-
-                  <div className="glass-panel rounded-2xl p-6">
-                    <h3 className="text-base font-bold">
                       {isEn ? 'Backup & Restore (JSON)' : 'ব্যাকআপ ও রিস্টোর (JSON)'}
                     </h3>
                     <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
@@ -2185,27 +2105,11 @@ export function AdminPanelModal({
                       </h3>
                       <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
                         {isEn
-                          ? 'Edit any heading, menu label, button text, disclaimer, or footer line. Leave a box blank to use the default wording.'
-                          : 'মেনু, বাটন, সেকশন শিরোনাম, মেডিকেল ডিসক্লেইমার ও ফুটারসহ যেকোনো লেখা পরিবর্তন করুন। ফাঁকা রাখলে ডিফল্ট লেখা দেখাবে।'}
+                          ? 'Edit any heading, menu label, button text, disclaimer, search tag, or footer line stored in Firebase.'
+                          : 'Firebase-এ সংরক্ষিত মেনু, বাটন, সেকশন শিরোনাম, মেডিকেল ডিসক্লেইমার, সার্চ ট্যাগ ও ফুটারসহ যেকোনো লেখা পরিবর্তন করুন।'}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={handleResetSiteTexts}
-                        className="btn-glass inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200"
-                      >
-                        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                        {isEn ? 'Reset Defaults' : 'ডিফল্টে রিসেট'}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => void handleSyncAllTextsToFirebase()}
-                        className="btn-glass inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-800 disabled:opacity-60 dark:text-slate-200"
-                      >
-                        {isEn ? 'Sync All Texts to Firebase' : 'সকল লেখা Firebase-এ সিংক করুন'}
-                      </button>
                       <button
                         type="submit"
                         disabled={busy}
@@ -2242,7 +2146,7 @@ export function AdminPanelModal({
                                       <textarea
                                         rows={2}
                                         aria-label={`${field.labelBn} (বাংলা)`}
-                                        placeholder={field.defaultBn}
+                                        placeholder={field.labelBn}
                                         value={bnValue}
                                         onChange={(e) => handleSiteTextChange('bn', field.key, e.target.value)}
                                         className={textareaClass}
@@ -2250,7 +2154,7 @@ export function AdminPanelModal({
                                       <textarea
                                         rows={2}
                                         aria-label={`${field.labelEn} (English)`}
-                                        placeholder={field.defaultEn}
+                                        placeholder={field.labelEn}
                                         value={enValue}
                                         onChange={(e) => handleSiteTextChange('en', field.key, e.target.value)}
                                         className={textareaClass}
@@ -2261,7 +2165,7 @@ export function AdminPanelModal({
                                       <input
                                         type="text"
                                         aria-label={`${field.labelBn} (বাংলা)`}
-                                        placeholder={field.defaultBn}
+                                        placeholder={field.labelBn}
                                         value={bnValue}
                                         onChange={(e) => handleSiteTextChange('bn', field.key, e.target.value)}
                                         className={inputClass}
@@ -2269,7 +2173,7 @@ export function AdminPanelModal({
                                       <input
                                         type="text"
                                         aria-label={`${field.labelEn} (English)`}
-                                        placeholder={field.defaultEn}
+                                        placeholder={field.labelEn}
                                         value={enValue}
                                         onChange={(e) => handleSiteTextChange('en', field.key, e.target.value)}
                                         className={inputClass}

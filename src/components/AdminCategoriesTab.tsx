@@ -4,7 +4,6 @@ import {
   EyeOff,
   Loader2,
   Plus,
-  RotateCcw,
   Save,
   Tag,
   Trash2,
@@ -17,7 +16,6 @@ import {
   getAllCategoryLabelsRaw,
   getSectionCategoryOptions,
   renameDefaultCategory,
-  resetDefaultCategory,
   toggleHideDefaultCategory,
   updateCustomCategory,
   type CustomizableSection,
@@ -95,8 +93,8 @@ export function AdminCategoriesTab({
             </h3>
             <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
               {isEn
-                ? 'Rename existing filter tags, hide unused defaults, or create new custom tags for Posts, Gallery, Videos, and Articles. Save to publish live immediately.'
-                : 'পোস্ট, গ্যালারি, ভিডিও ও আর্টিকেলের উপরের ট্যাগগুলোর নাম পরিবর্তন করুন, অপ্রয়োজনীয় ট্যাগ লুকিয়ে রাখুন, অথবা নতুন কাস্টম ট্যাগ যোগ করুন। সংরক্ষণ করলেই সরাসরি ওয়েবসাইটে দেখাবে।'}
+                ? 'Manage all Firebase-stored filter tags for Posts, Gallery, Videos, and Articles. Edit names, hide/show tags, or create new custom tags.'
+                : 'পোস্ট, গ্যালারি, ভিডিও ও আর্টিকেলের জন্য Firebase-এ সংরক্ষিত সকল ট্যাগ পরিচালনা করুন। নাম পরিবর্তন, লুকানো/দেখানো বা নতুন ট্যাগ যোগ করুন।'}
             </p>
           </div>
           <button
@@ -180,12 +178,12 @@ export function AdminCategoriesTab({
       {/* Default tags + "All" tab */}
       <div className="glass-panel space-y-3 rounded-2xl p-5">
         <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100">
-          {isEn ? 'Default Filter Tabs' : 'ডিফল্ট ট্যাগসমূহ (নাম পরিবর্তন বা লুকান)'}
+          {isEn ? 'Section Filter Tabs' : 'সেকশন ট্যাগসমূহ (নাম পরিবর্তন বা লুকান)'}
         </h4>
 
         <div className="space-y-2.5">
           {/* Special "all" tab label */}
-          <div className="glass-row grid items-center gap-2.5 rounded-xl p-3 sm:grid-cols-[1fr_1fr_auto]">
+          <div className="glass-row grid items-center gap-2.5 rounded-xl p-3 sm:grid-cols-2">
             <div>
               <span className="mb-1 block text-[10px] font-semibold text-slate-500 dark:text-slate-400">
                 {isEn ? '"All" tab (Bangla)' : '"সব" ট্যাব (বাংলা)'}
@@ -215,19 +213,6 @@ export function AdminCategoriesTab({
                 }
                 className={inputClass}
               />
-            </div>
-            <div className="flex items-end justify-end pt-3 sm:pt-4">
-              <button
-                type="button"
-                disabled={!allTab.isRenamed}
-                onClick={() =>
-                  onUpdateSiteTexts(resetDefaultCategory(siteTextsDraft, activeSection, 'all'))
-                }
-                title={isEn ? 'Reset to default' : 'ডিফল্টে ফেরান'}
-                className="btn-glass inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-700 disabled:opacity-35 dark:text-slate-200"
-              >
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
             </div>
           </div>
 
@@ -300,17 +285,6 @@ export function AdminCategoriesTab({
                   ) : (
                     <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                   )}
-                </button>
-                <button
-                  type="button"
-                  disabled={!opt.isRenamed && !opt.isHidden}
-                  onClick={() =>
-                    onUpdateSiteTexts(resetDefaultCategory(siteTextsDraft, activeSection, opt.id))
-                  }
-                  title={isEn ? 'Reset to default' : 'ডিফল্টে ফেরান'}
-                  className="btn-glass inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-700 disabled:opacity-35 dark:text-slate-200"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </div>
             </div>

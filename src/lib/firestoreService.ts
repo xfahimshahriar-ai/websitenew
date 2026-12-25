@@ -35,17 +35,6 @@ import type {
   VideoItem,
   VisitorLocationItem,
 } from '../types/portfolio';
-import {
-  DEFAULT_PROFILE,
-  INITIAL_ARTICLES,
-  INITIAL_CARE_GUIDES,
-  INITIAL_FAQS,
-  INITIAL_GALLERY,
-  INITIAL_MILESTONES,
-  INITIAL_POSTS,
-  INITIAL_RESOURCES,
-  INITIAL_VIDEOS,
-} from '../data/seedData';
 import { sanitizeSiteTextMap, type SiteTextsDoc } from '../data/siteTexts';
 import {
   DEFAULT_SITE_SETTINGS,
@@ -140,32 +129,29 @@ export async function fetchPublicProfile(): Promise<SiteProfile | null> {
     if (!snap.exists()) return null;
     const data = snap.data() as Record<string, unknown>;
     return {
-      nameBn: String(data.nameBn ?? DEFAULT_PROFILE.nameBn),
-      nameEn: String(data.nameEn ?? DEFAULT_PROFILE.nameEn),
-      roleBn: String(data.roleBn ?? DEFAULT_PROFILE.roleBn),
-      roleEn: String(data.roleEn ?? DEFAULT_PROFILE.roleEn),
-      shortBioBn: String(data.shortBioBn ?? DEFAULT_PROFILE.shortBioBn),
-      shortBioEn: String(data.shortBioEn ?? DEFAULT_PROFILE.shortBioEn),
+      nameBn: String(data.nameBn ?? ''),
+      nameEn: String(data.nameEn ?? ''),
+      roleBn: String(data.roleBn ?? ''),
+      roleEn: String(data.roleEn ?? ''),
+      shortBioBn: String(data.shortBioBn ?? ''),
+      shortBioEn: String(data.shortBioEn ?? ''),
       fullBioBn: String(data.fullBioBn ?? ''),
       fullBioEn: String(data.fullBioEn ?? ''),
-      locationBn: String(data.locationBn ?? DEFAULT_PROFILE.locationBn),
-      locationEn: String(data.locationEn ?? DEFAULT_PROFILE.locationEn),
-      availabilityBn: String(data.availabilityBn ?? DEFAULT_PROFILE.availabilityBn),
-      availabilityEn: String(data.availabilityEn ?? DEFAULT_PROFILE.availabilityEn),
-      email: String(data.email ?? DEFAULT_PROFILE.email),
-      avatarUrl: String(data.avatarUrl ?? DEFAULT_PROFILE.avatarUrl),
-      facebookUrl: String(data.facebookUrl ?? DEFAULT_PROFILE.facebookUrl),
-      instagramUrl: String(data.instagramUrl ?? DEFAULT_PROFILE.instagramUrl),
-      linkedinUrl: String(data.linkedinUrl ?? DEFAULT_PROFILE.linkedinUrl),
-      tiktokUrl: String(data.tiktokUrl ?? DEFAULT_PROFILE.tiktokUrl),
-      youtubeUrl: String(data.youtubeUrl ?? DEFAULT_PROFILE.youtubeUrl),
-      xUrl: String(data.xUrl ?? DEFAULT_PROFILE.xUrl),
-      messengerUrl:
-        typeof data.messengerUrl === 'string' ? data.messengerUrl : DEFAULT_PROFILE.messengerUrl,
-      whatsappUrl:
-        typeof data.whatsappUrl === 'string' ? data.whatsappUrl : DEFAULT_PROFILE.whatsappUrl,
-      telegramUrl:
-        typeof data.telegramUrl === 'string' ? data.telegramUrl : DEFAULT_PROFILE.telegramUrl,
+      locationBn: String(data.locationBn ?? ''),
+      locationEn: String(data.locationEn ?? ''),
+      availabilityBn: String(data.availabilityBn ?? ''),
+      availabilityEn: String(data.availabilityEn ?? ''),
+      email: String(data.email ?? ''),
+      avatarUrl: String(data.avatarUrl ?? ''),
+      facebookUrl: String(data.facebookUrl ?? ''),
+      instagramUrl: String(data.instagramUrl ?? ''),
+      linkedinUrl: String(data.linkedinUrl ?? ''),
+      tiktokUrl: String(data.tiktokUrl ?? ''),
+      youtubeUrl: String(data.youtubeUrl ?? ''),
+      xUrl: String(data.xUrl ?? ''),
+      messengerUrl: typeof data.messengerUrl === 'string' ? data.messengerUrl : '',
+      whatsappUrl: typeof data.whatsappUrl === 'string' ? data.whatsappUrl : '',
+      telegramUrl: typeof data.telegramUrl === 'string' ? data.telegramUrl : '',
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, path);
@@ -394,7 +380,7 @@ export async function saveSiteProfileToDb(profile: SiteProfile): Promise<void> {
       locationEn: profile.locationEn.trim().slice(0, 160),
       availabilityBn: profile.availabilityBn.trim().slice(0, 200),
       availabilityEn: profile.availabilityEn.trim().slice(0, 200),
-      email: (profile.email.trim() || DEFAULT_PROFILE.email).slice(0, 160),
+      email: (profile.email.trim() || 'fahim.shahriar@mail.com').slice(0, 160),
       avatarUrl: sanitizeImageField(profile.avatarUrl),
       facebookUrl: normalizeOptionalUrl(profile.facebookUrl, 300),
       instagramUrl: normalizeOptionalUrl(profile.instagramUrl, 300),
@@ -810,169 +796,6 @@ export async function toggleMessageReadInDb(id: string, read: boolean): Promise<
     await updateDoc(doc(requireDb(), 'messages', id), { read });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `messages/${id}`);
-  }
-}
-
-export async function seedInitialContentToDb(authorUid: string): Promise<void> {
-  try {
-    const batch = writeBatch(requireDb());
-
-    batch.set(doc(requireDb(), 'site_profile', 'main'), {
-      ...DEFAULT_PROFILE,
-      updatedAt: serverTimestamp(),
-    });
-
-    for (const post of INITIAL_POSTS) {
-      batch.set(doc(requireDb(), 'posts', post.id), {
-        category: post.category,
-        titleBn: post.titleBn,
-        titleEn: post.titleEn,
-        contentBn: post.contentBn,
-        contentEn: post.contentEn,
-        dateLabelBn: post.dateLabelBn,
-        dateLabelEn: post.dateLabelEn,
-        imageUrl: post.imageUrl ?? '',
-        published: true,
-        authorUid,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-
-    for (const item of INITIAL_GALLERY) {
-      batch.set(doc(requireDb(), 'gallery', item.id), {
-        category: item.category,
-        titleBn: item.titleBn,
-        titleEn: item.titleEn,
-        locationBn: item.locationBn,
-        locationEn: item.locationEn,
-        captionBn: item.captionBn,
-        captionEn: item.captionEn,
-        dateLabelBn: item.dateLabelBn,
-        dateLabelEn: item.dateLabelEn,
-        exif: item.exif,
-        imageUrl: item.imageUrl ?? '',
-        featured: Boolean(item.featured),
-        published: true,
-        authorUid,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-
-    for (const video of INITIAL_VIDEOS) {
-      batch.set(doc(requireDb(), 'videos', video.id), {
-        category: video.category,
-        titleBn: video.titleBn,
-        titleEn: video.titleEn,
-        descriptionBn: video.descriptionBn,
-        descriptionEn: video.descriptionEn,
-        duration: video.duration,
-        dateLabelBn: video.dateLabelBn,
-        dateLabelEn: video.dateLabelEn,
-        thumbnailUrl: video.thumbnailUrl ?? '',
-        youtubeUrl: video.youtubeUrl ?? '',
-        published: true,
-        authorUid,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-
-    for (const article of INITIAL_ARTICLES) {
-      batch.set(doc(requireDb(), 'articles', article.id), {
-        category: article.category,
-        titleBn: article.titleBn,
-        titleEn: article.titleEn,
-        subtitleBn: article.subtitleBn,
-        subtitleEn: article.subtitleEn,
-        bodyBn: article.bodyBn,
-        bodyEn: article.bodyEn,
-        takeawaysBn: article.takeawaysBn,
-        takeawaysEn: article.takeawaysEn,
-        dateLabelBn: article.dateLabelBn,
-        dateLabelEn: article.dateLabelEn,
-        readMinutes: article.readMinutes,
-        coverUrl: article.coverUrl ?? '',
-        published: true,
-        authorUid,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-
-    for (const ms of INITIAL_MILESTONES) {
-      batch.set(doc(requireDb(), 'milestones', ms.id), {
-        category: ms.category,
-        periodBn: ms.periodBn,
-        periodEn: ms.periodEn,
-        titleBn: ms.titleBn,
-        titleEn: ms.titleEn,
-        institutionBn: ms.institutionBn,
-        institutionEn: ms.institutionEn,
-        descriptionBn: ms.descriptionBn,
-        descriptionEn: ms.descriptionEn,
-        sortOrder: ms.sortOrder,
-        published: true,
-        authorUid,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-
-    for (const faq of INITIAL_FAQS) {
-      batch.set(doc(requireDb(), 'faqs', faq.id), {
-        questionBn: faq.questionBn,
-        questionEn: faq.questionEn,
-        answerBn: faq.answerBn,
-        answerEn: faq.answerEn,
-        sortOrder: faq.sortOrder,
-        published: true,
-        authorUid,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-
-    for (const guide of INITIAL_CARE_GUIDES) {
-      batch.set(doc(requireDb(), 'care_guides', guide.id), {
-        urgency: guide.urgency,
-        titleBn: guide.titleBn,
-        titleEn: guide.titleEn,
-        summaryBn: guide.summaryBn,
-        summaryEn: guide.summaryEn,
-        homeStepsBn: guide.homeStepsBn,
-        homeStepsEn: guide.homeStepsEn,
-        seeDentistBn: guide.seeDentistBn,
-        seeDentistEn: guide.seeDentistEn,
-        sortOrder: guide.sortOrder,
-        published: true,
-        authorUid,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-
-    for (const res of INITIAL_RESOURCES) {
-      batch.set(doc(requireDb(), 'resources', res.id), {
-        subject: res.subject,
-        resourceType: res.resourceType,
-        titleBn: res.titleBn,
-        titleEn: res.titleEn,
-        descriptionBn: res.descriptionBn,
-        descriptionEn: res.descriptionEn,
-        url: res.url,
-        sortOrder: res.sortOrder,
-        published: true,
-        authorUid,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-
-    await batch.commit();
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, 'batch_seed');
   }
 }
 
