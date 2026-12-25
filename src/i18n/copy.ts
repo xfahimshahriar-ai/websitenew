@@ -84,7 +84,7 @@ export const CATEGORY_LABELS: {
 export function getUiCopy(lang: Language, siteTexts?: SiteTextsDoc) {
   const isEn = lang === 'en';
   const t = (key: Parameters<typeof resolveSiteText>[0]) => resolveSiteText(key, lang, siteTexts);
-  const suggestionsRaw = t('searchSuggestionsList');
+  const suggestionsRaw = siteTexts?.[lang]?.searchSuggestionsList?.trim() ?? '';
   const parsedSuggestions = suggestionsRaw
     .split(',')
     .map((s) => s.trim())
@@ -209,12 +209,7 @@ export function getUiCopy(lang: Language, siteTexts?: SiteTextsDoc) {
       allLabel: t('searchAllLabel'),
       clearQuery: isEn ? 'Clear search' : 'সার্চ মুছে ফেলুন',
       suggestionsLabel: t('searchSuggestionsLabel'),
-      suggestions:
-        parsedSuggestions.length > 0
-          ? parsedSuggestions
-          : isEn
-            ? ['Dental', 'CMC', 'Sensitivity', 'Floss', 'Study']
-            : ['ডেন্টাল', 'চট্টগ্রাম', 'শিরশির', 'ফ্লস', 'স্কেলিং'],
+      suggestions: parsedSuggestions,
       resultsCount: (count: string) =>
         isEn ? `${count} results found` : `${count}টি ফলাফল পাওয়া গেছে`,
       navigateHint: isEn ? 'Navigate' : 'নেভিগেট',

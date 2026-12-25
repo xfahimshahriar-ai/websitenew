@@ -680,3 +680,29 @@ export function preserveCustomCategoryKeys(
     en: { ...next.en },
   };
 }
+
+export function materializeDefaultCategoriesInSiteTexts(
+  siteTexts: SiteTextsDoc
+): SiteTextsDoc {
+  const config = parseCustomCategoriesConfig(siteTexts);
+  const nextRenamed: CustomCategoriesConfig['renamed'] = { ...config.renamed };
+
+  for (const sec of CUSTOMIZABLE_SECTIONS) {
+    const existingSec = { ...(config.renamed[sec] ?? {}) };
+    const keys = ['all', ...DEFAULT_SECTION_CATEGORIES[sec]];
+    for (const key of keys) {
+      const defaults = getDefaultLabel(sec, key);
+      const current = existingSec[key];
+      existingSec[key] = {
+        bn: current?.bn?.trim() || defaults.bn,
+        en: current?.en?.trim() || defaults.en,
+      };
+    }
+    nextRenamed[sec] = existingSec;
+  }
+
+  return withUpdatedCategoriesConfig(siteTexts, {
+    ...config,
+    renamed: nextRenamed,
+  });
+}

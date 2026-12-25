@@ -382,7 +382,7 @@ export function GallerySection({
                     className="pointer-events-none absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-medium text-white/95 tabular-nums md:backdrop-blur-sm"
                   >
                     <Heart
-                      className={`h-3 w-3 ${isItemLoved ? 'fill-rose-400 text-rose-400' : ''}`}
+                      className={`h-3 w-3 ${isItemLoved ? 'fill-current text-white' : ''}`}
                     />
                     {formatNumberForLang(loveCount, lang)}
                   </span>

@@ -112,6 +112,7 @@ import {
 import {
   addCustomCategory,
   applyCustomTagAssignment,
+  materializeDefaultCategoriesInSiteTexts,
   preserveCustomCategoryKeys,
   removeItemTagAssignment,
   resolveItemCategoryId,
@@ -649,7 +650,9 @@ export function AdminPanelModal({
 
   const handleSyncAllTextsToFirebase = async () => {
     if (!user) return;
-    const fullTexts = buildFullSiteTextsDoc(siteTextsDraft);
+    const fullTexts = materializeDefaultCategoriesInSiteTexts(
+      buildFullSiteTextsDoc(siteTextsDraft)
+    );
     setBusy(true);
     setError('');
     try {
@@ -657,8 +660,8 @@ export function AdminPanelModal({
       setSiteTextsDraft(fullTexts);
       await onDataChanged();
       const note = isEn
-        ? 'All current Bangla & English texts synced to Firebase.'
-        : 'বর্তমান সকল বাংলা ও ইংরেজি লেখা Firebase-এ সেভ হয়েছে।';
+        ? 'All current texts, search tags, and category tags synced to Firebase.'
+        : 'বর্তমান সকল লেখা, সার্চ ট্যাগ ও ক্যাটাগরি ট্যাগ Firebase-এ সেভ হয়েছে।';
       setStatusNote(note);
       onToast(note);
     } catch (err) {
@@ -689,15 +692,16 @@ export function AdminPanelModal({
 
   const handleSaveCategories = async (nextTexts: SiteTextsDoc) => {
     if (!user) return;
+    const materialized = materializeDefaultCategoriesInSiteTexts(nextTexts);
     setBusy(true);
     setError('');
     try {
-      await saveSiteTextsToDb(nextTexts);
-      setSiteTextsDraft(nextTexts);
+      await saveSiteTextsToDb(materialized);
+      setSiteTextsDraft(materialized);
       await onDataChanged();
       const note = isEn
-        ? 'Categories & tags saved live!'
-        : 'সকল ক্যাটাগরি ও ট্যাগ সফলভাবে সংরক্ষিত হয়েছে!';
+        ? 'All default & custom categories/tags saved to Firebase!'
+        : 'সকল ডিফল্ট ও কাস্টম ক্যাটাগরি ও ট্যাগ Firebase-এ সংরক্ষিত হয়েছে!';
       setStatusNote(note);
       onToast(note);
     } catch (err) {

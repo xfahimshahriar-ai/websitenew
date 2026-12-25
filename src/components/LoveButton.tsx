@@ -38,11 +38,11 @@ export function LoveButton({
   const toneClass =
     variant === 'overlay'
       ? loved
-        ? 'border border-rose-400/60 bg-rose-500/25 text-rose-200 hover:bg-rose-500/35 md:backdrop-blur-md'
-        : 'border border-white/25 bg-black/55 text-white/95 hover:bg-white/20 md:backdrop-blur-md'
+        ? 'border border-white/45 bg-white/22 text-white hover:bg-white/30 md:backdrop-blur-md'
+        : 'border border-white/25 bg-black/55 text-white/90 hover:bg-white/20 md:backdrop-blur-md'
       : loved
-        ? 'btn-glass !border-rose-400/55 !bg-rose-500/12 text-rose-700 hover:!bg-rose-500/18 dark:!border-rose-400/45 dark:!bg-rose-500/18 dark:text-rose-300 dark:hover:!bg-rose-500/25'
-        : 'btn-glass text-slate-700 hover:text-rose-700 dark:text-slate-300 dark:hover:text-rose-400';
+        ? 'btn-glass-tab-active text-slate-900 dark:text-slate-100'
+        : 'btn-glass text-slate-700 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white';
 
   return (
     <button
@@ -56,11 +56,15 @@ export function LoveButton({
       aria-pressed={loved}
       aria-label={label}
       title={label}
-      className={`inline-flex shrink-0 items-center justify-center font-medium transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 ${sizeClass} ${toneClass} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center font-medium transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/70 dark:focus-visible:ring-slate-200/70 ${sizeClass} ${toneClass} ${className}`}
     >
       <Heart
         className={`h-3.5 w-3.5 transition-transform duration-150 ${
-          loved ? 'scale-110 fill-current text-rose-500 dark:text-rose-400' : ''
+          loved
+            ? variant === 'overlay'
+              ? 'scale-110 fill-current text-white'
+              : 'scale-110 fill-current text-[#5d4e37] dark:text-[#d6e8f8]'
+            : ''
         }`}
         aria-hidden="true"
       />

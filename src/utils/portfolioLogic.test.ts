@@ -36,13 +36,21 @@ import {
   INITIAL_RESOURCES,
   INITIAL_VIDEOS,
 } from '../data/seedData';
-import { EMPTY_SITE_TEXTS, resolveSiteText, sanitizeSiteTextMap } from '../data/siteTexts';
+import {
+  buildFullSiteTextsDoc,
+  EMPTY_SITE_TEXTS,
+  resolveSiteText,
+  sanitizeSiteTextMap,
+} from '../data/siteTexts';
+import { getUiCopy } from '../i18n/copy';
 import {
   addCustomCategory,
   applyCustomTagAssignment,
   deleteCustomCategory,
   getAllCategoryLabel,
   getSectionCategoryOptions,
+  materializeDefaultCategoriesInSiteTexts,
+  parseCustomCategoriesConfig,
   preserveCustomCategoryKeys,
   renameDefaultCategory,
   resolveItemCategoryId,
@@ -393,5 +401,34 @@ test('isBangladeshCoords and buildNoticeSignature handle Bangladesh vs abroad an
     noticeCtaUrl: '',
   });
   assert.notEqual(sigA, sigB);
+});
+
+test('materializeDefaultCategoriesInSiteTexts persists all default section tags and searchSuggestions come strictly from siteTexts', () => {
+  // Before Firebase loads/provides searchSuggestionsList, no hardcoded search tags are returned
+  assert.deepEqual(getUiCopy('en', EMPTY_SITE_TEXTS).searchModal.suggestions, []);
+  assert.deepEqual(getUiCopy('bn', EMPTY_SITE_TEXTS).searchModal.suggestions, []);
+
+  let state = renameDefaultCategory(EMPTY_SITE_TEXTS, 'article', 'dentistry', 'দন্তচিকিৎসা', 'Dental Science');
+  const added = addCustomCategory(state, 'post', 'কেস নোট', 'Case Note');
+  assert.ok(added);
+  state = toggleHideDefaultCategory(added.nextSiteTexts, 'gallery', 'design');
+
+  const full = materializeDefaultCategoriesInSiteTexts(buildFullSiteTextsDoc(state));
+  const parsed = parseCustomCategoriesConfig(full);
+
+  // All 4 sections have explicit default + 'all' tags stored in JSON for Firebase
+  assert.equal(parsed.renamed.post?.dental?.bn, 'ডেন্টাল');
+  assert.equal(parsed.renamed.post?.dental?.en, 'Dental');
+  assert.equal(parsed.renamed.gallery?.campus?.en, 'Campus');
+  assert.equal(parsed.renamed.video?.tutorial?.en, 'Tutorial');
+  assert.equal(parsed.renamed.article?.all?.bn, 'সব');
+  // Existing rename, custom tag, and hidden flag are preserved
+  assert.equal(parsed.renamed.article?.dentistry?.bn, 'দন্তচিকিৎসা');
+  assert.equal(parsed.renamed.article?.dentistry?.en, 'Dental Science');
+  assert.equal(parsed.custom.post?.some((c) => c.en === 'Case Note'), true);
+  assert.equal(parsed.hidden.gallery?.includes('design'), true);
+  // Synced doc includes search suggestion tags in both languages
+  assert.ok(getUiCopy('bn', full).searchModal.suggestions.length >= 3);
+  assert.ok(getUiCopy('en', full).searchModal.suggestions.length >= 3);
 });
 

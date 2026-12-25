@@ -341,26 +341,28 @@ export function DatabaseSearchModal({
               <p className="text-center text-sm text-slate-500 dark:text-slate-400">
                 {copy.prompt}
               </p>
-              <div className="space-y-2.5">
-                <p className="text-center text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  {copy.suggestionsLabel}
-                </p>
-                <div className="flex flex-wrap items-center justify-center gap-2">
-                  {copy.suggestions.map((keyword) => (
-                    <button
-                      key={keyword}
-                      type="button"
-                      onClick={() => {
-                        setQuery(keyword);
-                        inputRef.current?.focus();
-                      }}
-                      className="btn-glass rounded-full px-3.5 py-1.5 text-xs font-medium text-slate-800 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white"
-                    >
-                      {keyword}
-                    </button>
-                  ))}
+              {copy.suggestions.length > 0 && (
+                <div className="space-y-2.5">
+                  <p className="text-center text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    {copy.suggestionsLabel}
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    {copy.suggestions.map((keyword) => (
+                      <button
+                        key={keyword}
+                        type="button"
+                        onClick={() => {
+                          setQuery(keyword);
+                          inputRef.current?.focus();
+                        }}
+                        className="btn-glass rounded-full px-3.5 py-1.5 text-xs font-medium text-slate-800 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white"
+                      >
+                        {keyword}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           ) : loading ? (
             <div className="flex items-center justify-center gap-2 px-4 py-10 text-sm text-slate-500 dark:text-slate-400">
