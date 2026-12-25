@@ -200,7 +200,7 @@ export function ArticlesSection({
   return (
     <section
       id="articles"
-      className="border-b border-[#E2DDD2] bg-[#F5F2EB] py-10 sm:py-12 dark:border-slate-800/80 dark:bg-[#0D1117]"
+      className="glass-section py-10 sm:py-12"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col items-center gap-4 text-center">
@@ -220,7 +220,7 @@ export function ArticlesSection({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={copy.searchPlaceholder}
-              className="h-10 w-full rounded-xl border border-[#DDD7CB] bg-[#FAF8F3] pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-[#FAF8F3] focus:outline-none focus:ring-2 focus:ring-slate-900/15 md:bg-[#FAF8F3]/80 md:backdrop-blur-sm dark:border-slate-800 dark:bg-[#11161F] dark:text-slate-100 dark:focus:border-slate-200 dark:focus:ring-slate-200/20 [&::-webkit-search-cancel-button]:hidden"
+              className="glass-input h-10 w-full rounded-xl pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-400 [&::-webkit-search-cancel-button]:hidden"
             />
           </div>
         </div>
@@ -248,12 +248,12 @@ export function ArticlesSection({
         />
 
         {filteredArticles.length === 0 ? (
-          <div className="mt-6 rounded-xl border border-dashed border-[#D2CBBF] bg-[#FAF8F3] p-8 text-center dark:border-slate-700 dark:bg-[#11161F]">
+          <div className="glass-panel mt-6 rounded-xl border-dashed p-8 text-center">
             <p className="text-sm text-slate-600 dark:text-slate-400">{copy.empty}</p>
           </div>
         ) : (
           <>
-            <div className="mt-2 divide-y divide-[#E2DDD2] dark:divide-slate-800">
+            <div className="mt-2 divide-y divide-slate-900/8 dark:divide-white/10">
               {visibleArticles.map((article) => {
                 const title = pickLocalized(article.titleBn, article.titleEn, lang);
                 const subtitle = pickLocalized(article.subtitleBn, article.subtitleEn, lang);
@@ -264,7 +264,7 @@ export function ArticlesSection({
                     key={article.id}
                     className="grid gap-5 py-5 sm:py-6 md:grid-cols-12 md:items-center"
                   >
-                    <div className="overflow-hidden rounded-xl border border-[#DDD7CB] bg-[#EAE5DA] md:col-span-4 dark:border-slate-800 dark:bg-slate-900">
+                    <div className="glass-card overflow-hidden rounded-2xl p-0 md:col-span-4">
                       <div className="aspect-[4/3] w-full">
                         <SafeImage
                           src={article.coverUrl}
@@ -289,17 +289,17 @@ export function ArticlesSection({
                         </span>
                       </div>
 
-                      <h3 className="text-2xl font-semibold leading-snug text-slate-900 dark:text-slate-100">
+                      <h3 className="w-full break-words text-2xl font-semibold leading-snug text-slate-900 dark:text-slate-100">
                         <button
                           type="button"
                           onClick={() => setSelectedArticle(article)}
-                          className="line-clamp-2 text-left transition-colors hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 dark:hover:text-white dark:focus-visible:ring-slate-200"
+                          className="block w-full text-left transition-colors hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 dark:hover:text-white dark:focus-visible:ring-slate-200"
                         >
                           {title}
                         </button>
                       </h3>
 
-                      <p className="line-clamp-3 max-w-2xl text-sm leading-[1.78] text-slate-600 sm:text-base dark:text-slate-300">
+                      <p className="line-clamp-3 w-full text-sm leading-[1.78] text-slate-600 sm:text-base dark:text-slate-300">
                         <RichText text={subtitle} />
                       </p>
 
@@ -368,7 +368,7 @@ export function ArticlesSection({
           </>
         )}
 
-        <p className="mt-5 flex items-start gap-2.5 border-t border-[#E2DDD2] pt-4 text-xs leading-[1.75] text-slate-500 sm:text-[13px] dark:border-slate-800 dark:text-slate-400">
+        <p className="mt-5 flex items-start gap-2.5 border-t border-slate-900/10 pt-4 text-xs leading-[1.75] text-slate-500 sm:text-[13px] dark:border-white/10 dark:text-slate-400">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden="true" />
           <span>{ui.medicalDisclaimer}</span>
         </p>
@@ -383,10 +383,10 @@ export function ArticlesSection({
           onClick={() => setSelectedArticle(null)}
         >
           <div
-            className="animate-modal-in flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#DDD7CB] bg-[#FAF8F3] text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-[#11161F] dark:text-slate-100"
+            className="glass-modal animate-modal-in flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl text-slate-900 dark:text-slate-100"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="relative flex items-center justify-between border-b border-[#E2DDD2] px-5 py-3.5 sm:px-6 dark:border-slate-800">
+            <div className="relative flex items-center justify-between border-b border-white/60 px-5 py-3.5 sm:px-6 dark:border-white/10">
               <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
                 {pickLocalized(selectedArticle.dateLabelBn, selectedArticle.dateLabelEn, lang)}
               </span>
@@ -463,7 +463,7 @@ export function ArticlesSection({
                 </p>
 
                 {selectedArticle.coverUrl && (
-                  <div className="overflow-hidden rounded-xl border border-[#E2DDD2] dark:border-slate-800">
+                  <div className="glass-card overflow-hidden rounded-xl p-0">
                     <SafeImage
                       src={selectedArticle.coverUrl}
                       alt={pickLocalized(selectedArticle.titleBn, selectedArticle.titleEn, lang)}
@@ -511,7 +511,7 @@ export function ArticlesSection({
                 {splitParagraphs(
                   pickLocalized(selectedArticle.takeawaysBn, selectedArticle.takeawaysEn, lang)
                 ).length > 0 && (
-                  <div className="rounded-xl border border-[#E2DDD2] bg-[#EFECE3] p-5 dark:border-slate-800 dark:bg-[#0D1117]">
+                  <div className="glass-panel rounded-xl p-5">
                     <h3 className="mb-3 text-sm font-semibold text-slate-900 dark:text-slate-100">
                       {copy.takeaways}
                     </h3>
@@ -531,7 +531,7 @@ export function ArticlesSection({
                 )}
 
                 {(prevArticle || nextArticle) && (
-                  <div className="grid gap-3 border-t border-[#E2DDD2] pt-6 sm:grid-cols-2 dark:border-slate-800">
+                  <div className="grid gap-3 border-t border-slate-900/10 pt-6 sm:grid-cols-2 dark:border-white/10">
                     {prevArticle && (
                       <button
                         type="button"

@@ -211,7 +211,7 @@ export const SITE_TEXT_FIELDS: SiteTextFieldMeta[] = [
   { key: 'contactEmailHeading', group: 'contact', labelBn: 'ইমেইল তথ্য লেবেল', labelEn: 'Email Info Label', defaultBn: 'ইমেইল', defaultEn: 'Email' },
   { key: 'contactLocationHeading', group: 'contact', labelBn: 'অবস্থান তথ্য লেবেল', labelEn: 'Location Info Label', defaultBn: 'অবস্থান', defaultEn: 'Location' },
   { key: 'contactResponseHeading', group: 'contact', labelBn: 'উত্তরের সময় লেবেল', labelEn: 'Response Time Label', defaultBn: 'উত্তরের সময়', defaultEn: 'Response Time' },
-  { key: 'contactResponseValue', group: 'contact', labelBn: 'উত্তরের সময় মান', labelEn: 'Response Time Value', defaultBn: '১–২ ঘণ্টা', defaultEn: '1–2 Hours' },
+  { key: 'contactResponseValue', group: 'contact', labelBn: 'উত্তরের সময় মান', labelEn: 'Response Time Value', defaultBn: '৩ ঘণ্টার মধ্যে', defaultEn: 'Within 3 hours' },
   { key: 'contactNameLabel', group: 'contact', labelBn: 'ফর্ম: নাম লেবেল', labelEn: 'Form: Name Label', defaultBn: 'আপনার নাম', defaultEn: 'Your Name' },
   { key: 'contactNamePlaceholder', group: 'contact', labelBn: 'ফর্ম: নাম প্লেসহোল্ডার', labelEn: 'Form: Name Placeholder', defaultBn: 'যেমন: তানভীর হাসান', defaultEn: 'e.g., Tanvir Hasan' },
   { key: 'contactEmailLabel', group: 'contact', labelBn: 'ফর্ম: ইমেইল লেবেল', labelEn: 'Form: Email Label', defaultBn: 'ইমেইল ঠিকানা', defaultEn: 'Email Address' },

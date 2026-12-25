@@ -46,7 +46,7 @@ export function Footer({
   };
 
   return (
-    <footer className="border-t border-[#E2DDD2] bg-[#F5F2EB] dark:border-slate-800 dark:bg-[#0D1117]">
+    <footer className="glass-footer">
       <div className="mx-auto flex max-w-6xl items-center justify-center px-4 py-5 text-center sm:px-6 lg:px-8">
         <p
           onClick={handleCopyrightTap}

@@ -14,7 +14,7 @@ import {
 } from '../utils/customCategories';
 import { getUiCopy } from '../i18n/copy';
 import { SafeImage } from './SafeImage';
-import { RichText } from './RichText';
+import { ExpandableText } from './ExpandableText';
 import { SectionHeading } from './SectionHeading';
 import { TagFilterBar } from './TagFilterBar';
 import { LoveButton } from './LoveButton';
@@ -130,7 +130,7 @@ export function PostsSection({
   return (
     <section
       id="posts"
-      className="border-b border-[#E2DDD2] bg-[#EFECE3] py-10 sm:py-12 dark:border-slate-800/80 dark:bg-[#0A0D12]"
+      className="glass-section-alt py-10 sm:py-12"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col items-center gap-4 text-center">
@@ -150,7 +150,7 @@ export function PostsSection({
         </div>
 
         {filteredPosts.length === 0 ? (
-          <div className="mt-6 rounded-xl border border-dashed border-[#D2CBBF] bg-[#FAF8F3] p-8 text-center dark:border-slate-700 dark:bg-[#11161F]">
+          <div className="glass-panel mt-6 rounded-xl border-dashed p-8 text-center">
             <p className="text-sm text-slate-600 dark:text-slate-400">{copy.empty}</p>
           </div>
         ) : (
@@ -160,17 +160,16 @@ export function PostsSection({
                 const title = pickLocalized(post.titleBn, post.titleEn, lang);
                 const content = pickLocalized(post.contentBn, post.contentEn, lang);
                 const dateLabel = pickLocalized(post.dateLabelBn, post.dateLabelEn, lang);
-                const isLong = content.length > 170 || content.includes('\n');
                 const isPostExpanded = Boolean(expandedPostIds[post.id]);
 
                 return (
                   <article
                     key={post.id}
                     id={`item-post-${post.id}`}
-                    className="flex flex-col overflow-hidden rounded-xl border border-[#E2DDD2] bg-[#FAF8F3] transition-colors hover:border-[#CFC8BA] dark:border-slate-800 dark:bg-[#11161F] dark:hover:border-slate-700"
+                    className="glass-card flex flex-col overflow-hidden rounded-2xl"
                   >
                     {post.imageUrl && (
-                      <div className="aspect-[16/9] w-full overflow-hidden border-b border-[#E2DDD2] dark:border-slate-800">
+                      <div className="aspect-[16/9] w-full overflow-hidden border-b border-white/60 dark:border-white/10">
                         <SafeImage
                           src={post.imageUrl}
                           alt={title}
@@ -214,29 +213,20 @@ export function PostsSection({
                         </div>
                       </div>
 
-                      <h3 className="line-clamp-2 text-xl font-semibold leading-snug text-slate-900 dark:text-slate-100">
+                      <h3 className="w-full break-words text-xl font-semibold leading-snug text-slate-900 dark:text-slate-100">
                         {title}
                       </h3>
 
-                      <p
-                        className={`text-[15px] leading-[1.82] text-slate-700 dark:text-slate-200/95 ${
-                          isLong && !isPostExpanded ? 'line-clamp-3' : ''
-                        }`}
-                      >
-                        <RichText text={content} preserveNewlines />
-                      </p>
-
-                      {isLong && (
-                        <div className="mt-auto pt-1">
-                          <button
-                            type="button"
-                            onClick={() => togglePostExpand(post.id)}
-                            className="btn-glass inline-flex min-h-[34px] items-center rounded-lg px-3.5 py-1 text-xs font-medium text-slate-900 dark:text-slate-100"
-                          >
-                            {isPostExpanded ? ui.showLess : ui.showMore}
-                          </button>
-                        </div>
-                      )}
+                      <ExpandableText
+                        text={content}
+                        lang={lang}
+                        maxChars={170}
+                        maxLines={3}
+                        preserveNewlines
+                        expanded={isPostExpanded}
+                        onToggle={() => togglePostExpand(post.id)}
+                        className="w-full text-[15px] leading-[1.82] text-slate-700 dark:text-slate-200/95"
+                      />
                     </div>
                   </article>
                 );

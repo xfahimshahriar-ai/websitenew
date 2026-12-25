@@ -52,7 +52,7 @@ export function PWAInstallButton({ lang, variant = 'header' }: PWAInstallButtonP
           onClick={() => setShowIOSGuide(false)}
         >
           <div
-            className="animate-modal-in w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-[#11161F]"
+            className="glass-modal animate-modal-in w-full max-w-sm rounded-2xl p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
@@ -63,7 +63,7 @@ export function PWAInstallButton({ lang, variant = 'header' }: PWAInstallButtonP
                 type="button"
                 onClick={() => setShowIOSGuide(false)}
                 aria-label={isEn ? 'Close' : 'বন্ধ করুন'}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-800"
+                className="btn-glass flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>

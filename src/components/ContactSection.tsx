@@ -40,10 +40,13 @@ export function ContactSection({
       ? PUBLIC_CONTACT_EMAIL
       : profile.email.trim();
   const displayResponseTime =
-    copy.responseValue === 'সাধারণত ২৪ ঘণ্টার মধ্যে' || copy.responseValue === 'Usually within 24 hours'
+    copy.responseValue === 'সাধারণত ২৪ ঘণ্টার মধ্যে' ||
+    copy.responseValue === 'Usually within 24 hours' ||
+    copy.responseValue === '১–২ ঘণ্টা' ||
+    copy.responseValue === '1–2 Hours'
       ? lang === 'en'
-        ? '1–2 Hours'
-        : '১–২ ঘণ্টা'
+        ? 'Within 3 hours'
+        : '৩ ঘণ্টার মধ্যে'
       : copy.responseValue;
   const messagingLinks = buildMessagingLinks(profile);
   const messagingLabel = (platform: 'messenger' | 'whatsapp' | 'telegram') => {
@@ -99,15 +102,15 @@ export function ContactSection({
   return (
     <section
       id="contact"
-      className="bg-[#EFECE3] py-10 sm:py-12 dark:bg-[#0A0D12]"
+      className="glass-section-alt py-10 sm:py-12"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <SectionHeading title={copy.title} className="mb-6" />
 
         <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
-          <div className="flex flex-col justify-between gap-8 lg:col-span-5">
-            <div className="space-y-4">
-              <div className="space-y-4 border-t border-[#E2DDD2] pt-6 lg:border-t-0 lg:pt-0 dark:border-slate-800">
+          <div className="flex flex-col justify-between gap-6 lg:col-span-5">
+            <div className="glass-panel space-y-4 rounded-2xl p-6">
+              <div className="space-y-4">
                 <div className="flex items-start gap-3">
                   <Mail className="mt-0.5 h-4 w-4 shrink-0 text-slate-900 dark:text-slate-100" aria-hidden="true" />
                   <div>
@@ -200,12 +203,12 @@ export function ContactSection({
             <form
               onSubmit={handleSubmit}
               noValidate
-              className="space-y-5 rounded-2xl border border-[#E2DDD2] bg-[#FAF8F3] p-6 sm:p-8 dark:border-slate-800 dark:bg-[#11161F]"
+              className="glass-panel space-y-5 rounded-2xl p-6 sm:p-8"
             >
               {submitted && (
                 <div
                   role="status"
-                  className="flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300"
+                  className="glass-alert-success flex items-start gap-3 rounded-xl p-4 text-sm text-emerald-900 dark:text-emerald-200"
                 >
                   <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
                   <div>
@@ -218,7 +221,7 @@ export function ContactSection({
               {submitError && (
                 <div
                   role="alert"
-                  className="space-y-3 rounded-lg border border-red-200 bg-red-50 p-4 text-xs text-red-800 dark:border-red-900/70 dark:bg-red-950/40 dark:text-red-200"
+                  className="glass-alert-error space-y-3 rounded-xl p-4 text-xs text-rose-900 dark:text-rose-200"
                 >
                   <p className="leading-relaxed">{submitError}</p>
                   <div className="flex items-center justify-center gap-2">
@@ -261,10 +264,10 @@ export function ContactSection({
                     }}
                     placeholder={copy.namePlaceholder}
                     aria-invalid={Boolean(errors.name)}
-                    className={`h-11 w-full rounded-lg border bg-[#F5F2EB] px-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-[#FAF8F3] focus:outline-none focus:ring-2 dark:bg-[#0A0D12] dark:text-slate-100 ${
+                    className={`glass-input h-11 w-full rounded-xl px-3.5 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-400 ${
                       errors.name
                         ? 'border-red-500 focus:ring-red-500/20'
-                        : 'border-[#DDD7CB] focus:border-slate-900 focus:ring-slate-900/15 dark:border-slate-700 dark:focus:border-slate-200 dark:focus:ring-slate-200/20'
+                        : ''
                     }`}
                   />
                   {errors.name && (
@@ -289,10 +292,10 @@ export function ContactSection({
                     }}
                     placeholder="name@example.com"
                     aria-invalid={Boolean(errors.email)}
-                    className={`h-11 w-full rounded-lg border bg-[#F5F2EB] px-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-[#FAF8F3] focus:outline-none focus:ring-2 dark:bg-[#0A0D12] dark:text-slate-100 ${
+                    className={`glass-input h-11 w-full rounded-xl px-3.5 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-400 ${
                       errors.email
                         ? 'border-red-500 focus:ring-red-500/20'
-                        : 'border-[#DDD7CB] focus:border-slate-900 focus:ring-slate-900/15 dark:border-slate-700 dark:focus:border-slate-200 dark:focus:ring-slate-200/20'
+                        : ''
                     }`}
                   />
                   {errors.email && (
@@ -318,10 +321,10 @@ export function ContactSection({
                   }}
                   placeholder={copy.subjectPlaceholder}
                   aria-invalid={Boolean(errors.subject)}
-                  className={`h-11 w-full rounded-lg border bg-[#F5F2EB] px-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-[#FAF8F3] focus:outline-none focus:ring-2 dark:bg-[#0A0D12] dark:text-slate-100 ${
+                  className={`glass-input h-11 w-full rounded-xl px-3.5 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-400 ${
                     errors.subject
                       ? 'border-red-500 focus:ring-red-500/20'
-                      : 'border-[#DDD7CB] focus:border-slate-900 focus:ring-slate-900/15 dark:border-slate-700 dark:focus:border-slate-200 dark:focus:ring-slate-200/20'
+                      : ''
                   }`}
                 />
                 {errors.subject && (
@@ -346,10 +349,10 @@ export function ContactSection({
                   }}
                   placeholder={copy.messagePlaceholder}
                   aria-invalid={Boolean(errors.message)}
-                  className={`w-full resize-y rounded-lg border bg-[#F5F2EB] p-3.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:bg-[#FAF8F3] focus:outline-none focus:ring-2 dark:bg-[#0A0D12] dark:text-slate-100 ${
+                  className={`glass-input w-full resize-y rounded-xl p-3.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-500 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-400 ${
                     errors.message
                       ? 'border-red-500 focus:ring-red-500/20'
-                      : 'border-[#DDD7CB] focus:border-slate-900 focus:ring-slate-900/15 dark:border-slate-700 dark:focus:border-slate-200 dark:focus:ring-slate-200/20'
+                      : ''
                   }`}
                 />
                 {errors.message && (

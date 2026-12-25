@@ -69,6 +69,16 @@ service cloud.firestore {
         );
     }
 
+    function isValidResourceUrl(url) {
+      return url is string
+        && url.size() <= 700000
+        && (
+          url.size() == 0
+          || (url.size() <= 1000 && url.matches('^(https?://|/).*'))
+          || (url.size() >= 28 && url[0:28] == 'data:application/pdf;base64,')
+        );
+    }
+
     function isValidSiteProfile(data) {
       return data.keys().hasAll([
           'nameBn', 'nameEn', 'roleBn', 'roleEn', 'shortBioBn', 'shortBioEn',
@@ -314,15 +324,20 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'subject', 'resourceType', 'titleBn', 'titleEn',
           'descriptionBn', 'descriptionEn', 'url',
+          'downloadUrl', 'fileName', 'fileSizeLabel', 'attachments',
           'sortOrder', 'published', 'authorUid', 'createdAt', 'updatedAt'
         ])
         && data.subject in ['anatomy', 'pathology', 'pharmacology', 'clinical', 'general']
-        && data.resourceType in ['pdf', 'slides', 'notes', 'link']
+        && data.resourceType in ['pdf', 'slides', 'notes', 'link', 'software']
         && data.titleBn is string && data.titleBn.size() >= 1 && data.titleBn.size() <= 240
         && data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 240
         && data.descriptionBn is string && data.descriptionBn.size() <= 1200
         && data.descriptionEn is string && data.descriptionEn.size() <= 1200
-        && isValidUrl(data.url, 600)
+        && isValidResourceUrl(data.url)
+        && (!( 'downloadUrl' in data ) || isValidResourceUrl(data.downloadUrl))
+        && isOptString(data, 'fileName', 200)
+        && isOptString(data, 'fileSizeLabel', 60)
+        && (!( 'attachments' in data ) || (data.attachments is list && data.attachments.size() <= 50))
         && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 999
         && data.published is bool
         && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
@@ -591,6 +606,7 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'subject', 'resourceType', 'titleBn', 'titleEn',
           'descriptionBn', 'descriptionEn', 'url',
+          'downloadUrl', 'fileName', 'fileSizeLabel', 'attachments',
           'sortOrder', 'published', 'updatedAt'
         ]);
       allow delete: if isValidId(resourceId) && isAdmin();

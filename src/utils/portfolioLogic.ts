@@ -121,6 +121,93 @@ export function isSafeHttpUrl(url: string): boolean {
   }
 }
 
+export function isPdfDataUrl(url: string): boolean {
+  return url.trim().startsWith('data:application/pdf;base64,');
+}
+
+export function isSafeResourceUrl(url: string): boolean {
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  if (isPdfDataUrl(trimmed)) return true;
+  if (trimmed.startsWith('/')) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+export function isLikelyPdfUrl(url: string): boolean {
+  const trimmed = url.trim().toLowerCase();
+  if (!trimmed) return false;
+  if (trimmed.startsWith('data:application/pdf;base64,')) return true;
+  try {
+    const parsed = new URL(trimmed, 'https://example.com');
+    return parsed.pathname.endsWith('.pdf');
+  } catch {
+    return trimmed.includes('.pdf');
+  }
+}
+
+export function extractGoogleDriveFileId(url: string): string | null {
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    const host = parsed.hostname.replace(/^www\./, '').toLowerCase();
+    if (host !== 'drive.google.com') return null;
+
+    const fileMatch = parsed.pathname.match(/\/file\/d\/([a-zA-Z0-9_-]{10,})/);
+    if (fileMatch?.[1]) return fileMatch[1];
+
+    const idParam = parsed.searchParams.get('id');
+    if (idParam && /^[a-zA-Z0-9_-]{10,}$/.test(idParam)) return idParam;
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+export function getResourcePreviewUrl(url: string): {
+  previewUrl: string;
+  embeddable: boolean;
+} {
+  const trimmed = url.trim();
+  if (!isSafeResourceUrl(trimmed)) {
+    return { previewUrl: '', embeddable: false };
+  }
+  if (isPdfDataUrl(trimmed)) {
+    return { previewUrl: trimmed, embeddable: true };
+  }
+  const driveId = extractGoogleDriveFileId(trimmed);
+  if (driveId) {
+    return {
+      previewUrl: `https://drive.google.com/file/d/${driveId}/preview`,
+      embeddable: true,
+    };
+  }
+  if (isLikelyPdfUrl(trimmed)) {
+    return { previewUrl: trimmed, embeddable: true };
+  }
+  return { previewUrl: trimmed, embeddable: false };
+}
+
+export function getResourceDownloadUrl(url: string, explicitDownloadUrl?: string): string {
+  const direct = (explicitDownloadUrl ?? '').trim();
+  if (direct && isSafeResourceUrl(direct)) {
+    const driveId = extractGoogleDriveFileId(direct);
+    if (driveId) return `https://drive.google.com/uc?export=download&id=${driveId}`;
+    return direct;
+  }
+  const primary = url.trim();
+  if (!primary || !isSafeResourceUrl(primary)) return '';
+  if (isPdfDataUrl(primary)) return primary;
+  const driveId = extractGoogleDriveFileId(primary);
+  if (driveId) return `https://drive.google.com/uc?export=download&id=${driveId}`;
+  return primary;
+}
+
 export const MAX_ENCODED_IMAGE_CHARS = 250000;
 
 export function isEncodedImageDataUrl(url: string): boolean {

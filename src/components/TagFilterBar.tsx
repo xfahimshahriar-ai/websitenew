@@ -153,7 +153,7 @@ export function TagFilterBar({
   const containerClass =
     variant === 'glass'
       ? 'glass-tablist flex w-full flex-wrap items-center justify-center gap-1.5 rounded-xl p-1.5 sm:gap-2'
-      : 'flex w-full flex-wrap items-center justify-center gap-1.5 border-b border-[#E2DDD2] pb-3 sm:gap-2 dark:border-slate-800';
+      : 'glass-tablist flex w-full flex-wrap items-center justify-center gap-1.5 rounded-xl p-1.5 sm:gap-2';
 
   const moreLabel = lang === 'en' ? 'More' : 'আরও';
   const lessLabel = lang === 'en' ? 'Less' : 'কম দেখুন';
@@ -224,7 +224,7 @@ export function TagFilterBar({
             className={`inline-flex flex-none items-center justify-center gap-1 whitespace-nowrap rounded-lg ${buttonPadding} text-xs font-medium leading-[1.45] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/70 sm:text-[13px] dark:focus-visible:ring-slate-200/70 ${
               activeIsHidden
                 ? 'btn-glass-tab-active'
-                : 'border border-[#D2CBBF] bg-[#F5F2EB]/90 text-slate-700 hover:border-slate-400/70 hover:text-slate-900 dark:border-slate-700 dark:bg-white/[0.06] dark:text-slate-300 dark:hover:border-white/25 dark:hover:text-slate-100'
+                : 'btn-glass text-slate-800 dark:text-slate-200'
             }`}
           >
             <span>{moreLabel}</span>
@@ -242,7 +242,7 @@ export function TagFilterBar({
             type="button"
             aria-expanded={true}
             onClick={() => setExpanded(false)}
-            className={`inline-flex flex-none items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-[#D2CBBF] bg-[#F5F2EB]/90 ${buttonPadding} text-xs font-medium leading-[1.45] text-slate-700 transition-colors hover:border-slate-500/70 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/70 sm:text-[13px] dark:border-slate-700 dark:bg-white/[0.06] dark:text-slate-300 dark:hover:border-white/30 dark:hover:text-white dark:focus-visible:ring-slate-200/70`}
+            className={`btn-glass inline-flex flex-none items-center justify-center gap-1 whitespace-nowrap rounded-lg ${buttonPadding} text-xs font-medium leading-[1.45] sm:text-[13px]`}
           >
             <span>{lessLabel}</span>
             <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />

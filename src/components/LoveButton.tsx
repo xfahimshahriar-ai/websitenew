@@ -41,8 +41,8 @@ export function LoveButton({
         ? 'border border-rose-400/60 bg-rose-500/25 text-rose-200 hover:bg-rose-500/35 md:backdrop-blur-md'
         : 'border border-white/25 bg-black/55 text-white/95 hover:bg-white/20 md:backdrop-blur-md'
       : loved
-        ? 'btn-glass border-rose-300/80 bg-rose-50/90 text-rose-600 hover:bg-rose-50 dark:border-rose-500/45 dark:bg-rose-500/15 dark:text-rose-300 dark:hover:bg-rose-500/25'
-        : 'btn-glass text-slate-600 hover:text-rose-600 dark:text-slate-300 dark:hover:text-rose-400';
+        ? 'btn-glass !border-rose-400/55 !bg-rose-500/12 text-rose-700 hover:!bg-rose-500/18 dark:!border-rose-400/45 dark:!bg-rose-500/18 dark:text-rose-300 dark:hover:!bg-rose-500/25'
+        : 'btn-glass text-slate-700 hover:text-rose-700 dark:text-slate-300 dark:hover:text-rose-400';
 
   return (
     <button

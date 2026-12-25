@@ -15,7 +15,7 @@ import {
 import { getUiCopy } from '../i18n/copy';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { SafeImage } from './SafeImage';
-import { RichText } from './RichText';
+import { ExpandableText } from './ExpandableText';
 import { SectionHeading } from './SectionHeading';
 import { TagFilterBar } from './TagFilterBar';
 import { LoveButton } from './LoveButton';
@@ -99,7 +99,7 @@ export function VideosSection({
   return (
     <section
       id="videos"
-      className="border-b border-[#E2DDD2] bg-[#EFECE3] py-10 sm:py-12 dark:border-slate-800/80 dark:bg-[#0A0D12]"
+      className="glass-section-alt py-10 sm:py-12"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col items-center gap-4 text-center">
@@ -128,7 +128,7 @@ export function VideosSection({
             return (
               <article
                 key={video.id}
-                className="group flex flex-col overflow-hidden rounded-xl border border-[#E2DDD2] bg-[#FAF8F3] text-left transition-colors hover:border-[#CFC8BA] dark:border-slate-800 dark:bg-[#11161F] dark:hover:border-slate-700"
+                className="glass-card group flex flex-col overflow-hidden rounded-2xl text-left"
               >
                 <button
                   type="button"
@@ -145,11 +145,11 @@ export function VideosSection({
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
                   <div className="absolute inset-0 flex items-center justify-center">
-                    <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/40 bg-white/90 text-slate-900 shadow-lg md:bg-white/85 md:backdrop-blur-md md:transition-transform md:duration-200 md:group-hover:scale-110">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/75 bg-white/80 text-slate-950 shadow-[inset_0_1.5px_1px_rgba(255,255,255,0.95),0_10px_24px_-6px_rgba(0,0,0,0.4)] md:bg-white/72 md:backdrop-blur-md md:transition-transform md:duration-200 md:group-hover:scale-110">
                       <Play className="ml-0.5 h-5 w-5 fill-current" aria-hidden="true" />
                     </span>
                   </div>
-                  <span className="absolute bottom-2.5 right-2.5 rounded-md bg-black/75 px-2 py-0.5 font-mono text-xs text-white md:backdrop-blur-sm tabular-nums">
+                  <span className="absolute bottom-2.5 right-2.5 rounded-md border border-white/20 bg-black/62 px-2 py-0.5 font-mono text-xs text-white md:bg-black/55 md:backdrop-blur-md tabular-nums">
                     {video.duration}
                   </span>
                 </button>
@@ -172,11 +172,11 @@ export function VideosSection({
                     />
                   </div>
 
-                  <h3 className="text-lg font-semibold leading-snug text-slate-900 dark:text-slate-100">
+                  <h3 className="w-full break-words text-lg font-semibold leading-snug text-slate-900 dark:text-slate-100">
                     <button
                       type="button"
                       onClick={() => setActiveVideo(video)}
-                      className="line-clamp-2 text-left transition-colors group-hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 dark:group-hover:text-white dark:focus-visible:ring-slate-200"
+                      className="block w-full text-left transition-colors group-hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 dark:group-hover:text-white dark:focus-visible:ring-slate-200"
                     >
                       {title}
                     </button>
@@ -201,17 +201,17 @@ export function VideosSection({
           onClick={() => setActiveVideo(null)}
         >
           <div
-            className="animate-modal-in flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-[#0F141C] text-slate-100 shadow-2xl"
+            className="animate-modal-in flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-white/20 bg-[#0b1017]/88 text-slate-100 shadow-2xl backdrop-blur-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-4 border-b border-slate-800 px-5 py-4">
-              <div>
+            <div className="flex items-start justify-between gap-4 border-b border-white/12 bg-white/[0.03] px-5 py-4">
+              <div className="min-w-0 flex-1">
                 <p className="text-xs text-slate-300">
                   {resolveItemCategoryLabel('video', activeVideo.id, activeVideo.category, siteTexts, lang)} ·{' '}
                   {pickLocalized(activeVideo.dateLabelBn, activeVideo.dateLabelEn, lang)} ·{' '}
                   {activeVideo.duration}
                 </p>
-                <h3 className="mt-1 text-lg font-semibold text-white">
+                <h3 className="mt-1 w-full break-words text-lg font-semibold text-white">
                   {pickLocalized(activeVideo.titleBn, activeVideo.titleEn, lang)}
                 </h3>
               </div>
@@ -227,7 +227,7 @@ export function VideosSection({
                   type="button"
                   onClick={() => setActiveVideo(null)}
                   aria-label={copy.close}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-700 text-slate-300 transition-colors hover:bg-slate-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-200"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/[0.08] text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-colors hover:bg-white/[0.16] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-200"
                 >
                   <X className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -260,30 +260,17 @@ export function VideosSection({
 
             <div className="space-y-2 p-5 sm:p-6">
               <h4 className="text-sm font-semibold text-white">{copy.description}</h4>
-              {(() => {
-                const desc = pickLocalized(activeVideo.descriptionBn, activeVideo.descriptionEn, lang);
-                const isLong = desc.length > 220;
-                return (
-                  <>
-                    <p
-                      className={`text-sm leading-[1.75] text-slate-300 ${
-                        isLong && !descExpanded ? 'line-clamp-3' : ''
-                      }`}
-                    >
-                      <RichText text={desc} preserveNewlines />
-                    </p>
-                    {isLong && (
-                      <button
-                        type="button"
-                        onClick={() => setDescExpanded((prev) => !prev)}
-                        className="mt-1 inline-flex min-h-[32px] items-center rounded-lg border border-white/15 bg-white/[0.08] px-3 text-xs font-medium text-slate-100 transition-colors hover:bg-white/[0.14] md:backdrop-blur-md"
-                      >
-                        {descExpanded ? ui.showLess : ui.showMore}
-                      </button>
-                    )}
-                  </>
-                );
-              })()}
+              <ExpandableText
+                text={pickLocalized(activeVideo.descriptionBn, activeVideo.descriptionEn, lang)}
+                lang={lang}
+                maxChars={220}
+                maxLines={3}
+                preserveNewlines
+                expanded={descExpanded}
+                onToggle={() => setDescExpanded((prev) => !prev)}
+                className="w-full text-sm leading-[1.75] text-slate-300"
+                inlineLinkClassName="text-white decoration-white/50 hover:text-white hover:decoration-white"
+              />
             </div>
           </div>
         </div>

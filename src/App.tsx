@@ -378,7 +378,7 @@ export default function App() {
   const displayName = pickLocalized(profile.nameBn, profile.nameEn, lang);
 
   return (
-    <div className="min-h-screen bg-[#F5F2EB] text-slate-900 dark:bg-[#0A0D12] dark:text-slate-100">
+    <div className="water-bg min-h-screen text-slate-900 dark:text-slate-100">
       <Header
         name={displayName}
         avatarUrl={profile.avatarUrl}
@@ -526,9 +526,9 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="animate-toast-in fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-xl dark:border-slate-600 dark:bg-slate-800"
+          className="glass-modal animate-toast-in fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 dark:text-white"
         >
-          <Check className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+          <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
           <span>{toast}</span>
         </div>
       )}

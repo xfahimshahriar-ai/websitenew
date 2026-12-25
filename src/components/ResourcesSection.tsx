@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowUpRight, BookOpen, FileText, Link2, Presentation } from 'lucide-react';
+import { BookOpen, Eye, FileText, Link2, Package, Presentation } from 'lucide-react';
 import type {
   Language,
   ResourceSubjectKey,
@@ -7,11 +7,16 @@ import type {
   StudyResourceItem,
 } from '../types/portfolio';
 import type { SiteTextsDoc } from '../data/siteTexts';
-import { isSafeHttpUrl, pickLocalized } from '../utils/portfolioLogic';
+import {
+  formatNumberForLang,
+  isSafeResourceUrl,
+  pickLocalized,
+} from '../utils/portfolioLogic';
 import { CATEGORY_LABELS, getUiCopy } from '../i18n/copy';
-import { RichText } from './RichText';
+import { ExpandableText } from './ExpandableText';
 import { SectionHeading } from './SectionHeading';
 import { TagFilterBar } from './TagFilterBar';
+import { ResourceViewerModal } from './ResourceViewerModal';
 
 interface ResourcesSectionProps {
   resources: StudyResourceItem[];
@@ -32,6 +37,8 @@ function ResourceIcon({ type }: { type: ResourceTypeKey }) {
   switch (type) {
     case 'pdf':
       return <FileText className="h-4 w-4" aria-hidden="true" />;
+    case 'software':
+      return <Package className="h-4 w-4" aria-hidden="true" />;
     case 'slides':
       return <Presentation className="h-4 w-4" aria-hidden="true" />;
     case 'notes':
@@ -44,6 +51,7 @@ function ResourceIcon({ type }: { type: ResourceTypeKey }) {
 export function ResourcesSection({ resources, lang, siteTexts }: ResourcesSectionProps) {
   const [activeSubject, setActiveSubject] = useState<ResourceSubjectKey>('all');
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+  const [activeResource, setActiveResource] = useState<StudyResourceItem | null>(null);
   const ui = getUiCopy(lang, siteTexts);
   const copy = ui.resources;
 
@@ -57,7 +65,7 @@ export function ResourcesSection({ resources, lang, siteTexts }: ResourcesSectio
   return (
     <section
       id="resources"
-      className="border-b border-[#E2DDD2] bg-[#F5F2EB] py-10 sm:py-12 dark:border-slate-800/80 dark:bg-[#0D1117]"
+      className="glass-section py-10 sm:py-12"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <SectionHeading title={copy.title} />
@@ -76,7 +84,7 @@ export function ResourcesSection({ resources, lang, siteTexts }: ResourcesSectio
         />
 
         {filtered.length === 0 ? (
-          <div className="mt-6 rounded-xl border border-dashed border-[#D2CBBF] bg-[#FAF8F3] p-8 text-center dark:border-slate-700 dark:bg-[#11161F]">
+          <div className="glass-panel mt-6 rounded-xl border-dashed p-8 text-center">
             <p className="text-sm text-slate-600 dark:text-slate-400">{copy.empty}</p>
           </div>
         ) : (
@@ -84,69 +92,100 @@ export function ResourcesSection({ resources, lang, siteTexts }: ResourcesSectio
             {filtered.map((item) => {
               const title = pickLocalized(item.titleBn, item.titleEn, lang);
               const description = pickLocalized(item.descriptionBn, item.descriptionEn, lang);
-              const safeUrl = isSafeHttpUrl(item.url) ? item.url : '';
-              const isLong = description.length > 150;
+              const hasPrimary =
+                isSafeResourceUrl(item.url) || isSafeResourceUrl(item.downloadUrl ?? '');
+              const validAttachments = Array.isArray(item.attachments)
+                ? item.attachments.filter(
+                    (att) =>
+                      att &&
+                      (isSafeResourceUrl(att.url) || isSafeResourceUrl(att.downloadUrl ?? ''))
+                  )
+                : [];
+              const totalCount = (hasPrimary ? 1 : 0) + validAttachments.length;
               const isExpanded = Boolean(expandedIds[item.id]);
 
               return (
                 <article
                   key={item.id}
                   id={`item-resource-${item.id}`}
-                  className="flex flex-col justify-between gap-4 rounded-xl border border-[#E2DDD2] bg-[#FAF8F3] p-6 transition-colors hover:border-[#CFC8BA] dark:border-slate-800 dark:bg-[#11161F] dark:hover:border-slate-700"
+                  className="glass-card flex flex-col justify-between gap-4 rounded-2xl p-6"
                 >
                   <div className="space-y-2.5">
-                    <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                       <span className="inline-flex items-center gap-1 font-medium text-slate-900 dark:text-slate-100">
                         <ResourceIcon type={item.resourceType} />
                         <span>{CATEGORY_LABELS.resourceType[item.resourceType][lang]}</span>
                       </span>
                       <span aria-hidden="true">·</span>
                       <span>{CATEGORY_LABELS.resourceSubject[item.subject][lang]}</span>
+                      {item.fileSizeLabel && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="tabular-nums">{item.fileSizeLabel}</span>
+                        </>
+                      )}
+                      {validAttachments.length > 0 && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="tabular-nums">
+                            {formatNumberForLang(validAttachments.length, lang)}{' '}
+                            {lang === 'en' ? 'sub-items' : 'টি সাব-রিসোর্স'}
+                          </span>
+                        </>
+                      )}
                     </div>
 
-                    <h3 className="line-clamp-2 text-lg font-semibold leading-snug text-slate-900 dark:text-slate-100">
-                      {title}
-                    </h3>
-
-                    <p
-                      className={`text-sm leading-[1.75] text-slate-600 dark:text-slate-300 ${
-                        isLong && !isExpanded ? 'line-clamp-3' : ''
-                      }`}
-                    >
-                      <RichText text={description} preserveNewlines />
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    {safeUrl && (
-                      <a
-                        href={safeUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn-glass-primary inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-medium sm:text-sm"
-                      >
-                        <span>{copy.openResource}</span>
-                        <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                      </a>
-                    )}
-                    {isLong && (
+                    <h3 className="w-full break-words text-lg font-semibold leading-snug text-slate-900 dark:text-slate-100">
                       <button
                         type="button"
-                        onClick={() =>
-                          setExpandedIds((prev) => ({ ...prev, [item.id]: !prev[item.id] }))
-                        }
-                        className="btn-glass inline-flex min-h-[36px] items-center rounded-xl px-3.5 py-1 text-xs font-medium text-slate-900 dark:text-slate-100"
+                        onClick={() => setActiveResource(item)}
+                        className="block w-full text-left transition-opacity hover:opacity-75 focus:outline-none focus-visible:underline"
                       >
-                        {isExpanded ? ui.showLess : ui.showMore}
+                        {title}
                       </button>
-                    )}
+                    </h3>
+
+                    <ExpandableText
+                      text={description}
+                      lang={lang}
+                      maxChars={150}
+                      maxLines={3}
+                      preserveNewlines
+                      expanded={isExpanded}
+                      onToggle={() =>
+                        setExpandedIds((prev) => ({ ...prev, [item.id]: !prev[item.id] }))
+                      }
+                      className="w-full text-sm leading-[1.75] text-slate-600 dark:text-slate-300"
+                    />
                   </div>
+
+                  {totalCount > 0 && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setActiveResource(item)}
+                        className="btn-glass-primary inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-medium sm:text-sm"
+                      >
+                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>
+                          {copy.openResource}
+                          {totalCount > 1 ? ` (${formatNumberForLang(totalCount, lang)})` : ''}
+                        </span>
+                      </button>
+                    </div>
+                  )}
                 </article>
               );
             })}
           </div>
         )}
       </div>
+
+      <ResourceViewerModal
+        resource={activeResource}
+        lang={lang}
+        onClose={() => setActiveResource(null)}
+      />
     </section>
   );
 }

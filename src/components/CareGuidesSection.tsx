@@ -41,12 +41,12 @@ export function CareGuidesSection({ guides, lang, siteTexts }: CareGuidesSection
   return (
     <section
       id="guides"
-      className="border-b border-[#E2DDD2] bg-[#EFECE3] py-10 sm:py-12 dark:border-slate-800/80 dark:bg-[#0A0D12]"
+      className="glass-section-alt py-10 sm:py-12"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <SectionHeading title={copy.title} />
 
-        <div className="mt-6 divide-y divide-[#E2DDD2] overflow-hidden rounded-2xl border border-[#E2DDD2] bg-[#FAF8F3] dark:divide-slate-800 dark:border-slate-800 dark:bg-[#11161F]">
+        <div className="glass-panel mt-6 divide-y divide-slate-900/8 overflow-hidden rounded-2xl dark:divide-white/10">
           {guides.map((guide) => {
             const isOpen = openId === guide.id;
             const title = pickLocalized(guide.titleBn, guide.titleEn, lang);
@@ -65,10 +65,10 @@ export function CareGuidesSection({ guides, lang, siteTexts }: CareGuidesSection
                   type="button"
                   aria-expanded={isOpen}
                   onClick={() => setOpenId(isOpen ? null : guide.id)}
-                  className="flex w-full items-start justify-between gap-4 px-5 py-5 text-left transition-colors hover:bg-[#F3EFE6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 sm:px-6 dark:hover:bg-slate-800/30 dark:focus-visible:ring-slate-200"
+                  className="flex w-full flex-col gap-2 px-4 py-4 text-left transition-colors hover:bg-[#fffdf8]/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 sm:px-6 sm:py-5 dark:hover:bg-white/[0.06] dark:focus-visible:ring-slate-200"
                 >
-                  <div className="min-w-0 space-y-1.5">
-                    <div className="flex items-center gap-2 text-xs font-semibold">
+                  <div className="flex w-full items-center justify-between gap-2 text-xs font-semibold">
+                    <div className="flex min-w-0 items-center gap-2">
                       <span
                         aria-hidden="true"
                         className={`h-2 w-2 shrink-0 rounded-full ${urgencyStyle.dot}`}
@@ -77,24 +77,23 @@ export function CareGuidesSection({ guides, lang, siteTexts }: CareGuidesSection
                         {CATEGORY_LABELS.guideUrgency[guide.urgency][lang]}
                       </span>
                     </div>
-                    <h3 className="line-clamp-2 text-lg font-semibold leading-snug text-slate-900 sm:text-xl dark:text-slate-100">
-                      {title}
-                    </h3>
-                    <p className="line-clamp-2 max-w-3xl text-sm leading-[1.7] text-slate-600 dark:text-slate-400">
-                      {summary}
-                    </p>
+                    <ChevronDown
+                      className={`h-5 w-5 shrink-0 text-slate-500 transition-transform duration-200 dark:text-slate-400 ${
+                        isOpen ? 'rotate-180 text-slate-950 dark:text-white' : ''
+                      }`}
+                      aria-hidden="true"
+                    />
                   </div>
-
-                  <ChevronDown
-                    className={`mt-1 h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200 dark:text-slate-500 ${
-                      isOpen ? 'rotate-180 text-slate-950 dark:text-white' : ''
-                    }`}
-                    aria-hidden="true"
-                  />
+                  <h3 className="w-full break-words text-lg font-semibold leading-snug text-slate-900 sm:text-xl dark:text-slate-100">
+                    {title}
+                  </h3>
+                  <p className="w-full text-sm leading-[1.7] text-slate-600 dark:text-slate-400">
+                    {summary}
+                  </p>
                 </button>
 
                 {isOpen && (
-                  <div className="grid gap-6 border-t border-[#E6E1D6] bg-[#F3EFE6]/70 px-5 py-5 sm:grid-cols-2 sm:px-6 sm:py-6 dark:border-slate-800/70 dark:bg-[#0D1117]/60">
+                  <div className="grid gap-6 border-t border-white/60 bg-[#faf6ee]/45 px-4 py-5 sm:grid-cols-2 sm:px-6 sm:py-6 dark:border-white/10 dark:bg-white/[0.03]">
                     <div className="space-y-2.5">
                       <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                         {copy.homeCareLabel}

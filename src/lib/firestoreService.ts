@@ -28,6 +28,7 @@ import type {
   MilestoneItem,
   PostItem,
   SiteProfile,
+  ResourceAttachment,
   StudyResourceItem,
   VideoItem,
 } from '../types/portfolio';
@@ -644,11 +645,58 @@ export async function saveCareGuideToDb(
   }
 }
 
+function sanitizeResourceUrl(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('data:application/pdf;base64,')) {
+    return trimmed.length <= 700000 ? trimmed : '';
+  }
+  return normalizeOptionalUrl(trimmed, 1000);
+}
+
+function sanitizeResourceAttachments(raw: unknown): ResourceAttachment[] {
+  if (!Array.isArray(raw)) return [];
+  const allowedKinds = new Set(['pdf', 'slides', 'notes', 'link', 'software']);
+  return raw
+    .slice(0, 50)
+    .map((entry, idx): ResourceAttachment | null => {
+      if (!entry || typeof entry !== 'object') return null;
+      const obj = entry as Record<string, unknown>;
+      const url = sanitizeResourceUrl(obj.url);
+      const downloadUrl = sanitizeResourceUrl(obj.downloadUrl);
+      if (!url && !downloadUrl) return null;
+      const kind =
+        typeof obj.kind === 'string' && allowedKinds.has(obj.kind)
+          ? (obj.kind as ResourceAttachment['kind'])
+          : 'link';
+      const nameBn = String(obj.nameBn ?? obj.nameEn ?? '').trim().slice(0, 200);
+      const nameEn = String(obj.nameEn ?? obj.nameBn ?? '').trim().slice(0, 200);
+      if (!nameBn && !nameEn) return null;
+      const sizeLabel = String(obj.sizeLabel ?? '').trim().slice(0, 60);
+      return {
+        id: String(obj.id ?? `att-${idx + 1}`).trim().replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64) || `att-${idx + 1}`,
+        nameBn: nameBn || nameEn,
+        nameEn: nameEn || nameBn,
+        kind,
+        url,
+        ...(downloadUrl ? { downloadUrl } : {}),
+        ...(sizeLabel ? { sizeLabel } : {}),
+      };
+    })
+    .filter((item): item is ResourceAttachment => item !== null);
+}
+
 export async function saveResourceToDb(
   authorUid: string,
   item: Omit<StudyResourceItem, 'id'>,
   existingId?: string
 ): Promise<string> {
+  const cleanAttachments = sanitizeResourceAttachments(item.attachments);
+  const cleanDownloadUrl = sanitizeResourceUrl(item.downloadUrl);
+  const cleanFileName = (item.fileName ?? '').trim().slice(0, 200);
+  const cleanSizeLabel = (item.fileSizeLabel ?? '').trim().slice(0, 60);
+
   const payload = {
     subject: item.subject,
     resourceType: item.resourceType,
@@ -656,7 +704,11 @@ export async function saveResourceToDb(
     titleEn: item.titleEn.trim().slice(0, 240),
     descriptionBn: item.descriptionBn.trim().slice(0, 1200),
     descriptionEn: item.descriptionEn.trim().slice(0, 1200),
-    url: normalizeOptionalUrl(item.url, 600),
+    url: sanitizeResourceUrl(item.url),
+    downloadUrl: cleanDownloadUrl,
+    fileName: cleanFileName,
+    fileSizeLabel: cleanSizeLabel,
+    attachments: cleanAttachments,
     sortOrder: Math.max(0, Math.min(999, Math.floor(item.sortOrder || 1))),
     published: Boolean(item.published),
     updatedAt: serverTimestamp(),
@@ -1105,7 +1157,11 @@ export async function restoreBackupToDb(authorUid: string, payload: SiteBackupPa
       titleEn: String(r.titleEn || r.titleBn || '').slice(0, 240),
       descriptionBn: String(r.descriptionBn ?? '').slice(0, 1200),
       descriptionEn: String(r.descriptionEn ?? '').slice(0, 1200),
-      url: normalizeOptionalUrl(r.url, 600),
+      url: sanitizeResourceUrl(r.url),
+      downloadUrl: sanitizeResourceUrl(r.downloadUrl),
+      fileName: String(r.fileName ?? '').trim().slice(0, 200),
+      fileSizeLabel: String(r.fileSizeLabel ?? '').trim().slice(0, 60),
+      attachments: sanitizeResourceAttachments(r.attachments),
       sortOrder: Math.max(0, Math.min(999, Math.floor(r.sortOrder ?? i + 1))),
       published: r.published !== false,
       authorUid,

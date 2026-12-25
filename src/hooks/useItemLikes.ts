@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { LikeTargetType, PostItem } from '../types/portfolio';
 import {
   fetchItemLikesMap,
@@ -38,7 +38,17 @@ export function useItemLikes(posts: PostItem[]): ItemLikesApi {
         if (!cancelled) setDbCounts(map);
       })
       .catch(() => {
-        // Keep graceful local fallback counts if item_likes rules are not yet deployed
+        // Restore graceful local fallback counts if item_likes rules are not yet deployed or offline
+        if (!cancelled && typeof window !== 'undefined') {
+          const fallback = safeLoadJson<Record<string, number>>(
+            window.localStorage,
+            LOCAL_COUNTS_STORAGE,
+            {}
+          );
+          if (Object.keys(fallback).length > 0) {
+            setDbCounts((prev) => ({ ...fallback, ...prev }));
+          }
+        }
       });
     return () => {
       cancelled = true;
@@ -141,5 +151,8 @@ export function useItemLikes(posts: PostItem[]): ItemLikesApi {
     [lovedMap, pendingKeys, getCount, persistLoved, persistLocalCounts]
   );
 
-  return { isLoved, getCount, toggleLike };
+  return useMemo(
+    () => ({ isLoved, getCount, toggleLike }),
+    [isLoved, getCount, toggleLike]
+  );
 }

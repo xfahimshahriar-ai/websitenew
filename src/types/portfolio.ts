@@ -194,7 +194,17 @@ export type ResourceSubjectKey =
   | 'clinical'
   | 'general';
 
-export type ResourceTypeKey = 'pdf' | 'slides' | 'notes' | 'link';
+export type ResourceTypeKey = 'pdf' | 'slides' | 'notes' | 'link' | 'software';
+
+export interface ResourceAttachment {
+  id: string;
+  nameBn: string;
+  nameEn: string;
+  kind: ResourceTypeKey;
+  url: string;
+  downloadUrl?: string;
+  sizeLabel?: string;
+}
 
 export interface StudyResourceItem {
   id: string;
@@ -205,6 +215,10 @@ export interface StudyResourceItem {
   descriptionBn: string;
   descriptionEn: string;
   url: string;
+  downloadUrl?: string;
+  fileName?: string;
+  fileSizeLabel?: string;
+  attachments?: ResourceAttachment[];
   sortOrder: number;
   published: boolean;
   authorUid?: string;

@@ -71,6 +71,7 @@ export const CATEGORY_LABELS: {
     slides: { bn: 'স্লাইড', en: 'Slides' },
     notes: { bn: 'নোটস', en: 'Notes' },
     link: { bn: 'রেফারেন্স লিংক', en: 'Reference' },
+    software: { bn: 'সফটওয়্যার', en: 'Software' },
   },
   contactTopic: {
     general: { bn: 'সাধারণ দাঁতের যত্ন', en: 'Dental Care Question' },

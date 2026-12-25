@@ -27,13 +27,13 @@ export function FaqSection({ faqs, lang, siteTexts }: FaqSectionProps) {
   return (
     <section
       id="faq"
-      className="border-b border-[#E2DDD2] bg-[#F5F2EB] py-10 sm:py-12 dark:border-slate-800/80 dark:bg-[#0D1117]"
+      className="glass-section py-10 sm:py-12"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <SectionHeading title={copy.title} />
 
-        <div className="mx-auto mt-6 max-w-3xl">
-          <div className="divide-y divide-[#E2DDD2] border-t border-b border-[#E2DDD2] dark:divide-slate-800 dark:border-slate-800">
+        <div className="mt-6 w-full">
+          <div className="glass-panel divide-y divide-slate-900/8 overflow-hidden rounded-2xl px-4 sm:px-6 dark:divide-white/10">
               {visible.map((item) => {
                 const isOpen = openId === item.id;
                 const question = pickLocalized(item.questionBn, item.questionEn, lang);
@@ -43,16 +43,16 @@ export function FaqSection({ faqs, lang, siteTexts }: FaqSectionProps) {
 
                 return (
                   <div key={item.id}>
-                    <h3>
+                    <h3 className="w-full">
                       <button
                         id={triggerId}
                         type="button"
                         aria-expanded={isOpen}
                         aria-controls={panelId}
                         onClick={() => setOpenId((prev) => (prev === item.id ? null : item.id))}
-                        className="flex min-h-[56px] w-full items-center justify-between gap-4 py-5 text-left text-base font-semibold leading-snug text-slate-900 transition-colors hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 sm:text-[17px] dark:text-slate-100 dark:hover:text-white dark:focus-visible:ring-slate-200"
+                        className="flex min-h-[56px] w-full items-center justify-between gap-3 py-4 text-left text-base font-semibold leading-snug text-slate-900 transition-colors hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 sm:py-5 sm:text-[17px] dark:text-slate-100 dark:hover:text-white dark:focus-visible:ring-slate-200"
                       >
-                        <span className="line-clamp-2">{question}</span>
+                        <span className="min-w-0 flex-1 break-words">{question}</span>
                         <ChevronDown
                           className={`h-5 w-5 shrink-0 text-slate-500 transition-transform duration-200 dark:text-slate-400 ${
                             isOpen ? 'rotate-180 text-slate-950 dark:text-white' : ''
@@ -66,9 +66,9 @@ export function FaqSection({ faqs, lang, siteTexts }: FaqSectionProps) {
                         id={panelId}
                         role="region"
                         aria-labelledby={triggerId}
-                        className="pb-6 pr-8"
+                        className="pb-5 sm:pb-6 sm:pr-6"
                       >
-                        <p className="max-w-[68ch] text-sm leading-[1.85] text-slate-600 sm:text-[15.5px] dark:text-slate-300">
+                        <p className="w-full text-sm leading-[1.85] text-slate-600 sm:text-[15.5px] dark:text-slate-300">
                           <RichText text={answer} preserveNewlines />
                         </p>
                       </div>

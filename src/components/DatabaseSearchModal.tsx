@@ -180,42 +180,42 @@ export function DatabaseSearchModal({
       case 'post':
         return {
           icon: <MessageSquareText className="h-4 w-4 text-slate-900 dark:text-slate-100" aria-hidden="true" />,
-          bg: 'bg-slate-100 border-slate-200 dark:bg-slate-800/70 dark:border-slate-700',
+          bg: 'glass-row',
         };
       case 'gallery':
         return {
-          icon: <ImageIcon className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />,
-          bg: 'bg-emerald-50 border-emerald-100 dark:bg-emerald-950/40 dark:border-emerald-900/50',
+          icon: <ImageIcon className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />,
+          bg: 'border-emerald-400/35 bg-emerald-500/10 dark:border-emerald-400/25 dark:bg-emerald-500/15',
         };
       case 'video':
         return {
-          icon: <Play className="h-4 w-4 text-rose-600 dark:text-rose-400" aria-hidden="true" />,
-          bg: 'bg-rose-50 border-rose-100 dark:bg-rose-950/40 dark:border-rose-900/50',
+          icon: <Play className="h-4 w-4 text-rose-700 dark:text-rose-400" aria-hidden="true" />,
+          bg: 'border-rose-400/35 bg-rose-500/10 dark:border-rose-400/25 dark:bg-rose-500/15',
         };
       case 'article':
         return {
-          icon: <FileText className="h-4 w-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />,
-          bg: 'bg-amber-50 border-amber-100 dark:bg-amber-950/40 dark:border-amber-900/50',
+          icon: <FileText className="h-4 w-4 text-amber-700 dark:text-amber-400" aria-hidden="true" />,
+          bg: 'border-amber-400/35 bg-amber-500/10 dark:border-amber-400/25 dark:bg-amber-500/15',
         };
       case 'milestone':
         return {
           icon: <GraduationCap className="h-4 w-4 text-slate-900 dark:text-slate-100" aria-hidden="true" />,
-          bg: 'bg-slate-100 border-slate-200 dark:bg-slate-800/70 dark:border-slate-700',
+          bg: 'glass-row',
         };
       case 'faq':
         return {
           icon: <HelpCircle className="h-4 w-4 text-slate-900 dark:text-slate-100" aria-hidden="true" />,
-          bg: 'bg-slate-100 border-slate-200 dark:bg-slate-800/70 dark:border-slate-700',
+          bg: 'glass-row',
         };
       case 'guide':
         return {
-          icon: <HeartPulse className="h-4 w-4 text-rose-600 dark:text-rose-400" aria-hidden="true" />,
-          bg: 'bg-rose-50 border-rose-100 dark:bg-rose-950/40 dark:border-rose-900/50',
+          icon: <HeartPulse className="h-4 w-4 text-rose-700 dark:text-rose-400" aria-hidden="true" />,
+          bg: 'border-rose-400/35 bg-rose-500/10 dark:border-rose-400/25 dark:bg-rose-500/15',
         };
       case 'resource':
         return {
-          icon: <BookOpen className="h-4 w-4 text-teal-600 dark:text-teal-400" aria-hidden="true" />,
-          bg: 'bg-teal-50 border-teal-100 dark:bg-teal-950/40 dark:border-teal-900/50',
+          icon: <BookOpen className="h-4 w-4 text-teal-700 dark:text-teal-400" aria-hidden="true" />,
+          bg: 'border-teal-400/35 bg-teal-500/10 dark:border-teal-400/25 dark:bg-teal-500/15',
         };
     }
   };
@@ -250,10 +250,10 @@ export function DatabaseSearchModal({
       onClick={onClose}
     >
       <div
-        className="animate-search-in flex max-h-[calc(100vh-1.5rem)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xl shadow-slate-950/25 sm:max-h-[calc(100vh-3rem)] dark:border-slate-700/80 dark:bg-[#0F141C]"
+        className="glass-modal animate-search-in flex max-h-[calc(100vh-1.5rem)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl sm:max-h-[calc(100vh-3rem)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-2.5 border-b border-slate-200/90 px-3.5 py-3 sm:gap-3 sm:px-5 sm:py-3.5 dark:border-slate-800">
+        <div className="flex items-center gap-2.5 border-b border-white/60 px-3.5 py-3 sm:gap-3 sm:px-5 sm:py-3.5 dark:border-white/10">
           {loading ? (
             <Loader2 className="h-5 w-5 shrink-0 animate-spin text-slate-900 dark:text-slate-100" aria-hidden="true" />
           ) : (
@@ -282,7 +282,7 @@ export function DatabaseSearchModal({
                 inputRef.current?.focus();
               }}
               aria-label={copy.clearQuery}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+              className="btn-glass flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -291,7 +291,7 @@ export function DatabaseSearchModal({
             type="button"
             onClick={onClose}
             aria-label={lang === 'en' ? 'Close search' : 'সার্চ বন্ধ করুন'}
-            className="flex h-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 sm:px-3 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white"
+            className="btn-glass flex h-9 shrink-0 items-center justify-center rounded-xl px-2.5 text-xs font-medium text-slate-700 hover:text-slate-950 sm:px-3 dark:text-slate-200 dark:hover:text-white"
           >
             <span className="hidden sm:inline font-mono text-[11px]">ESC</span>
             <X className="h-4 w-4 sm:hidden" aria-hidden="true" />
@@ -302,7 +302,7 @@ export function DatabaseSearchModal({
           <div
             role="tablist"
             aria-label={copy.title}
-            className="flex items-center gap-1.5 overflow-x-auto border-b border-slate-100 px-3.5 py-2 sm:px-5 dark:border-slate-800/80"
+            className="flex items-center gap-1.5 overflow-x-auto border-b border-white/55 bg-white/20 px-3.5 py-2 sm:px-5 dark:border-white/10 dark:bg-white/[0.02]"
           >
             {FILTER_TYPES.map((type) => {
               const count = countForType(type);
@@ -318,7 +318,7 @@ export function DatabaseSearchModal({
                   className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
                     isActive
                       ? 'btn-glass-tab-active'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100'
+                      : 'btn-glass-tab'
                   }`}
                 >
                   <span>{label}</span>
@@ -354,7 +354,7 @@ export function DatabaseSearchModal({
                         setQuery(keyword);
                         inputRef.current?.focus();
                       }}
-                      className="rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-slate-900/40 hover:bg-slate-100 hover:text-slate-950 dark:border-slate-700/80 dark:bg-slate-800/60 dark:text-slate-300 dark:hover:border-slate-400/60 dark:hover:bg-slate-800 dark:hover:text-white"
+                      className="btn-glass rounded-full px-3.5 py-1.5 text-xs font-medium text-slate-800 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white"
                     >
                       {keyword}
                     </button>
@@ -386,10 +386,10 @@ export function DatabaseSearchModal({
                       onSelectResult(item);
                       onClose();
                     }}
-                    className={`group flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors sm:px-3.5 sm:py-3 ${
+                    className={`group flex w-full items-start gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors sm:px-3.5 sm:py-3 ${
                       isSelected
-                        ? 'bg-slate-100 dark:bg-slate-800/90'
-                        : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                        ? 'glass-row'
+                        : 'border-transparent hover:bg-[#fffdf8]/50 dark:hover:bg-white/[0.06]'
                     }`}
                   >
                     <div
@@ -431,7 +431,7 @@ export function DatabaseSearchModal({
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-3 border-t border-slate-200/80 bg-slate-50/80 px-3.5 py-2.5 text-xs text-slate-500 sm:px-5 dark:border-slate-800 dark:bg-[#0A0E14] dark:text-slate-400">
+        <div className="flex items-center justify-between gap-3 border-t border-white/60 bg-[#f4efe4]/55 px-3.5 py-2.5 text-xs text-slate-600 sm:px-5 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-400">
           <span className="tabular-nums">
             {query.trim() && !loading
               ? copy.resultsCount(formatNumberForLang(visibleResults.length, lang))
@@ -439,13 +439,13 @@ export function DatabaseSearchModal({
           </span>
           <div className="hidden items-center gap-3 text-[11px] sm:flex">
             <span className="inline-flex items-center gap-1">
-              <kbd className="rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+              <kbd className="glass-row rounded px-1.5 py-0.5 font-mono text-[10px] text-slate-700 dark:text-slate-300">
                 ↑↓
               </kbd>
               <span>{copy.navigateHint}</span>
             </span>
             <span className="inline-flex items-center gap-1">
-              <kbd className="rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+              <kbd className="glass-row rounded px-1.5 py-0.5 font-mono text-[10px] text-slate-700 dark:text-slate-300">
                 ↵
               </kbd>
               <span>{copy.selectHint}</span>

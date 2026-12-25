@@ -5,6 +5,8 @@ import {
   type User,
 } from 'firebase/auth';
 import {
+  ArrowDown,
+  ArrowUp,
   BookOpen,
   CheckCircle2,
   Database,
@@ -24,6 +26,7 @@ import {
   LogOut,
   MessageSquareText,
   Moon,
+  Package,
   Pencil,
   Play,
   Plus,
@@ -80,6 +83,7 @@ import type {
   MilestoneCategory,
   MilestoneItem,
   PostItem,
+  ResourceAttachment,
   ResourceSubjectKey,
   ResourceTypeKey,
   SiteProfile,
@@ -89,8 +93,10 @@ import type {
 } from '../types/portfolio';
 import {
   estimateReadingMinutes,
+  formatBytesLabel,
   formatDateLabel,
   formatNumberForLang,
+  isPdfDataUrl,
   isValidImageSource,
 } from '../utils/portfolioLogic';
 import {
@@ -461,6 +467,10 @@ export function AdminPanelModal({
     descriptionBn: '',
     descriptionEn: '',
     url: '',
+    downloadUrl: '',
+    fileName: '',
+    fileSizeLabel: '',
+    attachments: [] as ResourceAttachment[],
     sortOrder: 1,
     published: true,
   });
@@ -1088,6 +1098,167 @@ export function AdminPanelModal({
     }
   };
 
+  const MAX_PDF_UPLOAD_BYTES = 500 * 1024;
+  const MAX_PDF_DATA_URL_CHARS = 700000;
+  const MAX_COMBINED_PDF_CHARS = 750000;
+  const MAX_RESOURCE_ATTACHMENTS = 50;
+
+  const resetResourceForm = (nextOrder = resources.length + 1) => {
+    setEditingResourceId(null);
+    setResourceForm({
+      subject: 'general',
+      resourceType: 'notes',
+      titleBn: '',
+      titleEn: '',
+      descriptionBn: '',
+      descriptionEn: '',
+      url: '',
+      downloadUrl: '',
+      fileName: '',
+      fileSizeLabel: '',
+      attachments: [],
+      sortOrder: nextOrder,
+      published: true,
+    });
+  };
+
+  const readPdfAsDataUrl = (file: File, existingPdfChars: number): Promise<{ dataUrl: string; sizeLabel: string } | null> => {
+    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    if (!isPdf) {
+      setError(isEn ? 'Please select a valid PDF (.pdf) file.' : 'অনুগ্রহ করে একটি সঠিক PDF (.pdf) ফাইল নির্বাচন করুন।');
+      return Promise.resolve(null);
+    }
+    if (file.size > MAX_PDF_UPLOAD_BYTES) {
+      setError(
+        isEn
+          ? 'Direct PDF upload is limited to 500 KB (database limit). Upload larger PDFs to Google Drive and paste the link.'
+          : 'সরাসরি PDF আপলোডের সীমা ৫০০ KB (ডাটাবেজ সীমার কারণে)। এর বড় PDF Google Drive-এ আপলোড করে লিংক দিন।'
+      );
+      return Promise.resolve(null);
+    }
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = typeof reader.result === 'string' ? reader.result : '';
+        if (!isPdfDataUrl(result) || result.length > MAX_PDF_DATA_URL_CHARS) {
+          setError(
+            isEn
+              ? 'This PDF exceeds the direct upload size limit. Please use a Google Drive link instead.'
+              : 'এই PDF-টি সরাসরি আপলোডের সীমা অতিক্রম করেছে। অনুগ্রহ করে Google Drive লিংক ব্যবহার করুন।'
+          );
+          resolve(null);
+          return;
+        }
+        if (existingPdfChars + result.length > MAX_COMBINED_PDF_CHARS) {
+          setError(
+            isEn
+              ? 'Combined uploaded PDFs in one resource cannot exceed ~550 KB. Use Google Drive links for additional files.'
+              : 'একটি রিসোর্সে সব আপলোডকৃত PDF মিলিয়ে প্রায় ৫৫০ KB-এর বেশি রাখা যাবে না। অতিরিক্ত ফাইলের জন্য Google Drive লিংক দিন।'
+          );
+          resolve(null);
+          return;
+        }
+        resolve({ dataUrl: result, sizeLabel: formatBytesLabel(file.size) });
+      };
+      reader.onerror = () => {
+        setError(isEn ? 'Could not read the selected PDF file.' : 'নির্বাচিত PDF ফাইলটি পড়া যায়নি।');
+        resolve(null);
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const handlePrimaryPdfUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setError('');
+    const attachmentsChars = resourceForm.attachments.reduce(
+      (sum, att) => sum + (isPdfDataUrl(att.url) ? att.url.length : 0),
+      0
+    );
+    const parsed = await readPdfAsDataUrl(file, attachmentsChars);
+    if (!parsed) return;
+    setResourceForm((prev) => ({
+      ...prev,
+      resourceType: prev.resourceType === 'software' ? 'pdf' : 'pdf',
+      url: parsed.dataUrl,
+      fileName: file.name,
+      fileSizeLabel: parsed.sizeLabel,
+    }));
+    onToast(isEn ? `PDF ready: ${file.name}` : `PDF প্রস্তুত: ${file.name}`);
+  };
+
+  const handleAttachmentPdfUpload = async (attId: string, e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setError('');
+    const existingChars =
+      (isPdfDataUrl(resourceForm.url) ? resourceForm.url.length : 0) +
+      resourceForm.attachments.reduce(
+        (sum, att) => (att.id !== attId && isPdfDataUrl(att.url) ? sum + att.url.length : sum),
+        0
+      );
+    const parsed = await readPdfAsDataUrl(file, existingChars);
+    if (!parsed) return;
+    const baseName = file.name.replace(/\.pdf$/i, '');
+    setResourceForm((prev) => ({
+      ...prev,
+      attachments: prev.attachments.map((att) =>
+        att.id === attId
+          ? {
+              ...att,
+              kind: 'pdf',
+              url: parsed.dataUrl,
+              nameBn: att.nameBn.trim() || baseName,
+              nameEn: att.nameEn.trim() || baseName,
+              sizeLabel: parsed.sizeLabel,
+            }
+          : att
+      ),
+    }));
+    onToast(isEn ? `PDF ready: ${file.name}` : `PDF প্রস্তুত: ${file.name}`);
+  };
+
+  const handleAddAttachmentRow = () => {
+    if (resourceForm.attachments.length >= MAX_RESOURCE_ATTACHMENTS) {
+      setError(
+        isEn
+          ? `Maximum ${MAX_RESOURCE_ATTACHMENTS} sub-resources allowed per resource.`
+          : `প্রতিটি মেইন রিসোর্সে সর্বোচ্চ ${formatNumberForLang(MAX_RESOURCE_ATTACHMENTS, lang)}টি সাব-রিসোর্স যুক্ত করা যাবে।`
+      );
+      return;
+    }
+    const newId = `att-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    setResourceForm((prev) => ({
+      ...prev,
+      attachments: [
+        ...prev.attachments,
+        {
+          id: newId,
+          nameBn: '',
+          nameEn: '',
+          kind: prev.resourceType === 'software' ? 'software' : 'pdf',
+          url: '',
+          downloadUrl: '',
+          sizeLabel: '',
+        },
+      ],
+    }));
+  };
+
+  const handleMoveAttachment = (index: number, delta: -1 | 1) => {
+    setResourceForm((prev) => {
+      const target = index + delta;
+      if (target < 0 || target >= prev.attachments.length) return prev;
+      const next = [...prev.attachments];
+      const [moved] = next.splice(index, 1);
+      next.splice(target, 0, moved);
+      return { ...prev, attachments: next };
+    });
+  };
+
   const handleSaveResource = async (e: FormEvent) => {
     e.preventDefault();
     if (!user) return;
@@ -1095,6 +1266,23 @@ export function AdminPanelModal({
       setError(isEn ? 'Please enter a resource title.' : 'অনুগ্রহ করে রিসোর্সের শিরোনাম লিখুন।');
       return;
     }
+
+    const cleanedAttachments: ResourceAttachment[] = resourceForm.attachments
+      .filter((att) => att.url.trim() || (att.downloadUrl ?? '').trim())
+      .map((att, idx) => {
+        const nameBn = att.nameBn.trim() || att.nameEn.trim() || `ফাইল ${idx + 1}`;
+        const nameEn = att.nameEn.trim() || att.nameBn.trim() || `File ${idx + 1}`;
+        return {
+          id: att.id || `att-${idx + 1}`,
+          nameBn,
+          nameEn,
+          kind: att.kind,
+          url: att.url.trim(),
+          ...(att.downloadUrl?.trim() ? { downloadUrl: att.downloadUrl.trim() } : {}),
+          ...(att.sizeLabel?.trim() ? { sizeLabel: att.sizeLabel.trim() } : {}),
+        };
+      });
+
     setBusy(true);
     setError('');
     try {
@@ -1108,23 +1296,16 @@ export function AdminPanelModal({
           descriptionBn: resourceForm.descriptionBn.trim() || resourceForm.descriptionEn.trim(),
           descriptionEn: resourceForm.descriptionEn.trim() || resourceForm.descriptionBn.trim(),
           url: resourceForm.url.trim(),
+          downloadUrl: resourceForm.downloadUrl.trim(),
+          fileName: resourceForm.fileName.trim(),
+          fileSizeLabel: resourceForm.fileSizeLabel.trim(),
+          attachments: cleanedAttachments,
           sortOrder: Number(resourceForm.sortOrder) || 1,
           published: resourceForm.published,
         },
         editingResourceId ?? undefined
       );
-      setEditingResourceId(null);
-      setResourceForm({
-        subject: 'general',
-        resourceType: 'notes',
-        titleBn: '',
-        titleEn: '',
-        descriptionBn: '',
-        descriptionEn: '',
-        url: '',
-        sortOrder: resources.length + 1,
-        published: true,
-      });
+      resetResourceForm(resources.length + 1);
       await loadAdminRecords();
       await onDataChanged();
       onToast(isEn ? 'Study resource saved.' : 'স্টাডি রিসোর্স সংরক্ষিত হয়েছে।');
@@ -2444,11 +2625,12 @@ export function AdminPanelModal({
                           : isEn ? 'Add Study Resource' : 'নতুন স্টাডি রিসোর্স যোগ করুন'}
                       </h3>
                       {editingResourceId && (
-                        <button type="button" onClick={() => setEditingResourceId(null)} className="text-xs text-slate-500 hover:underline">
+                        <button type="button" onClick={() => resetResourceForm()} className="text-xs text-slate-500 hover:underline">
                           {isEn ? 'Cancel' : 'বাতিল'}
                         </button>
                       )}
                     </div>
+
                     <div className="grid gap-3 sm:grid-cols-2">
                       <input type="text" placeholder="শিরোনাম (বাংলা)" value={resourceForm.titleBn} onChange={(e) => setResourceForm((p) => ({ ...p, titleBn: e.target.value }))} className={inputClass} />
                       <input type="text" placeholder="Title (English)" value={resourceForm.titleEn} onChange={(e) => setResourceForm((p) => ({ ...p, titleEn: e.target.value }))} className={inputClass} />
@@ -2464,17 +2646,328 @@ export function AdminPanelModal({
                       <select value={resourceForm.resourceType} onChange={(e) => setResourceForm((p) => ({ ...p, resourceType: e.target.value as ResourceTypeKey }))} className={inputClass}>
                         <option value="notes">Notes / নোটস</option>
                         <option value="pdf">PDF</option>
+                        <option value="software">Software / সফটওয়্যার</option>
                         <option value="slides">Slides / স্লাইড</option>
                         <option value="link">Reference Link / লিংক</option>
                       </select>
-                      <input type="text" inputMode="url" placeholder="https://drive.google.com/... (Resource URL)" value={resourceForm.url} onChange={(e) => setResourceForm((p) => ({ ...p, url: e.target.value }))} className={inputClass} />
-                      <input type="number" min={1} max={999} placeholder="Order (1, 2, 3...)" value={resourceForm.sortOrder} onChange={(e) => setResourceForm((p) => ({ ...p, sortOrder: Number(e.target.value) }))} className={inputClass} />
                     </div>
+
+                    {/* Primary File / Link & PDF Upload */}
+                    <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-[#0D1117]">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                          {isEn ? 'Primary File / Link' : 'মূল ফাইল / লিংক'}
+                        </span>
+                        <label className="btn-glass inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-900 dark:text-slate-100">
+                          <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{isEn ? 'Upload PDF (max 500 KB)' : 'PDF আপলোড (সর্বোচ্চ ৫০০ KB)'}</span>
+                          <input
+                            type="file"
+                            accept="application/pdf,.pdf"
+                            onChange={handlePrimaryPdfUpload}
+                            className="sr-only"
+                          />
+                        </label>
+                      </div>
+
+                      {isPdfDataUrl(resourceForm.url) ? (
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-[#11161F]">
+                          <div className="flex min-w-0 items-center gap-2 text-slate-900 dark:text-slate-100">
+                            <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            <span className="truncate font-medium">
+                              {resourceForm.fileName || (isEn ? 'Uploaded PDF file' : 'আপলোডকৃত PDF ফাইল')}
+                            </span>
+                            {resourceForm.fileSizeLabel && (
+                              <span className="shrink-0 text-slate-500 dark:text-slate-400">
+                                ({resourceForm.fileSizeLabel})
+                              </span>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setResourceForm((p) => ({ ...p, url: '', fileName: '', fileSizeLabel: '' }))}
+                            className="inline-flex items-center gap-1 font-medium text-slate-700 hover:text-black dark:text-slate-300 dark:hover:text-white"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{isEn ? 'Remove' : 'মুছুন'}</span>
+                          </button>
+                        </div>
+                      ) : (
+                        <input
+                          type="text"
+                          inputMode="url"
+                          placeholder={
+                            resourceForm.resourceType === 'software'
+                              ? 'https://... (Software Info / Preview URL — optional)'
+                              : 'https://drive.google.com/... বা PDF / ওয়েব লিংক'
+                          }
+                          value={resourceForm.url}
+                          onChange={(e) => setResourceForm((p) => ({ ...p, url: e.target.value }))}
+                          className={inputClass}
+                        />
+                      )}
+
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <input
+                          type="text"
+                          inputMode="url"
+                          placeholder={
+                            resourceForm.resourceType === 'software'
+                              ? 'https://... (Direct Software Download Link)'
+                              : 'Direct Download URL (ঐচ্ছিক)'
+                          }
+                          value={resourceForm.downloadUrl}
+                          onChange={(e) => setResourceForm((p) => ({ ...p, downloadUrl: e.target.value }))}
+                          className={inputClass}
+                        />
+                        <div className="grid grid-cols-2 gap-2">
+                          <input
+                            type="text"
+                            placeholder={isEn ? 'File / App name' : 'ফাইলের নাম'}
+                            value={resourceForm.fileName}
+                            onChange={(e) => setResourceForm((p) => ({ ...p, fileName: e.target.value }))}
+                            className={inputClass}
+                          />
+                          <input
+                            type="text"
+                            placeholder={isEn ? 'Size / Ver.' : 'সাইজ / ভার্সন'}
+                            value={resourceForm.fileSizeLabel}
+                            onChange={(e) => setResourceForm((p) => ({ ...p, fileSizeLabel: e.target.value }))}
+                            className={inputClass}
+                          />
+                        </div>
+                      </div>
+                      <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                        {isEn
+                          ? 'Tip: Google Drive links automatically support in-popup Preview & Download. For PDFs larger than 500 KB or software installers, upload to Google Drive / GitHub Releases and paste the link.'
+                          : 'টিপস: Google Drive লিংক দিলে পপ-আপে স্বয়ংক্রিয়ভাবে প্রিভিউ ও ডাউনলোড কাজ করবে। ৫০০ KB-এর বড় PDF বা সফটওয়্যার ইনস্টলার Google Drive / GitHub Releases-এ রেখে লিংক যুক্ত করুন।'}
+                      </p>
+                    </div>
+
+                    {/* Sub-resources inside the same popup */}
+                    <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-[#0D1117]">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                            {isEn
+                              ? `Sub-resources (${resourceForm.attachments.length}/${MAX_RESOURCE_ATTACHMENTS})`
+                              : `সাব-রিসোর্স তালিকা (${formatNumberForLang(resourceForm.attachments.length, lang)}/${formatNumberForLang(MAX_RESOURCE_ATTACHMENTS, lang)})`}
+                          </span>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                            {isEn
+                              ? 'Each sub-resource appears in one row: Name | View | Download.'
+                              : 'প্রতিটি সাব-রিসোর্স পপ-আপে একই সারিতে নাম | ভিউ | ডাউনলোড আকারে দেখাবে।'}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleAddAttachmentRow}
+                          className="btn-glass inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-900 dark:text-slate-100"
+                        >
+                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{isEn ? 'Add Sub-resource' : 'সাব-রিসোর্স যোগ করুন'}</span>
+                        </button>
+                      </div>
+
+                      {resourceForm.attachments.length > 0 && (
+                        <div className="space-y-3">
+                          {resourceForm.attachments.map((att, idx) => (
+                            <div
+                              key={att.id}
+                              className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-[#11161F]"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                                  #{formatNumberForLang(idx + 1, lang)}
+                                </span>
+                                <div className="flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    disabled={idx === 0}
+                                    aria-label={isEn ? 'Move up' : 'উপরে নিন'}
+                                    onClick={() => handleMoveAttachment(idx, -1)}
+                                    className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 text-slate-600 hover:text-black disabled:opacity-35 dark:border-slate-700 dark:text-slate-400 dark:hover:text-white"
+                                  >
+                                    <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={idx === resourceForm.attachments.length - 1}
+                                    aria-label={isEn ? 'Move down' : 'নিচে নিন'}
+                                    onClick={() => handleMoveAttachment(idx, 1)}
+                                    className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 text-slate-600 hover:text-black disabled:opacity-35 dark:border-slate-700 dark:text-slate-400 dark:hover:text-white"
+                                  >
+                                    <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+                                  </button>
+                                  <label className="btn-glass inline-flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-medium text-slate-900 dark:text-slate-100">
+                                    <Upload className="h-3 w-3" aria-hidden="true" />
+                                    <span>{isEn ? 'PDF' : 'PDF আপলোড'}</span>
+                                    <input
+                                      type="file"
+                                      accept="application/pdf,.pdf"
+                                      onChange={(e) => handleAttachmentPdfUpload(att.id, e)}
+                                      className="sr-only"
+                                    />
+                                  </label>
+                                  <button
+                                    type="button"
+                                    aria-label={isEn ? 'Remove sub-resource' : 'সাব-রিসোর্স মুছুন'}
+                                    onClick={() =>
+                                      setResourceForm((p) => ({
+                                        ...p,
+                                        attachments: p.attachments.filter((item) => item.id !== att.id),
+                                      }))
+                                    }
+                                    className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 text-slate-600 hover:text-black dark:border-slate-700 dark:text-slate-400 dark:hover:text-white"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                  </button>
+                                </div>
+                              </div>
+
+                              <div className="grid gap-2 sm:grid-cols-2">
+                                <input
+                                  type="text"
+                                  placeholder="নাম (বাংলা)"
+                                  value={att.nameBn}
+                                  onChange={(e) =>
+                                    setResourceForm((p) => ({
+                                      ...p,
+                                      attachments: p.attachments.map((item) =>
+                                        item.id === att.id ? { ...item, nameBn: e.target.value } : item
+                                      ),
+                                    }))
+                                  }
+                                  className={inputClass}
+                                />
+                                <input
+                                  type="text"
+                                  placeholder="Name (English)"
+                                  value={att.nameEn}
+                                  onChange={(e) =>
+                                    setResourceForm((p) => ({
+                                      ...p,
+                                      attachments: p.attachments.map((item) =>
+                                        item.id === att.id ? { ...item, nameEn: e.target.value } : item
+                                      ),
+                                    }))
+                                  }
+                                  className={inputClass}
+                                />
+                                <select
+                                  value={att.kind}
+                                  onChange={(e) =>
+                                    setResourceForm((p) => ({
+                                      ...p,
+                                      attachments: p.attachments.map((item) =>
+                                        item.id === att.id
+                                          ? { ...item, kind: e.target.value as ResourceTypeKey }
+                                          : item
+                                      ),
+                                    }))
+                                  }
+                                  className={inputClass}
+                                >
+                                  <option value="pdf">PDF</option>
+                                  <option value="software">Software / সফটওয়্যার</option>
+                                  <option value="notes">Notes / নোটস</option>
+                                  <option value="slides">Slides / স্লাইড</option>
+                                  <option value="link">Link / লিংক</option>
+                                </select>
+                                <input
+                                  type="text"
+                                  placeholder={isEn ? 'Size / Version (e.g. 2.1 MB)' : 'সাইজ / ভার্সন (যেমন: 2.1 MB)'}
+                                  value={att.sizeLabel ?? ''}
+                                  onChange={(e) =>
+                                    setResourceForm((p) => ({
+                                      ...p,
+                                      attachments: p.attachments.map((item) =>
+                                        item.id === att.id ? { ...item, sizeLabel: e.target.value } : item
+                                      ),
+                                    }))
+                                  }
+                                  className={inputClass}
+                                />
+                              </div>
+
+                              {isPdfDataUrl(att.url) ? (
+                                <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-[#0D1117]">
+                                  <span className="inline-flex items-center gap-1.5 font-medium text-slate-900 dark:text-slate-100">
+                                    <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                                    {isEn ? 'Uploaded PDF attached' : 'আপলোডকৃত PDF যুক্ত আছে'}
+                                    {att.sizeLabel ? ` (${att.sizeLabel})` : ''}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setResourceForm((p) => ({
+                                        ...p,
+                                        attachments: p.attachments.map((item) =>
+                                          item.id === att.id ? { ...item, url: '' } : item
+                                        ),
+                                      }))
+                                    }
+                                    className="font-medium text-slate-600 hover:text-black dark:text-slate-400 dark:hover:text-white"
+                                  >
+                                    {isEn ? 'Clear' : 'সরিয়ে ফেলুন'}
+                                  </button>
+                                </div>
+                              ) : (
+                                <input
+                                  type="text"
+                                  inputMode="url"
+                                  placeholder={isEn ? 'View / Preview URL (optional for software)' : 'ভিউ / প্রিভিউ লিংক'}
+                                  value={att.url}
+                                  onChange={(e) =>
+                                    setResourceForm((p) => ({
+                                      ...p,
+                                      attachments: p.attachments.map((item) =>
+                                        item.id === att.id ? { ...item, url: e.target.value } : item
+                                      ),
+                                    }))
+                                  }
+                                  className={inputClass}
+                                />
+                              )}
+
+                              <input
+                                type="text"
+                                inputMode="url"
+                                placeholder={isEn ? 'Download URL (optional / direct installer link)' : 'ডাউনলোড লিংক (ঐচ্ছিক / সফটওয়্যার লিংক)'}
+                                value={att.downloadUrl ?? ''}
+                                onChange={(e) =>
+                                  setResourceForm((p) => ({
+                                    ...p,
+                                    attachments: p.attachments.map((item) =>
+                                      item.id === att.id ? { ...item, downloadUrl: e.target.value } : item
+                                    ),
+                                  }))
+                                }
+                                className={inputClass}
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <label className="inline-flex items-center gap-2 text-xs font-medium">
-                        <input type="checkbox" checked={resourceForm.published} onChange={(e) => setResourceForm((p) => ({ ...p, published: e.target.checked }))} />
-                        {isEn ? 'Published' : 'প্রকাশিত'}
-                      </label>
+                      <div className="flex flex-wrap items-center gap-4">
+                        <label className="inline-flex items-center gap-2 text-xs font-medium">
+                          <input type="checkbox" checked={resourceForm.published} onChange={(e) => setResourceForm((p) => ({ ...p, published: e.target.checked }))} />
+                          {isEn ? 'Published' : 'প্রকাশিত'}
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={999}
+                          aria-label={isEn ? 'Display order' : 'ক্রম নম্বর'}
+                          placeholder="Order"
+                          value={resourceForm.sortOrder}
+                          onChange={(e) => setResourceForm((p) => ({ ...p, sortOrder: Number(e.target.value) }))}
+                          className="w-24 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-slate-900 focus:outline-none dark:border-slate-700 dark:bg-[#0D1117] dark:text-slate-100 dark:focus:border-slate-200"
+                        />
+                      </div>
                       <button type="submit" disabled={busy} className="btn-glass-primary inline-flex items-center gap-1.5 rounded-xl px-5 py-2 text-xs font-semibold disabled:opacity-60">
                         <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                         {editingResourceId ? (isEn ? 'Update Resource' : 'আপডেট করুন') : (isEn ? 'Add Resource' : 'রিসোর্স যোগ করুন')}
@@ -2485,30 +2978,57 @@ export function AdminPanelModal({
                   {renderFilterBar(isEn ? 'Filter study resources...' : 'স্টাডি রিসোর্স খুঁজুন...')}
 
                   <div className="space-y-2">
-                    {filteredResources.map((res) => (
-                      <div key={res.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#11161F]">
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-semibold">{isEn ? res.titleEn : res.titleBn}</p>
-                          <p className="text-xs text-slate-500 dark:text-slate-400">
-                            {CATEGORY_LABELS.resourceSubject[res.subject][lang]} · {CATEGORY_LABELS.resourceType[res.resourceType][lang]}
-                          </p>
+                    {filteredResources.map((res) => {
+                      const extraCount = Array.isArray(res.attachments) ? res.attachments.length : 0;
+                      const totalItems = (res.url || res.downloadUrl ? 1 : 0) + extraCount;
+                      return (
+                        <div key={res.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#11161F]">
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-semibold">{isEn ? res.titleEn : res.titleBn}</p>
+                            <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-slate-500 dark:text-slate-400">
+                              <span className="inline-flex items-center gap-1 font-medium text-slate-800 dark:text-slate-200">
+                                {res.resourceType === 'software' && <Package className="h-3 w-3" aria-hidden="true" />}
+                                {CATEGORY_LABELS.resourceType[res.resourceType][lang]}
+                              </span>
+                              <span aria-hidden="true">·</span>
+                              <span>{CATEGORY_LABELS.resourceSubject[res.subject][lang]}</span>
+                              {isPdfDataUrl(res.url) && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span>{isEn ? 'Uploaded PDF' : 'আপলোডকৃত PDF'}</span>
+                                </>
+                              )}
+                              {totalItems > 1 && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span>
+                                    {formatNumberForLang(totalItems, lang)} {isEn ? 'items' : 'টি ফাইল/লিংক'}
+                                  </span>
+                                </>
+                              )}
+                            </p>
+                          </div>
+                          {renderRowActions('resources', res.id, res.published, () => {
+                            setEditingResourceId(res.id);
+                            setResourceForm({
+                              subject: res.subject,
+                              resourceType: res.resourceType,
+                              titleBn: res.titleBn,
+                              titleEn: res.titleEn,
+                              descriptionBn: res.descriptionBn,
+                              descriptionEn: res.descriptionEn,
+                              url: res.url,
+                              downloadUrl: res.downloadUrl ?? '',
+                              fileName: res.fileName ?? '',
+                              fileSizeLabel: res.fileSizeLabel ?? '',
+                              attachments: Array.isArray(res.attachments) ? res.attachments.map((a) => ({ ...a })) : [],
+                              sortOrder: res.sortOrder ?? 1,
+                              published: res.published,
+                            });
+                          })}
                         </div>
-                        {renderRowActions('resources', res.id, res.published, () => {
-                          setEditingResourceId(res.id);
-                          setResourceForm({
-                            subject: res.subject,
-                            resourceType: res.resourceType,
-                            titleBn: res.titleBn,
-                            titleEn: res.titleEn,
-                            descriptionBn: res.descriptionBn,
-                            descriptionEn: res.descriptionEn,
-                            url: res.url,
-                            sortOrder: res.sortOrder ?? 1,
-                            published: res.published,
-                          });
-                        })}
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -2727,7 +3247,7 @@ export function AdminPanelModal({
           <form
             onSubmit={(e) => void handleInsertHyperlink(e)}
             onClick={(e) => e.stopPropagation()}
-            className="animate-modal-in w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-[#11161F] dark:text-slate-100"
+            className="glass-modal animate-modal-in w-full max-w-md space-y-4 rounded-2xl p-6 text-slate-900 dark:text-slate-100"
           >
             <div className="flex items-start justify-between gap-3">
               <div>

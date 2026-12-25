@@ -320,7 +320,7 @@ export function GallerySection({
   return (
     <section
       id="gallery"
-      className="border-b border-[#E2DDD2] bg-[#F5F2EB] py-10 sm:py-12 dark:border-slate-800/80 dark:bg-[#0D1117]"
+      className="glass-section py-10 sm:py-12"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col items-center gap-4 text-center">
@@ -350,7 +350,7 @@ export function GallerySection({
                 type="button"
                 onClick={() => openLightboxAt(idx)}
                 aria-label={title}
-                className="group relative aspect-square w-full overflow-hidden rounded-xl border border-[#DDD7CB] bg-[#EAE5DA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 dark:border-slate-800 dark:bg-slate-900 dark:focus-visible:ring-slate-200 dark:focus-visible:ring-offset-[#0D1117]"
+                className="glass-card group relative aspect-square w-full overflow-hidden rounded-xl p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 dark:focus-visible:ring-slate-200 dark:focus-visible:ring-offset-[#0D1117]"
               >
                 <SafeImage
                   src={item.imageUrl}

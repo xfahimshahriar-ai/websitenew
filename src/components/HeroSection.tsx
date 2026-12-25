@@ -31,11 +31,11 @@ export function HeroSection({
   return (
     <section
       id="top"
-      className="border-b border-[#E2DDD2] bg-[#F5F2EB] dark:border-slate-800/80 dark:bg-[#0D1117]"
+      className="glass-section"
     >
       <div className="mx-auto max-w-4xl px-4 py-8 text-center sm:px-6 md:py-10 lg:px-8 lg:py-12">
         <div className="flex flex-col items-center">
-          <div className="relative mb-4 aspect-square w-32 overflow-hidden rounded-full border-4 border-[#FAF8F3] bg-gradient-to-br from-[#FAF8F3] via-[#F0ECE2] to-[#E5DFD2] shadow-lg ring-1 ring-[#DDD7CB] sm:w-40 md:w-44 dark:border-slate-800 dark:from-slate-800 dark:via-slate-900 dark:to-slate-950 dark:ring-slate-700">
+          <div className="glass-avatar-ring relative mb-4 aspect-square w-32 overflow-hidden rounded-full sm:w-40 md:w-44">
             <SafeImage
               src={optimizeCloudinaryUrl(profile.avatarUrl, 520, true)}
               alt={name}
@@ -47,7 +47,7 @@ export function HeroSection({
             />
           </div>
 
-          <h1 className="text-balance text-[clamp(2rem,4.2vw,3.2rem)] font-semibold leading-[1.32] tracking-tight text-slate-900 dark:text-slate-50">
+          <h1 className="w-full break-words text-[clamp(2rem,4.2vw,3.2rem)] font-semibold leading-[1.32] tracking-tight text-slate-900 dark:text-slate-50">
             {name}
           </h1>
 
@@ -61,7 +61,7 @@ export function HeroSection({
           </div>
 
           {(shortBio || fullBio) && (
-            <div className="mt-4 w-full max-w-2xl space-y-2.5 rounded-2xl border border-[#E2DDD2]/80 bg-[#FAF8F3]/80 px-5 py-3.5 text-center sm:px-6 sm:py-4 dark:border-slate-800/80 dark:bg-[#11161F]/80">
+            <div className="glass-panel mt-4 w-full max-w-3xl space-y-2.5 rounded-2xl px-5 py-3.5 text-center sm:px-6 sm:py-4">
               {shortBio && (
                 <p className="text-[15px] leading-[1.78] text-slate-700 sm:text-base dark:text-slate-200/95">
                   <RichText text={shortBio} preserveNewlines />

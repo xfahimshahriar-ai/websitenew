@@ -13,11 +13,26 @@ import type {
 export const IMAGE_ASSETS = {
   portrait:
     'https://res.cloudinary.com/ltd7gw9d/image/upload/v1798022103/Professional_Doctor_Portrait_Cutout.png',
-  architecture: '/src/assets/images/gallery_architecture_1798023569308.jpg',
-  workspace: '/src/assets/images/gallery_workspace_1798023569928.jpg',
-  streetRain: '/src/assets/images/gallery_street_rain_1798023571104.jpg',
-  videoStudio: '/src/assets/images/video_studio_reel_1798023569353.jpg',
-  designCraft: '/src/assets/images/article_design_craft_1798023569802.jpg',
+  architecture: new URL(
+    '../assets/images/gallery_architecture_1798023569308.jpg',
+    import.meta.url
+  ).href,
+  workspace: new URL(
+    '../assets/images/gallery_workspace_1798023569928.jpg',
+    import.meta.url
+  ).href,
+  streetRain: new URL(
+    '../assets/images/gallery_street_rain_1798023571104.jpg',
+    import.meta.url
+  ).href,
+  videoStudio: new URL(
+    '../assets/images/video_studio_reel_1798023569353.jpg',
+    import.meta.url
+  ).href,
+  designCraft: new URL(
+    '../assets/images/article_design_craft_1798023569802.jpg',
+    import.meta.url
+  ).href,
 } as const;
 
 export const DEFAULT_PROFILE: SiteProfile = {
@@ -433,9 +448,9 @@ export const INITIAL_FAQS: FaqItem[] = [
     questionBn: 'আপনার সাথে সরাসরি যোগাযোগ বা সহযোগিতার জন্য কীভাবে মেসেজ পাঠাব?',
     questionEn: 'How can I reach you for questions or collaborations?',
     answerBn:
-      'ওয়েবসাইটের নিচের যোগাযোগ ফর্মের মাধ্যমে বার্তা পাঠাতে পারেন অথবা একই সেকশনে থাকা WhatsApp, Telegram ও Messenger আইকনে ক্লিক করে সরাসরি যোগাযোগ করতে পারেন। সাধারণত ১–২ ঘণ্টার মধ্যে উত্তর দেওয়ার চেষ্টা করি।',
+      'ওয়েবসাইটের নিচের যোগাযোগ ফর্মের মাধ্যমে বার্তা পাঠাতে পারেন অথবা একই সেকশনে থাকা WhatsApp, Telegram ও Messenger আইকনে ক্লিক করে সরাসরি যোগাযোগ করতে পারেন। সাধারণত ৩ ঘণ্টার মধ্যে উত্তর দেওয়ার চেষ্টা করি।',
     answerEn:
-      'You can send a message through the contact form below, or tap the WhatsApp, Telegram, or Messenger icons in the Contact section for a direct chat. I typically respond within 1–2 hours.',
+      'You can send a message through the contact form below, or tap the WhatsApp, Telegram, or Messenger icons in the Contact section for a direct chat. I typically respond within 3 hours.',
     sortOrder: 5,
     published: true,
   },

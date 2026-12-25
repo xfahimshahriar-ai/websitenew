@@ -5,8 +5,8 @@ interface SectionHeadingProps {
 
 export function SectionHeading({ title, className = '' }: SectionHeadingProps) {
   return (
-    <div className={`mx-auto flex w-full max-w-4xl flex-col items-center text-center ${className}`}>
-      <h2 className="max-w-full text-balance text-[clamp(1.38rem,3.6vw,2.2rem)] font-semibold leading-[1.38] tracking-tight text-slate-900 dark:text-slate-50">
+    <div className={`flex w-full flex-col items-center text-center ${className}`}>
+      <h2 className="w-full break-words px-1 text-[clamp(1.38rem,3.4vw,2.2rem)] font-semibold leading-[1.42] tracking-tight text-slate-900 dark:text-slate-50">
         {title}
       </h2>
       <div
