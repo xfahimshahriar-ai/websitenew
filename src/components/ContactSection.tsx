@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { CheckCircle2, Clock, Loader2, Mail, MapPin, Send } from 'lucide-react';
+import { CheckCircle2, Clock, Loader2, Mail, MapPin, Phone, Send } from 'lucide-react';
 import type {
   ContactFormInput,
   ContactValidationErrors,
@@ -9,6 +9,7 @@ import type {
 import type { SiteTextsDoc } from '../data/siteTexts';
 import {
   buildMessagingLinks,
+  buildTelHref,
   pickLocalized,
   validateContactForm,
 } from '../utils/portfolioLogic';
@@ -39,6 +40,13 @@ export function ContactSection({
     !profile.email || profile.email.trim() === 'fahiim.shahriiar@gmail.com'
       ? PUBLIC_CONTACT_EMAIL
       : profile.email.trim();
+  const displayPhone =
+    copy.phoneValue ||
+    siteTexts?.bn?.contactPhoneValue?.trim() ||
+    siteTexts?.en?.contactPhoneValue?.trim() ||
+    '';
+  const phoneHref = buildTelHref(displayPhone);
+  const displayPhoneHeading = copy.phone || (lang === 'en' ? 'Phone' : 'মোবাইল');
   const displayResponseTime = copy.responseValue;
   const messagingLinks = buildMessagingLinks(profile);
   const messagingLabel = (platform: 'messenger' | 'whatsapp' | 'telegram') => {
@@ -115,6 +123,21 @@ export function ContactSection({
                     </a>
                   </div>
                 </div>
+
+                {displayPhone && phoneHref && (
+                  <div className="flex items-start gap-3">
+                    <Phone className="mt-0.5 h-4 w-4 shrink-0 text-slate-900 dark:text-slate-100" aria-hidden="true" />
+                    <div>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">{displayPhoneHeading}</p>
+                      <a
+                        href={phoneHref}
+                        className="text-sm font-bold no-underline text-slate-900 hover:text-black hover:no-underline tabular-nums dark:text-slate-100 dark:hover:text-white"
+                      >
+                        {displayPhone}
+                      </a>
+                    </div>
+                  </div>
+                )}
 
                 <div className="flex items-start gap-3">
                   <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-900 dark:text-slate-100" aria-hidden="true" />

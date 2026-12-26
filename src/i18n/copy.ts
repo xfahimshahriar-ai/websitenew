@@ -184,6 +184,8 @@ export function getUiCopy(lang: Language, siteTexts?: SiteTextsDoc) {
       title: t('contactTitle'),
       subtitle: t('contactSubtitle'),
       email: t('contactEmailHeading'),
+      phone: t('contactPhoneHeading'),
+      phoneValue: t('contactPhoneValue'),
       location: t('contactLocationHeading'),
       responseTime: t('contactResponseHeading'),
       responseValue: t('contactResponseValue'),

@@ -4,6 +4,7 @@ import {
   buildMessagingLinks,
   buildNoticeSignature,
   buildSocialLinks,
+  buildTelHref,
   computeCropRect,
   estimateDataUrlBytes,
   estimateReadingMinutes,
@@ -528,4 +529,13 @@ test('isBangladeshCoords and buildNoticeSignature handle Bangladesh vs abroad an
     noticeCtaUrl: '',
   });
   assert.notEqual(sigA, sigB);
+});
+
+test('buildTelHref converts Bangla and English numbers into safe tel: links and rejects invalid inputs', () => {
+  assert.equal(buildTelHref('+880 1712-345678'), 'tel:+8801712345678');
+  assert.equal(buildTelHref('01712 345 678'), 'tel:01712345678');
+  assert.equal(buildTelHref('+৮৮০ ১৭১২-৩৪৫৬৭৮'), 'tel:+8801712345678');
+  assert.equal(buildTelHref(''), null);
+  assert.equal(buildTelHref('abc'), null);
+  assert.equal(buildTelHref('123'), null);
 });

@@ -77,6 +77,8 @@ export type SiteTextKey =
   | 'contactTitle'
   | 'contactSubtitle'
   | 'contactEmailHeading'
+  | 'contactPhoneHeading'
+  | 'contactPhoneValue'
   | 'contactLocationHeading'
   | 'contactResponseHeading'
   | 'contactResponseValue'
@@ -202,6 +204,8 @@ export const SITE_TEXT_FIELDS: SiteTextFieldMeta[] = [
   { key: 'contactTitle', group: 'contact', labelBn: 'যোগাযোগ শিরোনাম', labelEn: 'Contact Title' },
   { key: 'contactSubtitle', group: 'contact', labelBn: 'যোগাযোগ বিবরণ', labelEn: 'Contact Subtitle', multiline: true },
   { key: 'contactEmailHeading', group: 'contact', labelBn: 'ইমেইল তথ্য লেবেল', labelEn: 'Email Info Label' },
+  { key: 'contactPhoneHeading', group: 'contact', labelBn: 'মোবাইল তথ্য লেবেল', labelEn: 'Phone Info Label' },
+  { key: 'contactPhoneValue', group: 'contact', labelBn: 'মোবাইল নাম্বার', labelEn: 'Mobile Number' },
   { key: 'contactLocationHeading', group: 'contact', labelBn: 'অবস্থান তথ্য লেবেল', labelEn: 'Location Info Label' },
   { key: 'contactResponseHeading', group: 'contact', labelBn: 'উত্তরের সময় লেবেল', labelEn: 'Response Time Label' },
   { key: 'contactResponseValue', group: 'contact', labelBn: 'উত্তরের সময় মান', labelEn: 'Response Time Value' },

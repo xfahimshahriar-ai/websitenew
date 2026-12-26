@@ -554,6 +554,29 @@ export function buildShareUrl(
   return url.toString();
 }
 
+const BANGLA_DIGIT_MAP: Record<string, string> = {
+  '০': '0',
+  '১': '1',
+  '২': '2',
+  '৩': '3',
+  '৪': '4',
+  '৫': '5',
+  '৬': '6',
+  '৭': '7',
+  '৮': '8',
+  '৯': '9',
+};
+
+export function buildTelHref(raw: string | undefined): string | null {
+  const trimmed = (raw ?? '').trim();
+  if (!trimmed) return null;
+  const ascii = trimmed.replace(/[০-৯]/g, (d) => BANGLA_DIGIT_MAP[d] ?? d);
+  const hasPlus = ascii.startsWith('+');
+  const digits = ascii.replace(/\D/g, '');
+  if (digits.length < 5 || digits.length > 20) return null;
+  return `tel:${hasPlus ? '+' : ''}${digits}`;
+}
+
 function legacyCopyText(text: string): boolean {
   if (typeof document === 'undefined') return false;
   try {

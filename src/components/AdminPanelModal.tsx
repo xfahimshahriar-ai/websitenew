@@ -593,6 +593,20 @@ export function AdminPanelModal({
     setError('');
     try {
       await saveSiteProfileToDb(profileDraft);
+      const baseTexts = currentSiteTexts ?? EMPTY_SITE_TEXTS;
+      const nextPhoneBn = (siteTextsDraft.bn.contactPhoneValue ?? '').trim();
+      const nextPhoneEn = (siteTextsDraft.en.contactPhoneValue ?? '').trim();
+      const prevPhoneBn = (baseTexts.bn.contactPhoneValue ?? '').trim();
+      const prevPhoneEn = (baseTexts.en.contactPhoneValue ?? '').trim();
+      if (nextPhoneBn !== prevPhoneBn || nextPhoneEn !== prevPhoneEn) {
+        const nextBn = { ...baseTexts.bn };
+        const nextEn = { ...baseTexts.en };
+        if (nextPhoneBn) nextBn.contactPhoneValue = nextPhoneBn;
+        else delete nextBn.contactPhoneValue;
+        if (nextPhoneEn) nextEn.contactPhoneValue = nextPhoneEn;
+        else delete nextEn.contactPhoneValue;
+        await saveSiteTextsToDb({ bn: nextBn, en: nextEn });
+      }
       await onDataChanged();
       onToast(isEn ? 'Profile updated in database.' : 'প্রোফাইল ডাটাবেসে আপডেট হয়েছে।');
     } catch (err) {
@@ -2054,6 +2068,25 @@ export function AdminPanelModal({
                     <div className="space-y-1.5 sm:col-span-2">
                       <label className="block text-xs font-medium">Contact Email</label>
                       <input type="email" value={profileDraft.email} onChange={(e) => setProfileDraft((p) => ({ ...p, email: e.target.value }))} className={inputClass} />
+                    </div>
+                    <div className="space-y-1.5 sm:col-span-2">
+                      <label className="block text-xs font-medium">
+                        {isEn ? 'Mobile Number (tap to call)' : 'মোবাইল নাম্বার (ক্লিক করলে সরাসরি কল হবে)'}
+                      </label>
+                      <input
+                        type="tel"
+                        inputMode="tel"
+                        placeholder="+880 1XXXXXXXXX"
+                        value={siteTextsDraft.bn.contactPhoneValue ?? siteTextsDraft.en.contactPhoneValue ?? ''}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setSiteTextsDraft((prev) => ({
+                            bn: { ...prev.bn, contactPhoneValue: val },
+                            en: { ...prev.en, contactPhoneValue: val },
+                          }));
+                        }}
+                        className={inputClass}
+                      />
                     </div>
                     {(['facebookUrl', 'instagramUrl', 'linkedinUrl', 'tiktokUrl', 'youtubeUrl', 'xUrl'] as const).map((field) => (
                       <div key={field} className="space-y-1.5">
