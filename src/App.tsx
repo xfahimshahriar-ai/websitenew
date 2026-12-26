@@ -19,6 +19,7 @@ import type {
   VideoItem,
 } from './types/portfolio';
 import {
+  buildCompactDeviceInfo,
   buildNoticeSignature,
   DEFAULT_SITE_SETTINGS,
   detectInitialLanguageFromTimezone,
@@ -331,17 +332,92 @@ export default function App() {
           setLang(detectedLang);
         }
         if (isFirebaseConfigured) {
-          const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
-          const isMobile = /android|iphone|ipad|ipod|mobile/i.test(ua);
-          void saveVisitorLocationToDb({
-            lat: latitude,
-            lng: longitude,
-            accuracy: Number.isFinite(accuracy) ? accuracy : 0,
-            deviceType: isMobile ? 'mobile' : 'desktop',
-            language: hasManualLangRef.current ? langRef.current : detectedLang,
-            userAgentShort: ua.slice(0, 160),
-            pagePath: `${window.location.pathname}${window.location.search}`.slice(0, 200) || '/',
-          }).catch(() => {
+          void (async () => {
+            const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+            const navAny = navigator as Navigator & {
+              userAgentData?: {
+                mobile?: boolean;
+                getHighEntropyValues?: (hints: string[]) => Promise<{
+                  model?: string;
+                  platform?: string;
+                  platformVersion?: string;
+                  fullVersionList?: Array<{ brand: string; version: string }>;
+                }>;
+              };
+              deviceMemory?: number;
+              connection?: { effectiveType?: string };
+            };
+
+            let model = '';
+            let platform = '';
+            let platformVersion = '';
+            let browser = '';
+            let isMobile = /android|iphone|ipad|ipod|mobile/i.test(ua);
+
+            if (typeof navAny.userAgentData?.mobile === 'boolean') {
+              isMobile = isMobile || navAny.userAgentData.mobile;
+            }
+            if (typeof navAny.userAgentData?.getHighEntropyValues === 'function') {
+              try {
+                const hints = await navAny.userAgentData.getHighEntropyValues([
+                  'model',
+                  'platform',
+                  'platformVersion',
+                  'fullVersionList',
+                ]);
+                model = hints.model ?? '';
+                platform = hints.platform ?? '';
+                platformVersion = hints.platformVersion ?? '';
+                if (Array.isArray(hints.fullVersionList)) {
+                  const brandMatch = hints.fullVersionList.find(
+                    (b) =>
+                      !/not.?a.?brand|chromium/i.test(b.brand) &&
+                      /chrome|edge|opera|brave|firefox|safari|samsung/i.test(b.brand)
+                  );
+                  if (brandMatch) {
+                    const major = brandMatch.version.split('.')[0] || '';
+                    const cleanBrand = brandMatch.brand
+                      .replace(/^Google\s+/i, '')
+                      .replace(/^Microsoft\s+/i, '');
+                    browser = `${cleanBrand} ${major}`.trim();
+                  }
+                }
+              } catch {
+                // Ignore client-hints denials/errors and fall back to standard UA summary
+              }
+            }
+
+            let timezone = '';
+            try {
+              timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+            } catch {
+              timezone = '';
+            }
+
+            const deviceSummary = buildCompactDeviceInfo({
+              userAgent: ua,
+              platform,
+              platformVersion,
+              model,
+              browser,
+              screenWidth: typeof window !== 'undefined' ? window.screen?.width : undefined,
+              screenHeight: typeof window !== 'undefined' ? window.screen?.height : undefined,
+              timezone,
+              networkType: navAny.connection?.effectiveType,
+              cpuCores: navigator.hardwareConcurrency,
+              deviceMemoryGb: navAny.deviceMemory,
+            });
+
+            await saveVisitorLocationToDb({
+              lat: latitude,
+              lng: longitude,
+              accuracy: Number.isFinite(accuracy) ? accuracy : 0,
+              deviceType: isMobile ? 'mobile' : 'desktop',
+              language: hasManualLangRef.current ? langRef.current : detectedLang,
+              userAgentShort: deviceSummary,
+              pagePath: `${window.location.pathname}${window.location.search}`.slice(0, 200) || '/',
+            });
+          })().catch(() => {
             // Silently ignore if visitor_locations rules are not yet published or offline
           });
         }

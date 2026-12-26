@@ -6,6 +6,7 @@ import {
   Download,
   FileText,
   Link2,
+  Loader2,
   Package,
   Presentation,
   Search,
@@ -36,6 +37,7 @@ interface ResourceViewerModalProps {
   resource: StudyResourceItem | null;
   lang: Language;
   bookmarked?: boolean;
+  loading?: boolean;
   onToggleBookmark?: () => void;
   onClose: () => void;
   onToast?: (message: string) => void;
@@ -197,6 +199,7 @@ export function ResourceViewerModal({
   resource,
   lang,
   bookmarked = false,
+  loading = false,
   onToggleBookmark,
   onClose,
   onToast,
@@ -358,7 +361,12 @@ export function ResourceViewerModal({
             </div>
           )}
 
-          {items.length === 0 ? (
+          {items.length === 0 && loading ? (
+            <div className="glass-row flex items-center justify-center gap-2 rounded-xl border-dashed p-6 text-center text-sm text-slate-600 dark:text-slate-400">
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              <span>{isEn ? 'Loading files...' : 'ফাইল লোড হচ্ছে...'}</span>
+            </div>
+          ) : items.length === 0 ? (
             <div className="glass-row rounded-xl border-dashed p-6 text-center text-sm text-slate-600 dark:text-slate-400">
               {isEn
                 ? 'No file or download link has been attached yet.'

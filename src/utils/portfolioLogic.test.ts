@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildCompactDeviceInfo,
   buildMessagingLinks,
   buildNoticeSignature,
   buildSocialLinks,
@@ -19,6 +20,7 @@ import {
   parseInlineBold,
   parseInlineRichText,
   parseRichBlocks,
+  parseUserAgentSummary,
   pickLocalized,
   sanitizeLinkUrl,
   searchDatabaseRecords,
@@ -539,3 +541,46 @@ test('buildTelHref converts Bangla and English numbers into safe tel: links and 
   assert.equal(buildTelHref('abc'), null);
   assert.equal(buildTelHref('123'), null);
 });
+
+test('parseUserAgentSummary and buildCompactDeviceInfo extract readable device details within 160 chars', () => {
+  const ios = parseUserAgentSummary(
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1'
+  );
+  assert.equal(ios.os, 'iOS 18.1');
+  assert.equal(ios.model, 'iPhone');
+  assert.equal(ios.browser, 'Safari 18.1');
+
+  const androidReduced = buildCompactDeviceInfo({
+    userAgent:
+      'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+    platform: 'Android',
+    platformVersion: '14.0.0',
+    model: 'SM-S918B',
+    browser: 'Chrome 131',
+    screenWidth: 412,
+    screenHeight: 915,
+    timezone: 'Asia/Dhaka',
+    networkType: '4g',
+    cpuCores: 8,
+    deviceMemoryGb: 8,
+  });
+  assert.equal(
+    androidReduced,
+    'Android 14 · SM-S918B · Chrome 131 · 412x915 · Asia/Dhaka · 4g · 8c/8GB'
+  );
+  assert.ok(androidReduced.length <= 160);
+
+  const longInfo = buildCompactDeviceInfo({
+    userAgent: 'Mozilla/5.0',
+    platform: 'Android',
+    platformVersion: '15.0.0',
+    model: 'A'.repeat(120),
+    browser: 'Chrome 131',
+    screenWidth: 412,
+    screenHeight: 915,
+    timezone: 'Asia/Dhaka',
+    networkType: 'wifi',
+  });
+  assert.ok(longInfo.length <= 160);
+});
+

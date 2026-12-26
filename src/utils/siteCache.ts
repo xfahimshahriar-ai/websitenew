@@ -73,9 +73,11 @@ function sanitizeForCache(snapshot: Omit<CachedSiteSnapshot, 'version' | 'savedA
     resources: snapshot.resources.map((r) => ({
       ...r,
       url: stripLargeDataUrl(r.url),
+      downloadUrl: r.downloadUrl ? stripLargeDataUrl(r.downloadUrl) : r.downloadUrl,
       attachments: r.attachments?.map((att) => ({
         ...att,
         url: stripLargeDataUrl(att.url),
+        downloadUrl: att.downloadUrl ? stripLargeDataUrl(att.downloadUrl) : att.downloadUrl,
       })),
     })),
   };

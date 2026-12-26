@@ -873,3 +873,126 @@ export function buildNoticeSignature(settings: SiteSettingsDoc): string {
   ].join('|');
 }
 
+export interface VisitorDeviceInfoInput {
+  userAgent: string;
+  platform?: string;
+  platformVersion?: string;
+  model?: string;
+  browser?: string;
+  screenWidth?: number;
+  screenHeight?: number;
+  timezone?: string;
+  networkType?: string;
+  cpuCores?: number;
+  deviceMemoryGb?: number;
+}
+
+export function parseUserAgentSummary(rawUa: string): {
+  os: string;
+  browser: string;
+  model: string;
+} {
+  const ua = rawUa || '';
+  let os = '';
+  let model = '';
+  let browser = '';
+
+  // OS + fallback model detection
+  const androidMatch = ua.match(/Android\s*([0-9.]+)?(?:;\s*([^;)]+?))?(?:\s+Build\/|\))/i);
+  const iosMatch = ua.match(/(iPhone|iPad|iPod).*?OS\s*([0-9_]+)/i);
+  const winMatch = ua.match(/Windows NT\s*([0-9.]+)/i);
+  const macMatch = ua.match(/Mac OS X\s*([0-9_]+)/i);
+
+  if (iosMatch) {
+    model = iosMatch[1];
+    os = `iOS ${(iosMatch[2] || '').replace(/_/g, '.')}`.trim();
+  } else if (androidMatch) {
+    os = `Android ${androidMatch[1] || ''}`.trim();
+    const candidate = (androidMatch[2] || '').trim();
+    if (candidate && candidate !== 'K' && !/^wv$/i.test(candidate) && !/^mobile$/i.test(candidate)) {
+      model = candidate;
+    }
+  } else if (winMatch) {
+    const ver = winMatch[1];
+    os = ver === '10.0' ? 'Windows 10/11' : `Windows ${ver}`;
+  } else if (macMatch) {
+    os = `macOS ${macMatch[1].replace(/_/g, '.')}`;
+  } else if (/CrOS/i.test(ua)) {
+    os = 'ChromeOS';
+  } else if (/Linux/i.test(ua)) {
+    os = 'Linux';
+  }
+
+  // Browser detection (order matters because Chrome/Edge/Opera include Safari/Chrome tokens)
+  const edg = ua.match(/EdgA?\/([0-9]+)/i);
+  const opr = ua.match(/(?:OPR|Opera)\/([0-9]+)/i);
+  const samsung = ua.match(/SamsungBrowser\/([0-9]+)/i);
+  const ff = ua.match(/(?:Firefox|FxiOS)\/([0-9]+)/i);
+  const chrome = ua.match(/(?:Chrome|CriOS)\/([0-9]+)/i);
+  const safari = ua.match(/Version\/([0-9.]+).*Safari/i);
+
+  if (edg) browser = `Edge ${edg[1]}`;
+  else if (opr) browser = `Opera ${opr[1]}`;
+  else if (samsung) browser = `Samsung ${samsung[1]}`;
+  else if (ff) browser = `Firefox ${ff[1]}`;
+  else if (chrome) browser = `Chrome ${chrome[1]}`;
+  else if (safari) browser = `Safari ${safari[1]}`;
+
+  return { os, browser, model };
+}
+
+export function buildCompactDeviceInfo(input: VisitorDeviceInfoInput): string {
+  const parsed = parseUserAgentSummary(input.userAgent);
+
+  let osLabel = parsed.os;
+  if (input.platform && input.platform.trim()) {
+    const plat = input.platform.trim();
+    const rawVer = (input.platformVersion || '').trim();
+    if (/^windows$/i.test(plat) && rawVer) {
+      const major = parseInt(rawVer.split('.')[0] || '0', 10);
+      osLabel = major >= 13 ? 'Windows 11' : major >= 1 ? 'Windows 10' : 'Windows';
+    } else if (/^android$/i.test(plat) && rawVer) {
+      const cleanVer = rawVer.replace(/\.0(?:\.0)?$/, '');
+      osLabel = `Android ${cleanVer}`;
+    } else {
+      const cleanVer = rawVer ? ` ${rawVer.split('.').slice(0, 2).join('.')}` : '';
+      osLabel = `${plat}${cleanVer}`.trim();
+    }
+  }
+
+  const modelLabel = (input.model || parsed.model || '').trim();
+  const browserLabel = (input.browser || parsed.browser || '').trim();
+  const screenLabel =
+    input.screenWidth && input.screenHeight
+      ? `${Math.round(input.screenWidth)}x${Math.round(input.screenHeight)}`
+      : '';
+  const tzLabel = (input.timezone || '').trim();
+  const netLabel = (input.networkType || '').trim().toLowerCase();
+
+  const hwParts: string[] = [];
+  if (input.cpuCores && Number.isFinite(input.cpuCores) && input.cpuCores > 0) {
+    hwParts.push(`${Math.round(input.cpuCores)}c`);
+  }
+  if (input.deviceMemoryGb && Number.isFinite(input.deviceMemoryGb) && input.deviceMemoryGb > 0) {
+    hwParts.push(`${Math.round(input.deviceMemoryGb)}GB`);
+  }
+  const hwLabel = hwParts.join('/');
+
+  const orderedParts = [osLabel, modelLabel, browserLabel, screenLabel, tzLabel, netLabel, hwLabel]
+    .map((part) => part.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+
+  // Pack cleanly within Firestore's 160-character limit without cutting mid-token
+  const maxLen = 160;
+  let result = '';
+  for (const part of orderedParts) {
+    const candidate = result ? `${result} · ${part}` : part;
+    if (candidate.length <= maxLen) {
+      result = candidate;
+    }
+  }
+
+  return result || input.userAgent.trim().slice(0, maxLen);
+}
+
+

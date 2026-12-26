@@ -74,7 +74,11 @@ export function ResourcesSection({
 }: ResourcesSectionProps) {
   const [activeSubject, setActiveSubject] = useState<ResourceSubjectKey | 'saved'>('all');
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
-  const [activeResource, setActiveResource] = useState<StudyResourceItem | null>(null);
+  const [activeResourceId, setActiveResourceId] = useState<string | null>(null);
+  const activeResource = useMemo(
+    () => (activeResourceId ? resources.find((item) => item.id === activeResourceId) ?? null : null),
+    [activeResourceId, resources]
+  );
   const [bookmarks, setBookmarks] = useState<string[]>(() =>
     typeof window === 'undefined'
       ? []
@@ -117,7 +121,7 @@ export function ResourcesSection({
       document
         .getElementById(`item-resource-${focusedId}`)
         ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      setActiveResource(match);
+      setActiveResourceId(match.id);
       onClearFocus?.();
     }, 120);
     return () => window.clearTimeout(timer);
@@ -213,7 +217,7 @@ export function ResourcesSection({
                     <h3 className="w-full break-words text-lg font-semibold leading-snug text-slate-900 dark:text-slate-100">
                       <button
                         type="button"
-                        onClick={() => setActiveResource(item)}
+                        onClick={() => setActiveResourceId(item.id)}
                         className="block w-full text-left transition-opacity hover:opacity-75 focus:outline-none focus-visible:underline"
                       >
                         {title}
@@ -259,7 +263,7 @@ export function ResourcesSection({
                     ) : totalCount > 1 ? (
                       <button
                         type="button"
-                        onClick={() => setActiveResource(item)}
+                        onClick={() => setActiveResourceId(item.id)}
                         className="btn-glass-primary inline-flex h-8 min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-[11px] font-medium sm:h-[38px] sm:flex-none sm:gap-1.5 sm:rounded-xl sm:px-4 sm:text-xs"
                       >
                         <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -317,11 +321,12 @@ export function ResourcesSection({
       <ResourceViewerModal
         resource={activeResource}
         lang={lang}
+        loading={!dbLoaded}
         bookmarked={activeResource ? bookmarks.includes(activeResource.id) : false}
         onToggleBookmark={
           activeResource ? () => handleToggleBookmark(activeResource.id) : undefined
         }
-        onClose={() => setActiveResource(null)}
+        onClose={() => setActiveResourceId(null)}
         onToast={onToast}
       />
     </section>

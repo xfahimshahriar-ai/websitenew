@@ -112,8 +112,8 @@ export function AdminVisitorsTab({
             </h3>
             <p className="max-w-2xl text-xs leading-relaxed text-slate-600 dark:text-slate-400">
               {isEn
-                ? 'When enabled, visitors see the browser location prompt on arrival. If they allow it, their live coordinates are saved to Firestore (visible only to you). Turn off anytime.'
-                : 'চালু থাকলে ভিজিটর ওয়েবসাইটে ঢুকলেই ব্রাউজার থেকে লোকেশন পারমিশন চাইবে। অনুমতি দিলে সেই মুহূর্তের লাইভ লোকেশন Firestore-এ সেভ হবে (শুধু আপনিই দেখতে পারবেন)। চাইলে যেকোনো সময় বন্ধ করতে পারেন।'}
+                ? 'When enabled, visitors see the browser location prompt on arrival. If they allow it, their live location and device info (OS, model, browser, screen, timezone, network) are saved to Firestore (visible only to you). Turn off anytime.'
+                : 'চালু থাকলে ভিজিটর ওয়েবসাইটে ঢুকলেই ব্রাউজার থেকে লোকেশন পারমিশন চাইবে। অনুমতি দিলে সেই মুহূর্তের লাইভ লোকেশন এবং ডিভাইসের তথ্য (OS, মডেল, ব্রাউজার, স্ক্রিন, টাইমজোন ও নেটওয়ার্ক) Firestore-এ সেভ হবে (শুধু আপনিই দেখতে পারবেন)। চাইলে যেকোনো সময় বন্ধ করতে পারেন।'}
             </p>
           </div>
           <button
@@ -458,9 +458,18 @@ export function AdminVisitorsTab({
                       </span>
                     </p>
 
-                    <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                    {loc.userAgentShort && (
+                      <p className="break-words text-xs font-medium text-slate-700 dark:text-slate-300">
+                        {isEn ? 'Device: ' : 'ডিভাইস: '}
+                        <span className="font-normal text-slate-600 dark:text-slate-400">
+                          {loc.userAgentShort}
+                        </span>
+                      </p>
+                    )}
+
+                    <p className="break-all text-[11px] text-slate-500 dark:text-slate-400">
+                      {isEn ? 'Page: ' : 'পেইজ: '}
                       {loc.pagePath}
-                      {loc.userAgentShort ? ` · ${loc.userAgentShort}` : ''}
                     </p>
                   </div>
 
