@@ -37,6 +37,7 @@ import type {
 } from '../types/portfolio';
 import { sanitizeSiteTextMap, type SiteTextsDoc } from '../data/siteTexts';
 import {
+  convertGoogleDriveToDirectDownloadUrl,
   DEFAULT_SITE_SETTINGS,
   formatDateLabel,
   isBangladeshCoords,
@@ -667,7 +668,10 @@ function sanitizeResourceAttachments(raw: unknown): ResourceAttachment[] {
       if (!entry || typeof entry !== 'object') return null;
       const obj = entry as Record<string, unknown>;
       const url = sanitizeResourceUrl(obj.url);
-      const downloadUrl = sanitizeResourceUrl(obj.downloadUrl);
+      const rawDownloadUrl = sanitizeResourceUrl(obj.downloadUrl);
+      const downloadUrl =
+        (rawDownloadUrl ? convertGoogleDriveToDirectDownloadUrl(rawDownloadUrl) || rawDownloadUrl : '') ||
+        (url ? convertGoogleDriveToDirectDownloadUrl(url) || '' : '');
       if (!url && !downloadUrl) return null;
       const kind =
         typeof obj.kind === 'string' && allowedKinds.has(obj.kind)
@@ -696,7 +700,11 @@ export async function saveResourceToDb(
   existingId?: string
 ): Promise<string> {
   const cleanAttachments = sanitizeResourceAttachments(item.attachments);
-  const cleanDownloadUrl = sanitizeResourceUrl(item.downloadUrl);
+  const cleanUrl = sanitizeResourceUrl(item.url);
+  const rawDownloadUrl = sanitizeResourceUrl(item.downloadUrl);
+  const cleanDownloadUrl =
+    (rawDownloadUrl ? convertGoogleDriveToDirectDownloadUrl(rawDownloadUrl) || rawDownloadUrl : '') ||
+    (cleanUrl ? convertGoogleDriveToDirectDownloadUrl(cleanUrl) || '' : '');
   const cleanFileName = (item.fileName ?? '').trim().slice(0, 200);
   const cleanSizeLabel = (item.fileSizeLabel ?? '').trim().slice(0, 60);
 
@@ -707,7 +715,7 @@ export async function saveResourceToDb(
     titleEn: item.titleEn.trim().slice(0, 240),
     descriptionBn: item.descriptionBn.trim().slice(0, 1200),
     descriptionEn: item.descriptionEn.trim().slice(0, 1200),
-    url: sanitizeResourceUrl(item.url),
+    url: cleanUrl,
     downloadUrl: cleanDownloadUrl,
     fileName: cleanFileName,
     fileSizeLabel: cleanSizeLabel,

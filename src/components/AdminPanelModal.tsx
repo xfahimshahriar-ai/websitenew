@@ -98,11 +98,13 @@ import type {
   VisitorLocationItem,
 } from '../types/portfolio';
 import {
+  convertGoogleDriveToDirectDownloadUrl,
   DEFAULT_SITE_SETTINGS,
   estimateReadingMinutes,
   formatBytesLabel,
   formatDateLabel,
   formatNumberForLang,
+  isGoogleDriveFolderUrl,
   isPdfDataUrl,
   isValidImageSource,
 } from '../utils/portfolioLogic';
@@ -2753,18 +2755,34 @@ export function AdminPanelModal({
                           </button>
                         </div>
                       ) : (
-                        <input
-                          type="text"
-                          inputMode="url"
-                          placeholder={
-                            resourceForm.resourceType === 'software'
-                              ? 'https://... (Software Info / Preview URL — optional)'
-                              : 'https://drive.google.com/... বা PDF / ওয়েব লিংক'
-                          }
-                          value={resourceForm.url}
-                          onChange={(e) => setResourceForm((p) => ({ ...p, url: e.target.value }))}
-                          className={inputClass}
-                        />
+                        <div className="space-y-1.5">
+                          <input
+                            type="text"
+                            inputMode="url"
+                            placeholder={
+                              resourceForm.resourceType === 'software'
+                                ? 'https://drive.google.com/... (Google Drive / Software Link)'
+                                : 'https://drive.google.com/file/d/... (শুধু Google Drive লিংক দিন)'
+                            }
+                            value={resourceForm.url}
+                            onChange={(e) => setResourceForm((p) => ({ ...p, url: e.target.value }))}
+                            className={inputClass}
+                          />
+                          {convertGoogleDriveToDirectDownloadUrl(resourceForm.url) && (
+                            <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                              {isEn
+                                ? '✓ Google Drive link detected — automatically converts to a direct download link.'
+                                : '✓ Google Drive লিংক শনাক্ত হয়েছে — এটি স্বয়ংক্রিয়ভাবে ডিরেক্ট ডাউনলোড লিংক হিসেবে সেভ ও ডাউনলোড হবে।'}
+                            </p>
+                          )}
+                          {isGoogleDriveFolderUrl(resourceForm.url) && (
+                            <p className="text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                              {isEn
+                                ? 'Note: Drive folder links open in Google Drive (not a single file download).'
+                                : 'নোট: এটি একটি Drive ফোল্ডার লিংক — ভিজিটর ক্লিক করলে ফোল্ডারটি নতুন ট্যাবে খুলবে।'}
+                            </p>
+                          )}
+                        </div>
                       )}
 
                       <div className="grid gap-3 sm:grid-cols-2">
@@ -2773,8 +2791,8 @@ export function AdminPanelModal({
                           inputMode="url"
                           placeholder={
                             resourceForm.resourceType === 'software'
-                              ? 'https://... (Direct Software Download Link)'
-                              : 'Direct Download URL (ঐচ্ছিক)'
+                              ? 'https://... (Optional — auto-filled for Drive links)'
+                              : 'Direct Download URL (ঐচ্ছিক — Drive লিংকে অটো তৈরি হবে)'
                           }
                           value={resourceForm.downloadUrl}
                           onChange={(e) => setResourceForm((p) => ({ ...p, downloadUrl: e.target.value }))}
@@ -2799,8 +2817,8 @@ export function AdminPanelModal({
                       </div>
                       <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
                         {isEn
-                          ? 'Tip: Google Drive links automatically support in-popup Preview & Download. For PDFs larger than 500 KB or software installers, upload to Google Drive / GitHub Releases and paste the link.'
-                          : 'টিপস: Google Drive লিংক দিলে পপ-আপে স্বয়ংক্রিয়ভাবে প্রিভিউ ও ডাউনলোড কাজ করবে। ৫০০ KB-এর বড় PDF বা সফটওয়্যার ইনস্টলার Google Drive / GitHub Releases-এ রেখে লিংক যুক্ত করুন।'}
+                          ? 'Just paste a Google Drive share link (make sure sharing is set to "Anyone with the link can view"). It automatically converts to a direct download link — no separate Download URL needed.'
+                          : 'শুধু Google Drive শেয়ার লিংক পেস্ট করলেই হবে (ফাইলের অ্যাক্সেস "Anyone with the link" রাখবেন)। আলাদা করে Download URL দিতে হবে না—স্বয়ংক্রিয়ভাবে ডিরেক্ট ডাউনলোড লিংকে রূপান্তর হয়ে যাবে।'}
                       </p>
                     </div>
 
@@ -2815,8 +2833,8 @@ export function AdminPanelModal({
                           </span>
                           <p className="text-[11px] text-slate-500 dark:text-slate-400">
                             {isEn
-                              ? 'Each sub-resource appears in one row: Name | View | Download.'
-                              : 'প্রতিটি সাব-রিসোর্স পপ-আপে একই সারিতে নাম | ভিউ | ডাউনলোড আকারে দেখাবে।'}
+                              ? 'Each sub-resource appears in one row: Name | Download. Google Drive links auto-convert.'
+                              : 'প্রতিটি সাব-রিসোর্স পপ-আপে একই সারিতে নাম | ডাউনলোড আকারে দেখাবে। Drive লিংক অটো কনভার্ট হবে।'}
                           </p>
                         </div>
                         <button
@@ -2973,27 +2991,43 @@ export function AdminPanelModal({
                                   </button>
                                 </div>
                               ) : (
-                                <input
-                                  type="text"
-                                  inputMode="url"
-                                  placeholder={isEn ? 'View / Preview URL (optional for software)' : 'ভিউ / প্রিভিউ লিংক'}
-                                  value={att.url}
-                                  onChange={(e) =>
-                                    setResourceForm((p) => ({
-                                      ...p,
-                                      attachments: p.attachments.map((item) =>
-                                        item.id === att.id ? { ...item, url: e.target.value } : item
-                                      ),
-                                    }))
-                                  }
-                                  className={inputClass}
-                                />
+                                <div className="space-y-1">
+                                  <input
+                                    type="text"
+                                    inputMode="url"
+                                    placeholder={isEn ? 'https://drive.google.com/file/d/... (Google Drive link)' : 'https://drive.google.com/file/d/... (Google Drive লিংক)'}
+                                    value={att.url}
+                                    onChange={(e) =>
+                                      setResourceForm((p) => ({
+                                        ...p,
+                                        attachments: p.attachments.map((item) =>
+                                          item.id === att.id ? { ...item, url: e.target.value } : item
+                                        ),
+                                      }))
+                                    }
+                                    className={inputClass}
+                                  />
+                                  {convertGoogleDriveToDirectDownloadUrl(att.url) && (
+                                    <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                                      {isEn
+                                        ? '✓ Direct download link will be generated automatically.'
+                                        : '✓ ডিরেক্ট ডাউনলোড লিংক স্বয়ংক্রিয়ভাবে তৈরি হবে।'}
+                                    </p>
+                                  )}
+                                  {isGoogleDriveFolderUrl(att.url) && (
+                                    <p className="text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                                      {isEn
+                                        ? 'Folder link — opens in Google Drive.'
+                                        : 'ফোল্ডার লিংক — Google Drive-এ খুলবে।'}
+                                    </p>
+                                  )}
+                                </div>
                               )}
 
                               <input
                                 type="text"
                                 inputMode="url"
-                                placeholder={isEn ? 'Download URL (optional / direct installer link)' : 'ডাউনলোড লিংক (ঐচ্ছিক / সফটওয়্যার লিংক)'}
+                                placeholder={isEn ? 'Download URL (optional — auto-filled for Drive links)' : 'ডাউনলোড লিংক (ঐচ্ছিক — Drive লিংকে অটো তৈরি হবে)'}
                                 value={att.downloadUrl ?? ''}
                                 onChange={(e) =>
                                   setResourceForm((p) => ({

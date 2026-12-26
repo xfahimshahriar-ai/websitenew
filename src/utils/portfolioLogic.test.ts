@@ -7,14 +7,18 @@ import {
   buildSocialLinks,
   buildTelHref,
   computeCropRect,
+  convertGoogleDriveToDirectDownloadUrl,
   estimateDataUrlBytes,
   estimateReadingMinutes,
+  extractGoogleDriveFileId,
   extractYouTubeId,
   filterByCategoryAndQuery,
   formatBytesLabel,
   formatNumberForLang,
+  getResourceDownloadUrl,
   isBangladeshCoords,
   isEncodedImageDataUrl,
+  isGoogleDriveFolderUrl,
   isSafeHttpUrl,
   isValidImageSource,
   parseInlineBold,
@@ -583,4 +587,60 @@ test('parseUserAgentSummary and buildCompactDeviceInfo extract readable device d
   });
   assert.ok(longInfo.length <= 160);
 });
+
+test('Google Drive and Docs/Slides/Sheets links convert to direct download URLs while folders stay non-downloadable', () => {
+  const fileId = '1AbCdEfGhIjKlMnOpQrStUvWxYz12345';
+  const expected = `https://drive.usercontent.google.com/download?id=${fileId}&export=download&confirm=t`;
+
+  assert.equal(
+    extractGoogleDriveFileId(`https://drive.google.com/file/d/${fileId}/view?usp=sharing`),
+    fileId
+  );
+  assert.equal(
+    extractGoogleDriveFileId(`https://drive.google.com/file/u/0/d/${fileId}/view?usp=drive_link`),
+    fileId
+  );
+  assert.equal(
+    extractGoogleDriveFileId(`https://drive.google.com/open?id=${fileId}`),
+    fileId
+  );
+  assert.equal(
+    extractGoogleDriveFileId(`drive.google.com/file/d/${fileId}/view`),
+    fileId
+  );
+  assert.equal(
+    convertGoogleDriveToDirectDownloadUrl(`https://drive.google.com/file/d/${fileId}/view?usp=sharing`),
+    expected
+  );
+  assert.equal(
+    convertGoogleDriveToDirectDownloadUrl(`https://drive.google.com/uc?export=download&id=${fileId}`),
+    expected
+  );
+  assert.equal(
+    convertGoogleDriveToDirectDownloadUrl(`https://drive.usercontent.google.com/download?id=${fileId}&export=download`),
+    expected
+  );
+  assert.equal(
+    getResourceDownloadUrl(`https://drive.google.com/file/d/${fileId}/view?usp=sharing`),
+    expected
+  );
+  assert.equal(
+    convertGoogleDriveToDirectDownloadUrl(`https://docs.google.com/document/d/${fileId}/edit`),
+    `https://docs.google.com/document/d/${fileId}/export?format=pdf`
+  );
+  assert.equal(
+    convertGoogleDriveToDirectDownloadUrl(`https://docs.google.com/presentation/d/${fileId}/edit`),
+    `https://docs.google.com/presentation/d/${fileId}/export/pdf`
+  );
+  assert.equal(
+    convertGoogleDriveToDirectDownloadUrl(`https://docs.google.com/spreadsheets/d/${fileId}/edit`),
+    `https://docs.google.com/spreadsheets/d/${fileId}/export?format=xlsx`
+  );
+
+  const folderUrl = `https://drive.google.com/drive/folders/${fileId}?usp=sharing`;
+  assert.equal(isGoogleDriveFolderUrl(folderUrl), true);
+  assert.equal(extractGoogleDriveFileId(folderUrl), null);
+  assert.equal(convertGoogleDriveToDirectDownloadUrl(folderUrl), null);
+});
+
 

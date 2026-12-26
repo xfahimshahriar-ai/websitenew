@@ -151,15 +151,38 @@ export function isLikelyPdfUrl(url: string): boolean {
   }
 }
 
-export function extractGoogleDriveFileId(url: string): string | null {
-  const trimmed = url.trim();
-  if (!trimmed) return null;
-  try {
-    const parsed = new URL(trimmed);
-    const host = parsed.hostname.replace(/^www\./, '').toLowerCase();
-    if (host !== 'drive.google.com') return null;
+function normalizeUrlForParsing(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (/^(drive|docs)\.google\.com\//i.test(trimmed) || /^drive\.usercontent\.google\.com\//i.test(trimmed)) {
+    return `https://${trimmed}`;
+  }
+  return trimmed;
+}
 
-    const fileMatch = parsed.pathname.match(/\/file\/d\/([a-zA-Z0-9_-]{10,})/);
+export function isGoogleDriveFolderUrl(url: string): boolean {
+  const normalized = normalizeUrlForParsing(url);
+  if (!normalized) return false;
+  try {
+    const parsed = new URL(normalized);
+    const host = parsed.hostname.replace(/^www\./, '').toLowerCase();
+    if (host !== 'drive.google.com') return false;
+    return /\/drive(?:\/u\/\d+)?\/folders\/[a-zA-Z0-9_-]{10,}/.test(parsed.pathname);
+  } catch {
+    return false;
+  }
+}
+
+export function extractGoogleDriveFileId(url: string): string | null {
+  const normalized = normalizeUrlForParsing(url);
+  if (!normalized || isGoogleDriveFolderUrl(normalized)) return null;
+  try {
+    const parsed = new URL(normalized);
+    const host = parsed.hostname.replace(/^www\./, '').toLowerCase();
+    if (host !== 'drive.google.com' && host !== 'drive.usercontent.google.com') return null;
+
+    const fileMatch = parsed.pathname.match(/\/file(?:\/u\/\d+)?\/d\/([a-zA-Z0-9_-]{10,})/);
     if (fileMatch?.[1]) return fileMatch[1];
 
     const idParam = parsed.searchParams.get('id');
@@ -167,6 +190,39 @@ export function extractGoogleDriveFileId(url: string): string | null {
   } catch {
     return null;
   }
+  return null;
+}
+
+export function convertGoogleDriveToDirectDownloadUrl(url: string): string | null {
+  const normalized = normalizeUrlForParsing(url);
+  if (!normalized || isGoogleDriveFolderUrl(normalized)) return null;
+
+  const driveId = extractGoogleDriveFileId(normalized);
+  if (driveId) {
+    return `https://drive.usercontent.google.com/download?id=${driveId}&export=download&confirm=t`;
+  }
+
+  try {
+    const parsed = new URL(normalized);
+    const host = parsed.hostname.replace(/^www\./, '').toLowerCase();
+    if (host === 'docs.google.com') {
+      const docMatch = parsed.pathname.match(/\/document(?:\/u\/\d+)?\/d\/([a-zA-Z0-9_-]{10,})/);
+      if (docMatch?.[1]) {
+        return `https://docs.google.com/document/d/${docMatch[1]}/export?format=pdf`;
+      }
+      const slidesMatch = parsed.pathname.match(/\/presentation(?:\/u\/\d+)?\/d\/([a-zA-Z0-9_-]{10,})/);
+      if (slidesMatch?.[1]) {
+        return `https://docs.google.com/presentation/d/${slidesMatch[1]}/export/pdf`;
+      }
+      const sheetMatch = parsed.pathname.match(/\/spreadsheets(?:\/u\/\d+)?\/d\/([a-zA-Z0-9_-]{10,})/);
+      if (sheetMatch?.[1]) {
+        return `https://docs.google.com/spreadsheets/d/${sheetMatch[1]}/export?format=xlsx`;
+      }
+    }
+  } catch {
+    return null;
+  }
+
   return null;
 }
 
@@ -197,15 +253,15 @@ export function getResourcePreviewUrl(url: string): {
 export function getResourceDownloadUrl(url: string, explicitDownloadUrl?: string): string {
   const direct = (explicitDownloadUrl ?? '').trim();
   if (direct && isSafeResourceUrl(direct)) {
-    const driveId = extractGoogleDriveFileId(direct);
-    if (driveId) return `https://drive.google.com/uc?export=download&id=${driveId}`;
+    const convertedDirect = convertGoogleDriveToDirectDownloadUrl(direct);
+    if (convertedDirect) return convertedDirect;
     return direct;
   }
   const primary = url.trim();
   if (!primary || !isSafeResourceUrl(primary)) return '';
   if (isPdfDataUrl(primary)) return primary;
-  const driveId = extractGoogleDriveFileId(primary);
-  if (driveId) return `https://drive.google.com/uc?export=download&id=${driveId}`;
+  const convertedPrimary = convertGoogleDriveToDirectDownloadUrl(primary);
+  if (convertedPrimary) return convertedPrimary;
   return primary;
 }
 

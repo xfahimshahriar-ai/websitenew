@@ -21,8 +21,9 @@ import type {
 } from '../types/portfolio';
 import {
   buildShareUrl,
-  extractGoogleDriveFileId,
+  convertGoogleDriveToDirectDownloadUrl,
   getResourceDownloadUrl,
+  isGoogleDriveFolderUrl,
   isLikelyPdfUrl,
   isPdfDataUrl,
   isSafeResourceUrl,
@@ -134,8 +135,13 @@ export function buildResourceFileList(resource: StudyResourceItem): ResourceAtta
 }
 
 export function isDownloadableResourceItem(item: ResourceAttachment): boolean {
-  if (item.downloadUrl && isSafeResourceUrl(item.downloadUrl)) return true;
+  if (item.downloadUrl && isSafeResourceUrl(item.downloadUrl)) {
+    if (isGoogleDriveFolderUrl(item.downloadUrl)) return false;
+    return true;
+  }
   if (!item.url || !isSafeResourceUrl(item.url)) return false;
+  if (isGoogleDriveFolderUrl(item.url)) return false;
+  if (convertGoogleDriveToDirectDownloadUrl(item.url)) return true;
   if (
     item.kind === 'pdf' ||
     item.kind === 'software' ||
@@ -144,11 +150,7 @@ export function isDownloadableResourceItem(item: ResourceAttachment): boolean {
   ) {
     return true;
   }
-  return (
-    isPdfDataUrl(item.url) ||
-    isLikelyPdfUrl(item.url) ||
-    Boolean(extractGoogleDriveFileId(item.url))
-  );
+  return isPdfDataUrl(item.url) || isLikelyPdfUrl(item.url);
 }
 
 export function downloadResourceItem(item: ResourceAttachment, lang: Language): void {
