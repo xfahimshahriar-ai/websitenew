@@ -293,31 +293,33 @@ export function ArticlesSection({
                         <RichText text={subtitle} />
                       </p>
 
-                      <div className="mt-2 flex flex-wrap items-center gap-2.5">
+                      <div className="mt-2 flex w-full flex-nowrap items-center gap-1.5 sm:gap-2.5">
                         <button
                           type="button"
                           onClick={() => setSelectedArticle(article)}
-                          className="btn-glass-primary inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-medium sm:text-sm"
+                          className="btn-glass-primary inline-flex h-8 min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2 text-[11px] font-medium sm:h-[38px] sm:flex-none sm:gap-1.5 sm:rounded-xl sm:px-4 sm:text-xs"
                         >
-                          {copy.readMore}
-                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span className="truncate">{copy.readMore}</span>
+                          <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         </button>
 
                         <button
                           type="button"
                           onClick={() => handleToggleBookmark(article.id)}
                           aria-pressed={bookmarks.includes(article.id)}
-                          className={`btn-glass inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium ${
+                          aria-label={bookmarks.includes(article.id) ? copy.savedBookmark : copy.saveBookmark}
+                          title={bookmarks.includes(article.id) ? copy.savedBookmark : copy.saveBookmark}
+                          className={`btn-glass inline-flex h-8 min-w-0 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2 text-[11px] font-medium sm:h-[38px] sm:gap-1.5 sm:rounded-xl sm:px-3.5 sm:text-xs ${
                             bookmarks.includes(article.id)
                               ? 'border-slate-900/60 text-slate-950 dark:border-slate-200/60 dark:text-white'
                               : 'text-slate-700 dark:text-slate-300'
                           }`}
                         >
                           <Bookmark
-                            className={`h-3.5 w-3.5 ${bookmarks.includes(article.id) ? 'fill-current' : ''}`}
+                            className={`h-3.5 w-3.5 shrink-0 ${bookmarks.includes(article.id) ? 'fill-current' : ''}`}
                             aria-hidden="true"
                           />
-                          <span>
+                          <span className="hidden min-[355px]:inline">
                             {bookmarks.includes(article.id) ? copy.savedBookmark : copy.saveBookmark}
                           </span>
                         </button>
@@ -332,10 +334,12 @@ export function ArticlesSection({
                         <button
                           type="button"
                           onClick={() => void handleShareArticle(article)}
-                          className="btn-glass inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium text-slate-700 dark:text-slate-300"
+                          aria-label={copy.share}
+                          title={copy.share}
+                          className="btn-glass inline-flex h-8 min-w-0 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2 text-[11px] font-medium text-slate-700 sm:h-[38px] sm:gap-1.5 sm:rounded-xl sm:px-3.5 sm:text-xs dark:text-slate-300"
                         >
-                          <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>{copy.share}</span>
+                          <Share2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span className="hidden min-[355px]:inline">{copy.share}</span>
                         </button>
                       </div>
                     </div>

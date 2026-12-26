@@ -182,7 +182,7 @@ export function PostsSection({
                             </>
                           )}
                         </div>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex shrink-0 flex-nowrap items-center gap-1.5">
                           <LoveButton
                             loved={likes.isLoved('post', post.id)}
                             count={likes.getCount('post', post.id, post.likes)}
@@ -195,7 +195,7 @@ export function PostsSection({
                             onClick={() => void handleSharePost(post)}
                             aria-label={ui.articles.copyLink}
                             title={ui.articles.copyLink}
-                            className="btn-glass flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white"
+                            className="btn-glass flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white"
                           >
                             <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>

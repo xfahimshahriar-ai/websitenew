@@ -234,36 +234,36 @@ export function ResourcesSection({
                     />
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex w-full flex-nowrap items-center gap-1.5 sm:gap-2">
                     {singleItem ? (
                       singleCanDownload ? (
                         <button
                           type="button"
                           onClick={() => downloadResourceItem(singleItem, lang)}
-                          className="btn-glass-primary inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-medium sm:text-sm"
+                          className="btn-glass-primary inline-flex h-8 min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-[11px] font-medium sm:h-[38px] sm:flex-none sm:gap-1.5 sm:rounded-xl sm:px-4 sm:text-xs"
                         >
-                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>{lang === 'en' ? 'Download' : 'ডাউনলোড'}</span>
+                          <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span className="truncate">{lang === 'en' ? 'Download' : 'ডাউনলোড'}</span>
                         </button>
                       ) : singleItem.url ? (
                         <a
                           href={singleItem.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="btn-glass-primary inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-medium sm:text-sm"
+                          className="btn-glass-primary inline-flex h-8 min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-[11px] font-medium sm:h-[38px] sm:flex-none sm:gap-1.5 sm:rounded-xl sm:px-4 sm:text-xs"
                         >
-                          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>{lang === 'en' ? 'Open' : 'খুলুন'}</span>
+                          <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span className="truncate">{lang === 'en' ? 'Open' : 'খুলুন'}</span>
                         </a>
                       ) : null
                     ) : totalCount > 1 ? (
                       <button
                         type="button"
                         onClick={() => setActiveResource(item)}
-                        className="btn-glass-primary inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-medium sm:text-sm"
+                        className="btn-glass-primary inline-flex h-8 min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-[11px] font-medium sm:h-[38px] sm:flex-none sm:gap-1.5 sm:rounded-xl sm:px-4 sm:text-xs"
                       >
-                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>
+                        <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span className="truncate">
                           {lang === 'en' ? 'Download' : 'ডাউনলোড'} ({formatNumberForLang(totalCount, lang)})
                         </span>
                       </button>
@@ -286,10 +286,10 @@ export function ResourcesSection({
                         bookmarks.includes(item.id)
                           ? 'btn-glass-tab-active'
                           : 'btn-glass text-slate-900 dark:text-slate-100'
-                      } inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium sm:text-sm`}
+                      } inline-flex h-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-[11px] font-medium sm:h-[38px] sm:gap-1.5 sm:rounded-xl sm:px-3.5 sm:text-xs`}
                     >
                       <Bookmark
-                        className={`h-3.5 w-3.5 ${bookmarks.includes(item.id) ? 'fill-current' : ''}`}
+                        className={`h-3.5 w-3.5 shrink-0 ${bookmarks.includes(item.id) ? 'fill-current' : ''}`}
                         aria-hidden="true"
                       />
                       <span>
@@ -301,9 +301,9 @@ export function ResourcesSection({
                       onClick={() => void handleShareResource(item)}
                       aria-label={copy.shareLabel}
                       title={copy.shareLabel}
-                      className="btn-glass inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-900 sm:text-sm dark:text-slate-100"
+                      className="btn-glass inline-flex h-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-[11px] font-medium text-slate-900 sm:h-[38px] sm:gap-1.5 sm:rounded-xl sm:px-3.5 sm:text-xs dark:text-slate-100"
                     >
-                      <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Share2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span>{copy.shareLabel}</span>
                     </button>
                   </div>

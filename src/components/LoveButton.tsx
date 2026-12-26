@@ -32,8 +32,8 @@ export function LoveButton({
         : `লাভ দিন (${formatNumberForLang(safeCount, lang)})`;
 
   const sizeClass = compact
-    ? 'min-h-[32px] gap-1.5 rounded-lg px-2.5 py-1 text-xs'
-    : 'min-h-[38px] gap-1.5 rounded-xl px-3 py-1.5 text-xs';
+    ? 'h-8 gap-1 rounded-lg px-2 text-[11px] sm:gap-1.5 sm:px-2.5 sm:text-xs'
+    : 'h-8 gap-1 rounded-lg px-2 text-[11px] sm:h-[38px] sm:gap-1.5 sm:rounded-xl sm:px-3 sm:text-xs';
 
   const toneClass =
     variant === 'overlay'
